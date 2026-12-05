@@ -841,7 +841,7 @@ def chat_page(request: Request, db: Session = Depends(get_db)):
             joinedload(TinNhanChat.cam_xuc),
             joinedload(TinNhanChat.reply_to).joinedload(TinNhanChat.nguoi_gui)
         )
-        .order_by(TinNhanChat.thoi_gian.asc())
+        .order_by(TinNhanChat.id.asc())
         .all()
     )
     if len(raw_messages) > 100:
@@ -2208,7 +2208,7 @@ def api_get_chat_messages(
             joinedload(TinNhanChat.cam_xuc),
             joinedload(TinNhanChat.reply_to).joinedload(TinNhanChat.nguoi_gui)
         )
-        .order_by(TinNhanChat.thoi_gian.asc())
+        .order_by(TinNhanChat.id.asc())
         .all()
     )
     if len(messages) > limit:
@@ -2237,7 +2237,7 @@ def api_send_chat_message(
     msg = TinNhanChat(
         ma_sv=user.id,
         noi_dung=noi_dung,
-        thoi_gian=datetime.now(),
+        thoi_gian=datetime.utcnow() + timedelta(hours=7),
         reply_to_id=reply_to_id
     )
     db.add(msg)
