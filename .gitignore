@@ -21,6 +21,7 @@ build/
 dist/
 dist_stage/
 *.egg-info/
+*.exe
 
 # Local databases, logs & user uploads
 *.db
