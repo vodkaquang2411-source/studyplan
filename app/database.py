@@ -3,7 +3,10 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 # Đường dẫn CSDL (hỗ trợ PostgreSQL trên Cloud qua biến môi trường DATABASE_URL, mặc định dùng SQLite cục bộ)
-_raw_db_url = os.environ.get("DATABASE_URL", "sqlite:///./studyplan.db").strip()
+_raw_db_url = (os.environ.get("DATABASE_URL") or "sqlite:///./studyplan.db").strip()
+if _raw_db_url.startswith("psql "):
+    _raw_db_url = _raw_db_url[5:].strip()
+_raw_db_url = _raw_db_url.strip("'\"") or "sqlite:///./studyplan.db"
 if _raw_db_url.startswith("postgres://"):
     _raw_db_url = _raw_db_url.replace("postgres://", "postgresql://", 1)
 
