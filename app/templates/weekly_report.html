@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Báo Cáo Học Tập Tuần - StudyPlan{% endblock %}
+
+{% block content %}
+<!-- HEADER & WEEK SWITCHER -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Báo Cáo Học Tập Tuần</h3>
+        <p class="text-muted small mb-0">Theo dõi hiệu suất học tập, khối lượng môn học và điều chỉnh kế hoạch theo tuần</p>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 no-print">
+        <a href="/weekly-report?offset={{ offset - 1 }}" class="btn-modern-secondary" style="padding: 0.4rem 0.9rem; font-size: 0.82rem;">
+            <i class="bi bi-chevron-left"></i> Tuần trước
+        </a>
+        <a href="/weekly-report" class="btn btn-sm {% if offset == 0 %}btn-primary{% else %}btn-light border{% endif %} rounded-pill px-3 fw-bold">
+            Tuần này
+        </a>
+        <a href="/weekly-report?offset={{ offset + 1 }}" class="btn-modern-secondary" style="padding: 0.4rem 0.9rem; font-size: 0.82rem;">
+            Tuần sau <i class="bi bi-chevron-right"></i>
+        </a>
+        <button type="button" class="btn-modern-primary" style="padding: 0.4rem 0.95rem; font-size: 0.82rem;" onclick="window.print()">
+            <i class="bi bi-printer"></i> In / Xuất PDF
+        </button>
+    </div>
+</div>
+
+<!-- KHUNG THỜI GIAN TUẦN HIỆN TẠI -->
+<div class="bento-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="d-flex align-items-center gap-2">
+        <div class="stat-icon-circle" style="width: 36px; height: 36px; background: var(--primary-soft); color: var(--primary);">
+            <i class="bi bi-calendar3-range"></i>
+        </div>
+        <span class="fw-bold" style="font-size: 0.95rem;">
+            Tuần: {{ report.start_of_week.strftime('%d/%m/%Y') }} — {{ report.end_of_week.strftime('%d/%m/%Y') }}
+        </span>
+    </div>
+    <span class="badge-pill-modern badge-course fs-6">
+        Tỷ lệ hoàn thành: {{ report.ty_le_tuan }}%
+    </span>
+</div>
+
+<!-- 4 THẺ THỐNG KÊ TUẦN TỐI GIẢN -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="stat-pill-card stat-primary">
+            <div class="stat-icon-circle">
+                <i class="bi bi-journal-text"></i>
+            </div>
+            <div>
+                <div class="stat-val">{{ report.tong_tuan }}</div>
+                <div class="stat-lbl">Tổng nhiệm vụ</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-pill-card stat-emerald">
+            <div class="stat-icon-circle">
+                <i class="bi bi-check2-all"></i>
+            </div>
+            <div>
+                <div class="stat-val text-success">{{ report.hoan_thanh_tuan }}</div>
+                <div class="stat-lbl">Đã hoàn thành</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-pill-card stat-sky">
+            <div class="stat-icon-circle">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div>
+                <div class="stat-val text-primary">{{ report.dang_lam_tuan }}</div>
+                <div class="stat-lbl">Đang làm dở</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-pill-card stat-rose">
+            <div class="stat-icon-circle">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div>
+                <div class="stat-val text-danger">{{ report.qua_han_tuan }}</div>
+                <div class="stat-lbl">Bị quá hạn</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TỔNG KẾT TIẾN ĐỘ TUẦN -->
+<div class="bento-card p-4 mb-4" style="border-left: 4px solid var(--primary);">
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <i class="bi bi-clipboard2-data text-primary fs-5"></i>
+        <h6 class="fw-bold mb-0" style="font-size: 0.95rem;">Tổng Kết Tiến Độ Tuần</h6>
+    </div>
+    <p class="text-muted small mb-0" style="line-height: 1.6;">{{ report.nhan_xet }}</p>
+</div>
+
+<!-- BENTO 2 CỘT: KHỐI LƯỢNG HỌC PHẦN & CHI TIẾT BÀI TẬP -->
+<div class="row g-4 mb-4">
+    <!-- Cột trái: Khối lượng theo học phần -->
+    <div class="col-lg-5">
+        <div class="bento-card p-4 h-100">
+            <h6 class="fw-bold mb-3" style="font-size: 1rem;">
+                <i class="bi bi-pie-chart-fill text-primary me-2"></i>Khối Lượng Theo Học Phần
+            </h6>
+            {% if report.khoi_luong_hp %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead>
+                        <tr class="text-muted border-bottom">
+                            <th class="py-2">Học phần</th>
+                            <th class="py-2 text-center">Tổng bài</th>
+                            <th class="py-2 text-center">Đã xong</th>
+                            <th class="py-2">Tiến độ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for hp in report.khoi_luong_hp %}
+                        {% set pct = (hp.hoan_thanh / hp.tong * 100) | round if hp.tong > 0 else 0 %}
+                        <tr>
+                            <td>
+                                <span class="badge-pill-modern badge-course">{{ hp.ma_hp }}</span>
+                                <div class="text-muted" style="font-size: 0.72rem;">{{ hp.ten_hp }}</div>
+                            </td>
+                            <td class="text-center fw-bold">{{ hp.tong }}</td>
+                            <td class="text-center text-success fw-bold">{{ hp.hoan_thanh }}</td>
+                            <td style="min-width: 90px;">
+                                <div class="d-flex align-items-center gap-1">
+                                    <div class="progress flex-grow-1" style="height: 6px; border-radius: 99px;">
+                                        <div class="progress-bar bg-success" style="width: {{ pct }}%;"></div>
+                                    </div>
+                                    <span style="font-size: 0.72rem; font-weight: 700;">{{ pct }}%</span>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4 text-muted small">Không có nhiệm vụ học phần nào trong tuần này.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Cột phải: Danh sách chi tiết nhiệm vụ trong tuần -->
+    <div class="col-lg-7">
+        <div class="bento-card p-4 h-100">
+            <h6 class="fw-bold mb-3" style="font-size: 1rem;">
+                <i class="bi bi-card-checklist text-primary me-2"></i>Chi Tiết Nhiệm Vụ Trong Tuần
+            </h6>
+            {% if report.week_tasks %}
+            <div class="d-flex flex-column gap-2">
+                {% for t in report.week_tasks %}
+                <div class="checklist-card">
+                    <div class="flex-grow-1 overflow-hidden">
+                        <div class="fw-bold mb-1" style="font-size: 0.88rem;">{{ t.ten_nhiem_vu }}</div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 text-muted" style="font-size: 0.72rem;">
+                            <span class="badge-pill-modern badge-course">{{ t.ma_hp }}</span>
+                            <span><i class="bi bi-calendar-event me-1"></i>Hạn: {{ t.deadline.strftime('%d/%m %H:%M') }}</span>
+                            {% if t.muc_uu_tien.value == 'Cao' %}
+                            <span class="badge-pill-modern badge-priority-high">Cao</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div>
+                        {% if t.phan_tram == 100 %}
+                        <span class="badge-pill-modern badge-status-done"><i class="bi bi-check-lg"></i> Xong 100%</span>
+                        {% elif t.trang_thai.value == 'QUA_HAN' %}
+                        <span class="badge-pill-modern badge-status-overdue">Quá hạn</span>
+                        {% else %}
+                        <span class="badge-pill-modern badge-status-doing">{{ t.phan_tram }}%</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-4 text-muted small">Không có bài tập nào cần thực hiện trong tuần này.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+import os
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import declarative_base, sessionmaker
+
+# Đường dẫn CSDL (hỗ trợ PostgreSQL trên Cloud qua biến môi trường DATABASE_URL, mặc định dùng SQLite cục bộ)
+_raw_db_url = os.environ.get("DATABASE_URL", "sqlite:///./studyplan.db").strip()
+if _raw_db_url.startswith("postgres://"):
+    _raw_db_url = _raw_db_url.replace("postgres://", "postgresql://", 1)
+
+DATABASE_URL = _raw_db_url
+IS_SQLITE = DATABASE_URL.startswith("sqlite")
+
+if IS_SQLITE:
+    engine = create_engine(
+        DATABASE_URL,
+        connect_args={"check_same_thread": False}
+    )
+else:
+    engine = create_engine(
+        DATABASE_URL,
+        pool_pre_ping=True,
+        pool_recycle=300
+    )
+
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+Base = declarative_base()
+
+
+def ensure_sqlite_schema():
+    """Tạo bảng mới trên cả SQLite/PostgreSQL và bổ sung cột còn thiếu cho SQLite khi nâng cấp."""
+    Base.metadata.create_all(bind=engine)
+    if not IS_SQLITE:
+        return
+    try:
+        with engine.connect() as conn:
+            cols_chat = [row[1] for row in conn.execute(text("PRAGMA table_info(TinNhanChat)"))]
+            if cols_chat and "reply_to_id" not in cols_chat:
+                conn.execute(text("ALTER TABLE TinNhanChat ADD COLUMN reply_to_id INTEGER REFERENCES TinNhanChat(id) ON DELETE SET NULL"))
+
+            cols_tk = [row[1] for row in conn.execute(text("PRAGMA table_info(TaiKhoan)"))]
+            if cols_tk:
+                if "lop" not in cols_tk:
+                    conn.execute(text("ALTER TABLE TaiKhoan ADD COLUMN lop VARCHAR(100)"))
+                if "khoa" not in cols_tk:
+                    conn.execute(text("ALTER TABLE TaiKhoan ADD COLUMN khoa VARCHAR(255)"))
+                if "chuyen_nganh" not in cols_tk:
+                    conn.execute(text("ALTER TABLE TaiKhoan ADD COLUMN chuyen_nganh VARCHAR(255)"))
+                conn.execute(text("UPDATE TaiKhoan SET khoa = chuyen_nganh WHERE (khoa IS NULL OR TRIM(khoa) = '') AND chuyen_nganh IS NOT NULL AND TRIM(chuyen_nganh) != ''"))
+                if "ngay_sinh" not in cols_tk:
+                    conn.execute(text("ALTER TABLE TaiKhoan ADD COLUMN ngay_sinh DATE"))
+                if "da_thiet_lap" not in cols_tk:
+                    conn.execute(text("ALTER TABLE TaiKhoan ADD COLUMN da_thiet_lap BOOLEAN NOT NULL DEFAULT 0"))
+                    conn.execute(text("UPDATE TaiKhoan SET da_thiet_lap = 1"))
+
+            cols_svhp = [row[1] for row in conn.execute(text("PRAGMA table_info(SinhVienHocPhan)"))]
+            if cols_svhp:
+                if "link_slide" not in cols_svhp:
+                    conn.execute(text("ALTER TABLE SinhVienHocPhan ADD COLUMN link_slide VARCHAR(500)"))
+                if "link_drive" not in cols_svhp:
+                    conn.execute(text("ALTER TABLE SinhVienHocPhan ADD COLUMN link_drive VARCHAR(500)"))
+                if "link_nhom" not in cols_svhp:
+                    conn.execute(text("ALTER TABLE SinhVienHocPhan ADD COLUMN link_nhom VARCHAR(500)"))
+
+            conn.commit()
+    except Exception as e:
+        print(f"[DB Migration] Error: {e}")
+
+
+def get_db():
+    """Dependency cung cấp session kết nối database cho FastAPI routes"""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()

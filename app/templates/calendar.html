@@ -1,0 +1,1587 @@
+{% extends "base.html" %}
+
+{% block title %}Thời Khóa Biểu & Lịch Ôn Tập - StudyPlan{% endblock %}
+
+{% block styles %}
+<!-- FullCalendar 6 CSS & JS -->
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+<style>
+    /* SaaS Modern Calendar Overrides */
+    .fc .fc-toolbar.fc-header-toolbar {
+        margin-bottom: 1rem !important;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+    .fc .fc-toolbar-title {
+        font-size: 1.12rem !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.02em !important;
+    }
+    .fc .fc-button {
+        padding: 5px 12px !important;
+        font-size: 0.8rem !important;
+        border-radius: 8px !important;
+        font-weight: 600 !important;
+    }
+    .fc-daygrid-day-number {
+        font-size: 0.78rem !important;
+        padding: 6px 8px !important;
+        font-weight: 600 !important;
+    }
+    .fc-daygrid-day-frame {
+        min-height: 96px !important;
+        height: auto !important;
+        padding: 4px !important;
+    }
+    .fc-event {
+        font-size: 0.74rem !important;
+        padding: 4px 6px !important;
+        margin-bottom: 3px !important;
+        white-space: normal !important;
+        display: block !important;
+        line-height: 1.3 !important;
+        border-radius: 8px !important;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+        transition: var(--transition-fast) !important;
+        cursor: pointer;
+    }
+    .fc-event:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12) !important;
+    }
+    .fc-daygrid-event {
+        white-space: normal !important;
+        word-break: break-word !important;
+    }
+    .fc-event-title, .fc-event-main, .fc-event-time {
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: unset !important;
+        word-break: break-word !important;
+        line-height: 1.3 !important;
+    }
+    .fc-custom-event-card {
+        padding: 1px 0;
+    }
+    /* Tắt dòng all-day ở timeGridWeek */
+    .fc-timegrid-axis-frame-allday,
+    .fc-timegrid-allday,
+    .fc-timegrid-all-day,
+    .fc-timegrid-allday-cushion {
+        display: none !important;
+    }
+    .fc-timegrid-slot {
+        height: 30px !important;
+        cursor: crosshair;
+    }
+    .fc-timegrid-slot-label-cushion {
+        font-family: inherit !important;
+        font-size: 0.74rem !important;
+        color: #64748b !important;
+        font-weight: 600 !important;
+    }
+    .fc-timegrid-event {
+        border-radius: 8px !important;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+        transition: var(--transition-fast) !important;
+    }
+    .fc-timegrid-event:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12) !important;
+    }
+
+    /* Filter strip */
+    .schedule-filter-btn {
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface);
+        color: var(--text-muted);
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.16s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+    }
+    .schedule-filter-btn:hover {
+        border-color: var(--primary);
+        color: var(--text-main);
+    }
+    .schedule-filter-btn.active {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+        box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25);
+    }
+
+    /* Registration modal step sections */
+    .reg-step-card {
+        background: var(--bg-surface-subtle);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        padding: 14px 16px;
+        margin-bottom: 14px;
+    }
+    .reg-step-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }
+    .reg-step-title {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--text-main);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .reg-step-num {
+        width: 21px;
+        height: 21px;
+        border-radius: 50%;
+        background: var(--primary);
+        color: #fff;
+        font-size: 0.72rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Visual schedule type pills inside modal */
+    .type-pill-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 6px;
+    }
+    @media (max-width: 576px) {
+        .type-pill-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    .type-pill-option {
+        border: 1.5px solid var(--border-subtle);
+        background: var(--bg-surface);
+        color: var(--text-muted);
+        border-radius: 10px;
+        padding: 8px 6px;
+        font-size: 0.74rem;
+        font-weight: 600;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+    }
+    .type-pill-option i {
+        font-size: 0.95rem;
+    }
+    .type-pill-option:hover {
+        border-color: var(--primary);
+        color: var(--text-main);
+    }
+    .type-pill-option.active {
+        border-color: var(--primary);
+        background: rgba(79, 70, 229, 0.1);
+        color: var(--primary);
+        box-shadow: 0 2px 8px rgba(79, 70, 229, 0.14);
+    }
+
+    /* Weekday multi-select chips */
+    .weekday-chip-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .weekday-chip {
+        min-width: 38px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1.5px solid var(--border-subtle);
+        background: var(--bg-surface);
+        color: var(--text-muted);
+        font-size: 0.76rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s ease;
+        user-select: none;
+    }
+    .weekday-chip.active {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+    }
+    .weekday-chip.locked-base {
+        box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.25);
+    }
+
+    /* Live conflict/status strip */
+    .live-status-bar {
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .live-status-bar.status-ok {
+        background: rgba(16, 185, 129, 0.12);
+        color: #059669;
+        border: 1px solid rgba(16, 185, 129, 0.28);
+    }
+    .live-status-bar.status-conflict {
+        background: rgba(239, 68, 68, 0.12);
+        color: #dc2626;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .live-status-bar.status-warn {
+        background: rgba(245, 158, 11, 0.12);
+        color: #d97706;
+        border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    [data-theme="dark"] .live-status-bar.status-ok { color: #34d399; }
+    [data-theme="dark"] .live-status-bar.status-conflict { color: #f87171; }
+    [data-theme="dark"] .live-status-bar.status-warn { color: #fbbf24; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- HEADER & ACTIONS -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Thời Khóa Biểu & Lịch Ôn Tập</h3>
+        <p class="text-muted small mb-0">Bấm hoặc kéo trực tiếp trên bảng giờ (06:00 - 00:00) để đăng ký lịch nhanh, tự động kiểm soát trùng giờ</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="/api/schedules/export.ics" class="btn-modern-secondary" title="Tải file .ics để nhập vào Google Calendar hoặc Outlook">
+            <i class="bi bi-download"></i> Xuất lịch (.ics)
+        </a>
+        <button class="btn-modern-primary" onclick="openAddScheduleModal()">
+            <i class="bi bi-calendar-plus"></i> Đăng ký lịch mới
+        </button>
+    </div>
+</div>
+
+<!-- THANH LỌC LOẠI LỊCH & THỐNG KÊ TUẦN -->
+<div class="bento-card p-2 px-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="d-flex flex-nowrap align-items-center gap-2 overflow-x-auto py-1" style="scrollbar-width: none;">
+        <button type="button" class="schedule-filter-btn active" data-filter="ALL" onclick="setScheduleFilter('ALL')">
+            <i class="bi bi-grid-fill"></i> Tất cả <span class="opacity-75" id="filterCount-ALL"></span>
+        </button>
+        <button type="button" class="schedule-filter-btn" data-filter="LICH_HOC" onclick="setScheduleFilter('LICH_HOC')">
+            <span class="d-inline-block rounded-circle" style="width:8px;height:8px;background:#0d6efd;"></span> Lịch học
+        </button>
+        <button type="button" class="schedule-filter-btn" data-filter="LICH_TU_HOC" onclick="setScheduleFilter('LICH_TU_HOC')">
+            <span class="d-inline-block rounded-circle" style="width:8px;height:8px;background:#8b5cf6;"></span> Tự học
+        </button>
+        <button type="button" class="schedule-filter-btn" data-filter="LICH_ON_TAP" onclick="setScheduleFilter('LICH_ON_TAP')">
+            <span class="d-inline-block rounded-circle" style="width:8px;height:8px;background:#f97316;"></span> Ôn thi
+        </button>
+        <button type="button" class="schedule-filter-btn" data-filter="LICH_LAM_BAI" onclick="setScheduleFilter('LICH_LAM_BAI')">
+            <span class="d-inline-block rounded-circle" style="width:8px;height:8px;background:#10b981;"></span> Làm bài tập
+        </button>
+        <button type="button" class="schedule-filter-btn" data-filter="MOC_QUAN_TRONG" onclick="setScheduleFilter('MOC_QUAN_TRONG')">
+            <span class="d-inline-block rounded-circle" style="width:8px;height:8px;background:#ef4444;"></span> Mốc quan trọng
+        </button>
+    </div>
+    <div class="d-flex align-items-center gap-2 text-nowrap">
+        <span class="badge-pill-modern badge-course" id="weeklyStatsBadge">
+            <i class="bi bi-bar-chart-fill text-primary me-1"></i> Tuần này: <strong id="weekSessionCount">0</strong> buổi · <strong id="weekTotalHours">0h</strong>
+        </span>
+    </div>
+</div>
+
+<!-- BENTO GRID SPLIT VIEW (2 CỘT CÂN ĐỐI) -->
+<div class="row g-3">
+    <!-- CỘT TRÁI: BẢNG FULLCALENDAR (8 CỘT) -->
+    <div class="col-lg-8">
+        <div class="bento-card p-3 p-md-4">
+            <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom" style="border-color: var(--border-subtle) !important;">
+                <span class="text-muted" style="font-size: 0.75rem;">
+                    <i class="bi bi-magic text-primary me-1"></i> Mẹo: Kéo chuột trên khung giờ để chọn nhanh giờ bắt đầu – kết thúc
+                </span>
+                <span class="text-muted font-mono" style="font-size: 0.73rem;">06:00 – 00:00</span>
+            </div>
+            <div id="calendar"></div>
+        </div>
+    </div>
+
+    <!-- CỘT PHẢI: LỊCH SẮP TỚI HÔM NAY (4 CỘT) -->
+    <div class="col-lg-4">
+        <div class="bento-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0" style="font-size: 0.92rem;">
+                        <i class="bi bi-calendar-check text-emerald me-1"></i> Lịch Sắp Tới
+                    </h6>
+                    <div class="text-muted" style="font-size: 0.72rem;">Hôm nay · <span id="agendaTodayLabel">{% if today_display %}{{ today_display }}{% endif %}</span></div>
+                </div>
+                <span class="badge-pill-modern badge-course" id="upcomingAgendaCount">{{ schedules|length }} Buổi</span>
+            </div>
+
+            <div class="d-flex flex-column gap-2" id="upcomingAgendaContainer" style="max-height: 620px; overflow-y: auto;">
+                {% if schedules %}
+                    {% for item in schedules %}
+                    <div class="calendar-agenda-item" id="agenda-item-{{ item.id }}" data-ngay-display="{{ item.ngay.strftime('%d/%m/%Y') }}">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div class="d-flex flex-wrap gap-1">
+                                <span class="badge-pill-modern badge-course"><span class="d-inline-block rounded-circle" style="width: 7px; height: 7px; background: {{ item.course_color or '#4F46E5' }};"></span>{{ item.ma_hp or 'Tự do' }}</span>
+                                {% if item.loai_lich.value == 'LICH_HOC' %}
+                                <span class="badge-pill-modern sched-badge-hoc">Học lớp</span>
+                                {% elif item.loai_lich.value == 'LICH_TU_HOC' %}
+                                <span class="badge-pill-modern sched-badge-tuhoc">Tự học</span>
+                                {% elif item.loai_lich.value == 'LICH_ON_TAP' %}
+                                <span class="badge-pill-modern sched-badge-ontap">Ôn thi</span>
+                                {% elif item.loai_lich.value == 'LICH_LAM_BAI' %}
+                                <span class="badge-pill-modern sched-badge-lambai">Làm bài</span>
+                                {% else %}
+                                <span class="badge-pill-modern sched-badge-moc">Mốc thi</span>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                <button class="btn btn-sm btn-light rounded-circle p-1 text-primary" title="Sửa lịch" onclick="openEditScheduleModal({{ item.id }})">
+                                    <i class="bi bi-pencil" style="font-size: 0.75rem;"></i>
+                                </button>
+                                <button class="btn btn-sm btn-light rounded-circle p-1 text-danger" title="Xóa lịch" onclick="deleteSchedule({{ item.id }})">
+                                    <i class="bi bi-trash" style="font-size: 0.75rem;"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        {% if item.ten_hp %}
+                        <div class="fw-bold text-body text-truncate mt-1" style="font-size: 0.84rem;" title="{{ item.ten_hp }}">{{ item.ten_hp }}</div>
+                        {% endif %}
+
+                        <div class="d-flex justify-content-between align-items-center mt-1">
+                            <span class="fw-semibold text-muted" style="font-size: 0.8rem;">
+                                <i class="bi bi-calendar3 me-1"></i>{{ item.ngay.strftime('%d/%m/%Y') }}
+                            </span>
+                            <span class="text-primary fw-semibold font-mono" style="font-size: 0.78rem;">
+                                <i class="bi bi-clock me-1"></i>{{ item.khung_gio }}
+                            </span>
+                        </div>
+
+                        {% if item.noi_dung %}
+                        <div class="text-body mt-1 fw-semibold text-truncate" style="font-size: 0.76rem;" title="{{ item.noi_dung }}">
+                            <i class="bi bi-bookmark-check text-primary me-1"></i>{{ item.noi_dung }}
+                        </div>
+                        {% endif %}
+
+                        {% if item.phong_hoc or item.giang_vien %}
+                        <div class="d-flex flex-wrap gap-2 text-muted mt-1" style="font-size: 0.72rem;">
+                            {% if item.phong_hoc %}
+                            <span><i class="bi bi-geo-alt me-1 text-danger"></i>{{ item.phong_hoc }}</span>
+                            {% endif %}
+                            {% if item.giang_vien %}
+                            <span><i class="bi bi-person me-1 text-success"></i>{{ item.giang_vien }}</span>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <img src="{{ url_for('static', path='img/illustrations/empty-schedule.webp') }}" alt="Hôm nay chưa có lịch học" class="img-fluid mb-2" style="max-height: 110px; opacity: 0.9;" loading="lazy">
+                        <div class="small fw-semibold text-body mb-2">Hôm nay chưa có buổi học nào</div>
+                        <button class="btn-modern-primary btn-sm py-1 px-3" onclick="openAddScheduleModal()" style="font-size: 0.78rem;">
+                            <i class="bi bi-plus-lg me-1"></i>Đăng ký lịch mới
+                        </button>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==========================================
+     MODAL ĐĂNG KÝ LỊCH MỚI (THIẾT KẾ 3 BƯỚC RÕ RÀNG)
+     ========================================== -->
+<div class="modal fade" id="addScheduleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-calendar-check text-primary me-2"></i>Đăng Ký Lịch Học / Ôn Thi</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="createScheduleForm">
+                <input type="hidden" name="loai_lich" id="scheduleTypeInput" value="LICH_HOC">
+                <div class="modal-body p-3 p-md-4">
+                    <!-- Cảnh báo lỗi từ server -->
+                    <div id="conflictAlert" class="alert alert-danger d-none p-3 rounded-3 mb-3" style="font-size: 0.84rem;">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <span id="conflictMessage"></span>
+                    </div>
+
+                    <!-- BƯỚC 1: PHÂN LOẠI & NỘI DUNG -->
+                    <div class="reg-step-card">
+                        <div class="reg-step-header">
+                            <span class="reg-step-title"><span class="reg-step-num">1</span> Phân loại & Nội dung buổi học</span>
+                            <span class="text-muted" style="font-size: 0.72rem;" id="typeHintBadge">Tự động bật lặp hàng tuần</span>
+                        </div>
+
+                        <div class="type-pill-grid mb-3" id="scheduleTypePills">
+                            <button type="button" class="type-pill-option active" data-type="LICH_HOC" onclick="selectScheduleType('LICH_HOC')">
+                                <i class="bi bi-bookmark-fill text-primary"></i>
+                                <span>Lịch học</span>
+                            </button>
+                            <button type="button" class="type-pill-option" data-type="LICH_TU_HOC" onclick="selectScheduleType('LICH_TU_HOC')">
+                                <i class="bi bi-book-fill" style="color:#8b5cf6;"></i>
+                                <span>Tự học</span>
+                            </button>
+                            <button type="button" class="type-pill-option" data-type="LICH_ON_TAP" onclick="selectScheduleType('LICH_ON_TAP')">
+                                <i class="bi bi-pencil-square" style="color:#f97316;"></i>
+                                <span>Ôn tập thi</span>
+                            </button>
+                            <button type="button" class="type-pill-option" data-type="LICH_LAM_BAI" onclick="selectScheduleType('LICH_LAM_BAI')">
+                                <i class="bi bi-laptop text-success"></i>
+                                <span>Làm bài</span>
+                            </button>
+                            <button type="button" class="type-pill-option" data-type="MOC_QUAN_TRONG" onclick="selectScheduleType('MOC_QUAN_TRONG')">
+                                <i class="bi bi-star-fill text-danger"></i>
+                                <span>Mốc quan trọng</span>
+                            </button>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-5">
+                                <label class="form-label small fw-bold mb-1">Học phần liên quan</label>
+                                <select name="ma_hp" id="scheduleCourseSelect" class="form-select form-select-sm" onchange="onCourseSelectChange()">
+                                    <option value="">-- Tự do / Không gắn học phần --</option>
+                                    {% for hp in hoc_phan_list %}
+                                    <option value="{{ hp.ma_hp }}">{{ hp.ma_hp }} - {{ hp.ten_hp }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-7">
+                                <label class="form-label small fw-bold mb-1">
+                                    Tiêu đề / Mục tiêu <span class="text-danger" id="goalRequiredStar">*</span>
+                                </label>
+                                <input type="text" name="noi_dung" id="scheduleGoalInput" class="form-control form-control-sm" placeholder="VD: Ôn chương 3, Thi giữa kỳ, Học nhóm đồ án...">
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
+                            <span class="text-muted me-1" style="font-size: 0.7rem;">Gắn nhãn nhanh:</span>
+                            <span class="shift-preset-badge" onclick="applyGoalPrefix('[Mục tiêu] ')">+ Mục tiêu</span>
+                            <span class="shift-preset-badge" onclick="applyGoalPrefix('[Đánh dấu] ')">+ Đánh dấu</span>
+                            <span class="shift-preset-badge" onclick="applyGoalPrefix('[Ôn thi] ')">+ Ôn thi</span>
+                            <span class="shift-preset-badge" onclick="applyGoalPrefix('[Thi cử] ')">+ Lịch thi</span>
+                            <span class="shift-preset-badge" onclick="applyGoalPrefix('[Hạn nộp] ')">+ Hạn nộp</span>
+                        </div>
+
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="form-label text-muted mb-1" style="font-size: 0.74rem; font-weight: 600;">Phòng học / Địa điểm</label>
+                                <input type="text" name="phong_hoc" id="scheduleRoomInput" class="form-control form-control-sm" placeholder="VD: B302 / Thư viện / Zoom">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted mb-1" style="font-size: 0.74rem; font-weight: 600;">Giảng viên phụ trách</label>
+                                <input type="text" name="giang_vien" id="scheduleTeacherInput" class="form-control form-control-sm" placeholder="VD: TS. Nguyễn Văn A">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BƯỚC 2: THỜI GIAN & KIỂM TRA TRÙNG LỊCH -->
+                    <div class="reg-step-card">
+                        <div class="reg-step-header">
+                            <span class="reg-step-title"><span class="reg-step-num">2</span> Ngày & Khung giờ (06:00 – 00:00)</span>
+                            <span class="badge-pill-modern badge-course font-mono" id="scheduleDurationBadge">2g 30p</span>
+                        </div>
+
+                        <div class="row g-2 mb-2 align-items-end">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold mb-1">Ngày diễn ra <span class="text-danger">*</span></label>
+                                <input type="date" name="ngay" id="scheduleDateInput" class="form-control form-control-sm font-mono" required onchange="onStartDateChanged()">
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <label class="form-label small fw-bold mb-1">Giờ bắt đầu <span class="text-danger">*</span></label>
+                                <input type="time" id="scheduleStartTime" class="form-control form-control-sm font-mono" value="07:00" required onchange="onTimePickerChanged()">
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <label class="form-label small fw-bold mb-1">Giờ kết thúc <span class="text-danger">*</span></label>
+                                <input type="time" id="scheduleEndTime" class="form-control form-control-sm font-mono" value="09:30" required onchange="onTimePickerChanged()">
+                            </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <span class="text-muted d-block mb-1" style="font-size: 0.72rem;">Chọn nhanh ca chuẩn:</span>
+                            <div class="d-flex flex-wrap gap-1">
+                                <span class="shift-preset-badge" onclick="setCreateTimeRange('06:00', '08:30')">Ca Sớm (06:00-08:30)</span>
+                                <span class="shift-preset-badge" onclick="setCreateTimeRange('07:00', '09:30')">Ca 1 (07:00-09:30)</span>
+                                <span class="shift-preset-badge" onclick="setCreateTimeRange('09:45', '12:00')">Ca 2 (09:45-12:00)</span>
+                                <span class="shift-preset-badge" onclick="setCreateTimeRange('13:00', '15:30')">Ca 3 (13:00-15:30)</span>
+                                <span class="shift-preset-badge" onclick="setCreateTimeRange('15:45', '18:00')">Ca 4 (15:45-18:00)</span>
+                                <span class="shift-preset-badge" onclick="setCreateTimeRange('13:00', '17:00')">Ca Chiều (13:00-17:00)</span>
+                                <span class="shift-preset-badge" onclick="setCreateTimeRange('18:30', '21:00')">Ca Tối (18:30-21:00)</span>
+                                <span class="shift-preset-badge" onclick="setCreateTimeRange('21:00', '00:00')">Ca Muộn (21:00-00:00)</span>
+                            </div>
+                        </div>
+
+                        <!-- Kiểm tra trùng giờ trực tiếp -->
+                        <div id="liveScheduleStatus" class="live-status-bar status-ok">
+                            <i class="bi bi-check-circle-fill"></i>
+                            <span>Khung giờ hợp lệ, chưa phát hiện trùng lịch.</span>
+                        </div>
+                    </div>
+
+                    <!-- BƯỚC 3: LẶP LẠI HÀNG TUẦN -->
+                    <div class="reg-step-card mb-0">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="repeatWeeklyCheckbox" name="lap_lai_hang_tuan" checked onchange="toggleRepeatOptions()">
+                            <label class="form-check-label fw-bold small" for="repeatWeeklyCheckbox">
+                                Lặp lại cố định hàng tuần
+                            </label>
+                            <span class="text-muted ms-1" style="font-size: 0.74rem;">(Phù hợp với Thời khóa biểu môn học hoặc lịch tự học cố định)</span>
+                        </div>
+
+                        <div id="repeatOptionsContainer" class="mt-3 pt-2 border-top" style="border-color: var(--border-subtle) !important;">
+                            <div class="mb-2">
+                                <label class="form-label small fw-bold mb-1">Các thứ lặp lại trong tuần:</label>
+                                <div class="weekday-chip-group" id="repeatWeekdayGroup">
+                                    <button type="button" class="weekday-chip" data-weekday="0" onclick="toggleWeekdayChip(0)">T2</button>
+                                    <button type="button" class="weekday-chip" data-weekday="1" onclick="toggleWeekdayChip(1)">T3</button>
+                                    <button type="button" class="weekday-chip" data-weekday="2" onclick="toggleWeekdayChip(2)">T4</button>
+                                    <button type="button" class="weekday-chip" data-weekday="3" onclick="toggleWeekdayChip(3)">T5</button>
+                                    <button type="button" class="weekday-chip" data-weekday="4" onclick="toggleWeekdayChip(4)">T6</button>
+                                    <button type="button" class="weekday-chip" data-weekday="5" onclick="toggleWeekdayChip(5)">T7</button>
+                                    <button type="button" class="weekday-chip" data-weekday="6" onclick="toggleWeekdayChip(6)">CN</button>
+                                </div>
+                            </div>
+
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-7">
+                                    <label class="form-label small text-muted mb-1">Thời lượng lặp nhanh:</label>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <span class="shift-preset-badge" onclick="addWeeksToRepeat(4)">4 tuần</span>
+                                        <span class="shift-preset-badge" onclick="addWeeksToRepeat(8)">8 tuần</span>
+                                        <span class="shift-preset-badge sched-badge-hoc" onclick="addWeeksToRepeat(12)">12 tuần</span>
+                                        <span class="shift-preset-badge" onclick="addWeeksToRepeat(16)">16 tuần (1 kỳ)</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label small fw-bold mb-1">Lặp đến hết ngày</label>
+                                    <input type="date" name="ngay_ket_thuc" id="repeatEndDateInput" class="form-control form-control-sm font-mono" onchange="updateRepeatPreview()">
+                                </div>
+                            </div>
+
+                            <div class="mt-2 p-2 rounded-2 bg-surface border text-muted" style="font-size: 0.76rem; border-color: var(--border-subtle) !important;" id="repeatPreviewText">
+                                Hệ thống sẽ tự bỏ qua các buổi bị trùng giờ với lịch đã có.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-modern-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn-modern-primary" id="saveScheduleBtn">
+                        <i class="bi bi-check-lg"></i> Xác nhận lưu lịch
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal xác nhận xóa lịch học (1 buổi hay tất cả các tuần) -->
+<div class="modal fade" id="deleteConfirmScheduleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header pb-2">
+                <h6 class="modal-title fw-bold">Xác nhận xóa lịch</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 text-muted small">
+                Bạn muốn xóa buổi này hay xóa toàn bộ các buổi cùng môn/loại vào khung giờ này trong các tuần tiếp theo?
+            </div>
+            <div class="modal-footer p-2 flex-column gap-2">
+                <button type="button" class="btn btn-sm btn-outline-danger w-100" id="btnDeleteSingleSession">
+                    Chỉ xóa buổi này
+                </button>
+                <button type="button" class="btn btn-sm btn-danger w-100" id="btnDeleteAllFutureSessions">
+                    Xóa tất cả các tuần sau
+                </button>
+                <button type="button" class="btn btn-sm btn-light w-100" data-bs-dismiss="modal">
+                    Hủy bỏ
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==========================================
+     MODAL CHI TIẾT SỰ KIỆN (CLICK TỪ LỊCH)
+     ========================================== -->
+<div class="modal fade" id="eventDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header pb-2">
+                <h6 class="modal-title fw-bold" id="detailModalTitle">Chi tiết lịch học</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 small text-muted" id="detailModalBody">
+                <!-- Dynamic Content -->
+            </div>
+            <div class="modal-footer pt-1 pb-2 d-flex justify-content-between">
+                <div>
+                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" id="detailModalDeleteBtn">
+                        <i class="bi bi-trash me-1"></i> Xóa
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 ms-1" id="detailModalEditBtn">
+                        <i class="bi bi-pencil me-1"></i> Sửa
+                    </button>
+                </div>
+                <button type="button" class="btn btn-sm btn-light rounded-pill px-3" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==========================================
+     MODAL CHỈNH SỬA LỊCH (EDIT SCHEDULE)
+     ========================================== -->
+<div class="modal fade" id="editScheduleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-square text-primary me-2"></i>Chỉnh Sửa Lịch Học / Ôn Tập</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="editScheduleForm">
+                <input type="hidden" id="edit_schedule_id" name="id">
+                <div class="modal-body p-4">
+                    <div class="alert alert-danger d-none p-2 small mb-3" id="editConflictAlert">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> <span id="editConflictMessage"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Học phần liên quan</label>
+                        <select id="edit_schedule_ma_hp" name="ma_hp" class="form-select font-mono">
+                            <option value="">-- Tự do / Không gắn học phần --</option>
+                            {% for hp in hoc_phan_list %}
+                            <option value="{{ hp.ma_hp }}">{{ hp.ma_hp }} - {{ hp.ten_hp }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Loại lịch <span class="text-danger">*</span></label>
+                            <select id="edit_schedule_loai_lich" name="loai_lich" class="form-select" required>
+                                <option value="LICH_HOC">Lịch học chính khóa</option>
+                                <option value="LICH_TU_HOC">Lịch tự học</option>
+                                <option value="LICH_ON_TAP">Lịch ôn tập thi</option>
+                                <option value="LICH_LAM_BAI">Làm bài tập / Đồ án</option>
+                                <option value="MOC_QUAN_TRONG">Mốc quan trọng</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Ngày diễn ra <span class="text-danger">*</span></label>
+                            <input type="date" id="edit_schedule_ngay" name="ngay" class="form-control font-mono" required onchange="updateEditConflictPreview()">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Giờ bắt đầu <span class="text-danger">*</span></label>
+                                <input type="time" id="editStartTime" class="form-control font-mono" required onchange="updateEditConflictPreview()">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Giờ kết thúc <span class="text-danger">*</span></label>
+                                <input type="time" id="editEndTime" class="form-control font-mono" required onchange="updateEditConflictPreview()">
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-1 mb-2">
+                            <span class="shift-preset-badge" onclick="setEditTimeRange('06:00', '08:30')">Ca Sớm</span>
+                            <span class="shift-preset-badge" onclick="setEditTimeRange('07:00', '09:30')">Ca 1</span>
+                            <span class="shift-preset-badge" onclick="setEditTimeRange('09:45', '12:00')">Ca 2</span>
+                            <span class="shift-preset-badge" onclick="setEditTimeRange('13:00', '15:30')">Ca 3</span>
+                            <span class="shift-preset-badge" onclick="setEditTimeRange('15:45', '18:00')">Ca 4</span>
+                            <span class="shift-preset-badge" onclick="setEditTimeRange('18:30', '21:00')">Ca Tối</span>
+                            <span class="shift-preset-badge" onclick="setEditTimeRange('21:00', '00:00')">Ca Muộn</span>
+                        </div>
+                        <div id="editLiveStatus" class="live-status-bar status-ok">
+                            <i class="bi bi-check-circle-fill"></i>
+                            <span>Khung giờ hợp lệ</span>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Phòng học / Địa điểm</label>
+                            <input type="text" id="edit_schedule_phong_hoc" name="phong_hoc" class="form-control" placeholder="VD: B302 / Lab 4 / Zoom">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Giảng viên phụ trách</label>
+                            <input type="text" id="edit_schedule_giang_vien" name="giang_vien" class="form-control" placeholder="VD: TS. Nguyễn Văn A">
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold">Tiêu đề / Ghi chú</label>
+                        <textarea id="edit_schedule_noi_dung" name="noi_dung" class="form-control" rows="2" placeholder="Chủ đề bài học, mục tiêu ôn tập..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-modern-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn-modern-primary" id="updateScheduleBtn">
+                        <i class="bi bi-check-lg"></i> Lưu thay đổi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentSelectedScheduleId = null;
+    let calendarInstance = null;
+    let allCalendarEvents = [];
+    let allUpcomingSchedules = [];
+    let activeTypeFilter = 'ALL';
+    let selectedRepeatWeekdays = new Set();
+    let userTouchedRepeat = false;
+
+    const WEEKDAY_NAMES_VI = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+
+    function toLocalYMD(d) {
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function timeToMin(hhmm) {
+        if (!hhmm || !hhmm.includes(':')) return null;
+        const [h, m] = hhmm.split(':').map(Number);
+        if (Number.isNaN(h) || Number.isNaN(m)) return null;
+        return h * 60 + m;
+    }
+
+    function endTimeToMin(hhmm, startMin) {
+        const m = timeToMin(hhmm);
+        if (m === null) return null;
+        if (m === 0 && startMin !== null && startMin > 0) return 1440;
+        return m;
+    }
+
+    function minToHHMM(totalMin) {
+        if (totalMin >= 1440) return '00:00';
+        const clamped = Math.max(0, Math.min(23 * 60 + 59, totalMin));
+        const h = Math.floor(clamped / 60);
+        const m = clamped % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function formatDurationVi(startMin, endMin) {
+        const diff = endMin - startMin;
+        if (diff <= 0) return 'Không hợp lệ';
+        const h = Math.floor(diff / 60);
+        const m = diff % 60;
+        if (h > 0 && m > 0) return `${h}g ${m}p`;
+        if (h > 0) return `${h} giờ`;
+        return `${m} phút`;
+    }
+
+    function pythonWeekdayFromYMD(ymd) {
+        if (!ymd) return 0;
+        const [y, m, d] = ymd.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        const jsDay = dt.getDay(); // 0=CN..6=T7
+        return jsDay === 0 ? 6 : jsDay - 1; // 0=T2..6=CN
+    }
+
+    function formatDateVi(ymd) {
+        if (!ymd || !ymd.includes('-')) return ymd || '';
+        const [y, m, d] = ymd.split('-');
+        return `${d}/${m}/${y}`;
+    }
+
+    function findConflictOnDate(ymd, startMin, endMin, excludeId = null) {
+        if (!ymd || startMin === null || endMin === null || endMin <= startMin) return null;
+        for (const ev of allCalendarEvents) {
+            if (excludeId !== null && String(ev.id) === String(excludeId)) continue;
+            const p = ev.extendedProps || {};
+            const evDate = p.ngay_iso || (ev.start ? String(ev.start).slice(0, 10) : '');
+            if (evDate !== ymd) continue;
+            let s2 = p.start_min;
+            let e2 = p.end_min;
+            if (s2 === undefined && ev.start && ev.end) {
+                s2 = timeToMin(String(ev.start).slice(11, 16));
+                e2 = timeToMin(String(ev.end).slice(11, 16));
+            }
+            if (s2 !== null && e2 !== null && startMin < e2 && s2 < endMin) {
+                return ev;
+            }
+        }
+        return null;
+    }
+
+    function getScheduleTypeBadgeHtml(loai) {
+        if (loai === 'LICH_HOC') return '<span class="badge-pill-modern sched-badge-hoc">Học lớp</span>';
+        if (loai === 'LICH_TU_HOC') return '<span class="badge-pill-modern sched-badge-tuhoc">Tự học</span>';
+        if (loai === 'LICH_ON_TAP') return '<span class="badge-pill-modern sched-badge-ontap">Ôn thi</span>';
+        if (loai === 'LICH_LAM_BAI') return '<span class="badge-pill-modern sched-badge-lambai">Làm bài</span>';
+        return '<span class="badge-pill-modern sched-badge-moc">Mốc thi</span>';
+    }
+
+    function renderAgendaList() {
+        const container = document.getElementById('upcomingAgendaContainer');
+        const countBadge = document.getElementById('upcomingAgendaCount');
+        if (!container) return;
+
+        const todayYmd = toLocalYMD(new Date());
+        const todayDisplay = formatDateVi(todayYmd);
+        const todayOnly = allUpcomingSchedules.filter(item => {
+            if (item.ngay_iso) return item.ngay_iso === todayYmd;
+            if (item.ngay_display) return String(item.ngay_display).trim() === todayDisplay;
+            return false;
+        });
+        const filtered = activeTypeFilter === 'ALL'
+            ? todayOnly
+            : todayOnly.filter(item => item.loai_lich === activeTypeFilter);
+
+        if (countBadge) countBadge.textContent = `${filtered.length} Buổi`;
+
+        if (filtered.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-4 text-muted">
+                    <img src="/static/img/illustrations/empty-schedule.webp" alt="Hôm nay chưa có lịch học" class="img-fluid mb-2" style="max-height: 110px; opacity: 0.9;" loading="lazy">
+                    <div class="small fw-semibold text-body mb-2">${activeTypeFilter === 'ALL' ? 'Hôm nay chưa có buổi học nào' : 'Hôm nay không có lịch nào thuộc phân loại này'}</div>
+                    <button class="btn-modern-primary btn-sm py-1 px-3" onclick="openAddScheduleModal()" style="font-size: 0.78rem;">
+                        <i class="bi bi-plus-lg me-1"></i>Đăng ký lịch mới
+                    </button>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = filtered.map(item => {
+            const dayTag = '<span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1" style="font-size:0.64rem;">Hôm nay</span>';
+            return `
+                <div class="calendar-agenda-item" id="agenda-item-${item.id}">
+                    <div class="d-flex justify-content-between align-items-start mb-1">
+                        <div class="d-flex flex-wrap gap-1">
+                            <span class="badge-pill-modern badge-course"><span class="d-inline-block rounded-circle" style="width: 7px; height: 7px; background: ${window.escapeHtml(item.course_color || '#4F46E5')};"></span>${window.escapeHtml(item.ma_hp || 'Tự do')}</span>
+                            ${getScheduleTypeBadgeHtml(item.loai_lich)}
+                        </div>
+                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                            <button class="btn btn-sm btn-light rounded-circle p-1 text-primary" title="Sửa lịch" onclick="openEditScheduleModal(${item.id})"><i class="bi bi-pencil" style="font-size: 0.75rem;"></i></button>
+                            <button class="btn btn-sm btn-light rounded-circle p-1 text-danger" title="Xóa lịch" onclick="deleteSchedule(${item.id})"><i class="bi bi-trash" style="font-size: 0.75rem;"></i></button>
+                        </div>
+                    </div>
+                    ${item.ten_hp ? `<div class="fw-bold text-body text-truncate mt-1" style="font-size: 0.84rem;" title="${window.escapeHtml(item.ten_hp)}">${window.escapeHtml(item.ten_hp)}</div>` : ''}
+                    <div class="d-flex justify-content-between align-items-center mt-1">
+                        <span class="fw-semibold text-muted" style="font-size: 0.8rem;"><i class="bi bi-calendar3 me-1"></i>${window.escapeHtml(item.ngay_display)}${dayTag}</span>
+                        <span class="text-primary fw-semibold font-mono" style="font-size: 0.78rem;"><i class="bi bi-clock me-1"></i>${window.escapeHtml(item.khung_gio)}</span>
+                    </div>
+                    ${item.noi_dung ? `<div class="text-body mt-1 fw-semibold text-truncate" style="font-size: 0.76rem;" title="${window.escapeHtml(item.noi_dung)}"><i class="bi bi-bookmark-check text-primary me-1"></i>${window.escapeHtml(item.noi_dung)}</div>` : ''}
+                    ${(item.phong_hoc || item.giang_vien) ? `
+                    <div class="d-flex flex-wrap gap-2 text-muted mt-1" style="font-size: 0.72rem;">
+                        ${item.phong_hoc ? `<span><i class="bi bi-geo-alt me-1 text-danger"></i>${window.escapeHtml(item.phong_hoc)}</span>` : ''}
+                        ${item.giang_vien ? `<span><i class="bi bi-person me-1 text-success"></i>${window.escapeHtml(item.giang_vien)}</span>` : ''}
+                    </div>` : ''}
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function refreshUpcomingAgenda() {
+        try {
+            const resp = await fetch('/api/schedules/upcoming');
+            if (!resp.ok) return;
+            allUpcomingSchedules = await resp.json();
+            renderAgendaList();
+        } catch (e) {
+            console.error('Lỗi làm mới danh sách lịch sắp tới:', e);
+        }
+    }
+
+    function updateWeeklyStats() {
+        if (!calendarInstance) return;
+        const view = calendarInstance.view;
+        const vStart = toLocalYMD(view.activeStart);
+        const vEndDate = new Date(view.activeEnd.getTime() - 1);
+        const vEnd = toLocalYMD(vEndDate);
+
+        let count = 0;
+        let totalMin = 0;
+        for (const ev of allCalendarEvents) {
+            const p = ev.extendedProps || {};
+            if (activeTypeFilter !== 'ALL' && p.loai_lich !== activeTypeFilter) continue;
+            const d = p.ngay_iso || (ev.start ? String(ev.start).slice(0, 10) : '');
+            if (d >= vStart && d <= vEnd) {
+                count++;
+                if (typeof p.start_min === 'number' && typeof p.end_min === 'number' && p.end_min > p.start_min) {
+                    totalMin += (p.end_min - p.start_min);
+                }
+            }
+        }
+        const countEl = document.getElementById('weekSessionCount');
+        const hoursEl = document.getElementById('weekTotalHours');
+        if (countEl) countEl.textContent = count;
+        if (hoursEl) hoursEl.textContent = `${(totalMin / 60).toFixed(totalMin % 60 === 0 ? 0 : 1)}h`;
+
+        const allCountEl = document.getElementById('filterCount-ALL');
+        if (allCountEl) allCountEl.textContent = `(${allCalendarEvents.length})`;
+    }
+
+    function setScheduleFilter(typeKey) {
+        activeTypeFilter = typeKey;
+        document.querySelectorAll('.schedule-filter-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.filter === typeKey);
+        });
+        if (calendarInstance) {
+            calendarInstance.refetchEvents();
+        }
+        renderAgendaList();
+    }
+
+    /* ==========================================
+       LOGIC MODAL ĐĂNG KÝ LỊCH MỚI
+       ========================================== */
+    function selectScheduleType(typeVal) {
+        document.getElementById('scheduleTypeInput').value = typeVal;
+        document.querySelectorAll('#scheduleTypePills .type-pill-option').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.type === typeVal);
+        });
+
+        const hintEl = document.getElementById('typeHintBadge');
+        const goalInput = document.getElementById('scheduleGoalInput');
+        if (typeVal === 'LICH_HOC') {
+            if (hintEl) hintEl.textContent = 'Gợi ý bật lặp hàng tuần theo học phần';
+            if (goalInput) goalInput.placeholder = 'VD: Chương 1 - Giới thiệu, Thực hành Lab...';
+        } else if (typeVal === 'MOC_QUAN_TRONG') {
+            if (hintEl) hintEl.textContent = 'Mốc sự kiện đơn lẻ (thi cử, nộp đồ án)';
+            if (goalInput) goalInput.placeholder = 'VD: Thi cuối kỳ, Bảo vệ đồ án, Hạn nộp báo cáo...';
+        } else {
+            if (hintEl) hintEl.textContent = 'Tạo buổi tự học / ôn tập linh hoạt';
+            if (goalInput) goalInput.placeholder = 'VD: Mục tiêu hoàn thành chương 3, Giải đề thi thử...';
+        }
+
+        if (!userTouchedRepeat) {
+            const cb = document.getElementById('repeatWeeklyCheckbox');
+            if (cb) {
+                cb.checked = (typeVal === 'LICH_HOC');
+                toggleRepeatOptions();
+            }
+        }
+        onCourseSelectChange();
+    }
+
+    function onCourseSelectChange() {
+        const maHp = document.getElementById('scheduleCourseSelect')?.value || '';
+        const star = document.getElementById('goalRequiredStar');
+        if (star) {
+            star.classList.toggle('d-none', Boolean(maHp));
+        }
+    }
+
+    function renderWeekdayChips() {
+        const baseYmd = document.getElementById('scheduleDateInput')?.value;
+        const baseWd = baseYmd ? pythonWeekdayFromYMD(baseYmd) : null;
+        document.querySelectorAll('#repeatWeekdayGroup .weekday-chip').forEach(chip => {
+            const wd = Number(chip.dataset.weekday);
+            const isBase = (baseWd !== null && wd === baseWd);
+            chip.classList.toggle('active', selectedRepeatWeekdays.has(wd));
+            chip.classList.toggle('locked-base', isBase);
+            chip.title = isBase ? 'Thứ của ngày bắt đầu (mặc định)' : `Chọn lặp vào ${WEEKDAY_NAMES_VI[wd]}`;
+        });
+    }
+
+    function toggleWeekdayChip(wd) {
+        const baseYmd = document.getElementById('scheduleDateInput')?.value;
+        const baseWd = baseYmd ? pythonWeekdayFromYMD(baseYmd) : null;
+        if (baseWd !== null && wd === baseWd) {
+            selectedRepeatWeekdays.add(wd);
+            renderWeekdayChips();
+            updateRepeatPreview();
+            return;
+        }
+        if (selectedRepeatWeekdays.has(wd)) {
+            selectedRepeatWeekdays.delete(wd);
+        } else {
+            selectedRepeatWeekdays.add(wd);
+        }
+        renderWeekdayChips();
+        updateRepeatPreview();
+    }
+
+    function onStartDateChanged() {
+        const ymd = document.getElementById('scheduleDateInput')?.value;
+        if (ymd) {
+            const baseWd = pythonWeekdayFromYMD(ymd);
+            selectedRepeatWeekdays = new Set([baseWd]);
+            renderWeekdayChips();
+
+            const endInput = document.getElementById('repeatEndDateInput');
+            if (endInput && (!endInput.value || endInput.value <= ymd)) {
+                addWeeksToRepeat(12);
+            }
+        }
+        updateSchedulePreview();
+    }
+
+    function onTimePickerChanged() {
+        updateSchedulePreview();
+    }
+
+    function setCreateTimeRange(startStr, endStr) {
+        const sEl = document.getElementById('scheduleStartTime');
+        const eEl = document.getElementById('scheduleEndTime');
+        if (sEl) sEl.value = startStr;
+        if (eEl) eEl.value = endStr;
+        updateSchedulePreview();
+    }
+
+    function updateSchedulePreview() {
+        const ymd = document.getElementById('scheduleDateInput')?.value || '';
+        const sVal = document.getElementById('scheduleStartTime')?.value || '';
+        const eVal = document.getElementById('scheduleEndTime')?.value || '';
+        const durationBadge = document.getElementById('scheduleDurationBadge');
+        const statusBar = document.getElementById('liveScheduleStatus');
+
+        const sMin = timeToMin(sVal);
+        const eMin = endTimeToMin(eVal, sMin);
+
+        if (sMin === null || eMin === null) {
+            if (durationBadge) durationBadge.textContent = '--';
+            if (statusBar) {
+                statusBar.className = 'live-status-bar status-warn';
+                statusBar.innerHTML = '<i class="bi bi-info-circle-fill"></i><span>Hãy chọn đầy đủ giờ bắt đầu và kết thúc.</span>';
+            }
+            updateRepeatPreview();
+            return;
+        }
+
+        if (durationBadge) durationBadge.textContent = formatDurationVi(sMin, eMin);
+
+        if (eMin <= sMin) {
+            if (statusBar) {
+                statusBar.className = 'live-status-bar status-conflict';
+                statusBar.innerHTML = '<i class="bi bi-exclamation-octagon-fill"></i><span>Giờ kết thúc phải sau giờ bắt đầu!</span>';
+            }
+            updateRepeatPreview();
+            return;
+        }
+
+        if (sMin < 360 || eMin > 1440) {
+            if (statusBar) {
+                statusBar.className = 'live-status-bar status-warn';
+                statusBar.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i><span>Khung hiển thị bảng lịch là 06:00 – 00:00. Buổi ngoài giờ này sẽ bị cắt khỏi lưới giờ.</span>';
+            }
+            updateRepeatPreview();
+            return;
+        }
+
+        const conflictEv = findConflictOnDate(ymd, sMin, eMin);
+        if (conflictEv) {
+            if (statusBar) {
+                statusBar.className = 'live-status-bar status-conflict';
+                statusBar.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i><span>Cảnh báo trùng lịch với "${window.escapeHtml(conflictEv.title)}" (${window.escapeHtml(conflictEv.extendedProps?.khung_gio || '')}).</span>`;
+            }
+        } else {
+            if (statusBar) {
+                statusBar.className = 'live-status-bar status-ok';
+                statusBar.innerHTML = `<i class="bi bi-check-circle-fill"></i><span>Khung giờ trống (${formatDurationVi(sMin, eMin)}) — Sẵn sàng đăng ký ngày ${formatDateVi(ymd)}.</span>`;
+            }
+        }
+        updateRepeatPreview();
+    }
+
+    function toggleRepeatOptions() {
+        const isChecked = document.getElementById('repeatWeeklyCheckbox').checked;
+        document.getElementById('repeatOptionsContainer').style.display = isChecked ? 'block' : 'none';
+        updateRepeatPreview();
+    }
+
+    function addWeeksToRepeat(weeks) {
+        const startDateVal = document.getElementById('scheduleDateInput')?.value;
+        const baseDate = startDateVal ? new Date(`${startDateVal}T00:00:00`) : new Date();
+        baseDate.setDate(baseDate.getDate() + (weeks * 7));
+        document.getElementById('repeatEndDateInput').value = toLocalYMD(baseDate);
+        updateRepeatPreview();
+    }
+
+    function updateRepeatPreview() {
+        const previewEl = document.getElementById('repeatPreviewText');
+        const isRepeat = document.getElementById('repeatWeeklyCheckbox')?.checked;
+        if (!previewEl || !isRepeat) return;
+
+        const startYmd = document.getElementById('scheduleDateInput')?.value;
+        const endYmd = document.getElementById('repeatEndDateInput')?.value;
+        const sMin = timeToMin(document.getElementById('scheduleStartTime')?.value);
+        const eMin = endTimeToMin(document.getElementById('scheduleEndTime')?.value, sMin);
+
+        if (!startYmd || !endYmd || endYmd < startYmd) {
+            previewEl.textContent = 'Hãy chọn ngày kết thúc từ ngày bắt đầu trở đi.';
+            return;
+        }
+
+        const [sy, sm, sd] = startYmd.split('-').map(Number);
+        const [ey, em, ed] = endYmd.split('-').map(Number);
+        const startDt = new Date(sy, sm - 1, sd);
+        const endDt = new Date(ey, em - 1, ed);
+
+        const baseWd = pythonWeekdayFromYMD(startYmd);
+        const activeWds = new Set(selectedRepeatWeekdays);
+        activeWds.add(baseWd);
+
+        let total = 0;
+        let conflicts = 0;
+        const cur = new Date(startDt);
+        let guard = 0;
+        while (cur <= endDt && guard < 366) {
+            const wd = cur.getDay() === 0 ? 6 : cur.getDay() - 1;
+            const curYmd = toLocalYMD(cur);
+            if (curYmd === startYmd || activeWds.has(wd)) {
+                total++;
+                if (sMin !== null && eMin !== null && eMin > sMin && findConflictOnDate(curYmd, sMin, eMin)) {
+                    conflicts++;
+                }
+            }
+            cur.setDate(cur.getDate() + 1);
+            guard++;
+        }
+
+        const wdLabels = Array.from(activeWds).sort().map(i => WEEKDAY_NAMES_VI[i]).join(', ');
+        const conflictNote = conflicts > 0 ? ` · Có ${conflicts} buổi trùng giờ sẽ được bỏ qua tự động.` : '';
+        previewEl.innerHTML = `Dự kiến tạo <strong class="text-primary">${Math.max(1, total - conflicts)}</strong> buổi (${wdLabels}, từ ${formatDateVi(startYmd)} đến ${formatDateVi(endYmd)})${conflictNote}`;
+    }
+
+    function applyGoalPrefix(prefix) {
+        const inp = document.getElementById('scheduleGoalInput');
+        if (!inp) return;
+        const cur = inp.value.trim().replace(/^\[(Mục tiêu|Đánh dấu|Ôn thi|Thi cử|Hạn nộp)\]\s*/, '');
+        inp.value = prefix + cur;
+        inp.focus();
+    }
+
+    function openAddScheduleModal(prefill = {}) {
+        userTouchedRepeat = false;
+        const conflictAlert = document.getElementById('conflictAlert');
+        if (conflictAlert) conflictAlert.classList.add('d-none');
+
+        const todayYmd = toLocalYMD(new Date());
+        const targetDate = prefill.date || todayYmd;
+        document.getElementById('scheduleDateInput').value = targetDate;
+
+        document.getElementById('scheduleStartTime').value = prefill.start || '07:00';
+        document.getElementById('scheduleEndTime').value = prefill.end || '09:30';
+
+        selectScheduleType(prefill.type || 'LICH_HOC');
+        onStartDateChanged();
+        addWeeksToRepeat(12);
+        updateSchedulePreview();
+
+        const modalEl = document.getElementById('addScheduleModal');
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    /* ==========================================
+       MODAL CHỈNH SỬA LỊCH
+       ========================================== */
+    function setEditTimeRange(startStr, endStr) {
+        document.getElementById('editStartTime').value = startStr;
+        document.getElementById('editEndTime').value = endStr;
+        updateEditConflictPreview();
+    }
+
+    function updateEditConflictPreview() {
+        const idVal = document.getElementById('edit_schedule_id')?.value;
+        const ymd = document.getElementById('edit_schedule_ngay')?.value;
+        const sMin = timeToMin(document.getElementById('editStartTime')?.value);
+        const eMin = endTimeToMin(document.getElementById('editEndTime')?.value, sMin);
+        const statusBar = document.getElementById('editLiveStatus');
+        if (!statusBar) return;
+
+        if (sMin === null || eMin === null || eMin <= sMin) {
+            statusBar.className = 'live-status-bar status-conflict';
+            statusBar.innerHTML = '<i class="bi bi-exclamation-octagon-fill"></i><span>Giờ kết thúc phải sau giờ bắt đầu!</span>';
+            return;
+        }
+        const conflictEv = findConflictOnDate(ymd, sMin, eMin, idVal);
+        if (conflictEv) {
+            statusBar.className = 'live-status-bar status-conflict';
+            statusBar.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i><span>Trùng với "${window.escapeHtml(conflictEv.title)}" (${window.escapeHtml(conflictEv.extendedProps?.khung_gio || '')})</span>`;
+        } else {
+            statusBar.className = 'live-status-bar status-ok';
+            statusBar.innerHTML = `<i class="bi bi-check-circle-fill"></i><span>Khung giờ trống (${formatDurationVi(sMin, eMin)})</span>`;
+        }
+    }
+
+    async function openEditScheduleModal(scheduleId) {
+        try {
+            const resp = await fetch(`/api/schedules/${scheduleId}`);
+            if (!resp.ok) {
+                showToast('Không tìm thấy lịch', 'danger');
+                return;
+            }
+            const data = await resp.json();
+            document.getElementById('editConflictAlert').classList.add('d-none');
+            document.getElementById('edit_schedule_id').value = data.id;
+            document.getElementById('edit_schedule_ma_hp').value = data.ma_hp;
+            document.getElementById('edit_schedule_loai_lich').value = data.loai_lich;
+            document.getElementById('edit_schedule_ngay').value = data.ngay;
+            document.getElementById('edit_schedule_phong_hoc').value = data.phong_hoc;
+            document.getElementById('edit_schedule_giang_vien').value = data.giang_vien;
+            document.getElementById('edit_schedule_noi_dung').value = data.noi_dung;
+
+            const parts = (data.khung_gio || '').split('-').map(s => s.trim());
+            document.getElementById('editStartTime').value = (parts[0] && parts[0].includes(':')) ? parts[0].slice(0, 5) : '07:00';
+            document.getElementById('editEndTime').value = (parts[1] && parts[1].includes(':')) ? parts[1].slice(0, 5) : '09:30';
+            updateEditConflictPreview();
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('editScheduleModal')).show();
+        } catch (e) {
+            showToast('Lỗi kết nối máy chủ', 'danger');
+        }
+    }
+
+    /* ==========================================
+       KHỞI TẠO FULLCALENDAR & SUBMIT HANDLERS
+       ========================================== */
+    document.addEventListener('DOMContentLoaded', () => {
+        const todayDispInit = formatDateVi(toLocalYMD(new Date()));
+        const todayLabelEl = document.getElementById('agendaTodayLabel');
+        if (todayLabelEl && !todayLabelEl.textContent.trim()) {
+            todayLabelEl.textContent = todayDispInit;
+        }
+        document.querySelectorAll('#upcomingAgendaContainer .calendar-agenda-item').forEach(el => {
+            const dAttr = (el.getAttribute('data-ngay-display') || '').trim();
+            if (dAttr && dAttr !== todayDispInit) el.remove();
+        });
+        const repeatCb = document.getElementById('repeatWeeklyCheckbox');
+        if (repeatCb) {
+            repeatCb.addEventListener('change', () => { userTouchedRepeat = true; });
+        }
+
+        const calendarEl = document.getElementById('calendar');
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'timeGridWeek',
+            firstDay: 1,
+            slotMinTime: '06:00:00',
+            slotMaxTime: '24:00:00',
+            scrollTime: '06:00:00',
+            slotDuration: '00:30:00',
+            slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+            locale: 'vi',
+            height: 'auto',
+            contentHeight: 'auto',
+            allDaySlot: false,
+            nowIndicator: true,
+            selectable: true,
+            selectMirror: true,
+            dayMaxEvents: 4,
+            moreLinkClick: 'popover',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'timeGridWeek,dayGridMonth,listWeek'
+            },
+            buttonText: { today: 'Hôm nay', week: 'Tuần', month: 'Tháng', list: 'Lịch biểu' },
+            events: async function(fetchInfo, successCallback, failureCallback) {
+                try {
+                    const resp = await fetch('/api/schedules');
+                    if (!resp.ok) throw new Error('Fetch schedules failed');
+                    allCalendarEvents = await resp.json();
+                    updateWeeklyStats();
+                    const filtered = activeTypeFilter === 'ALL'
+                        ? allCalendarEvents
+                        : allCalendarEvents.filter(ev => (ev.extendedProps?.loai_lich) === activeTypeFilter);
+                    successCallback(filtered);
+                } catch (err) {
+                    failureCallback(err);
+                }
+            },
+            datesSet: function() {
+                updateWeeklyStats();
+            },
+            eventContent: function(arg) {
+                const props = arg.event.extendedProps;
+                const hpTag = props.ma_hp
+                    ? `<span class="badge badge-course border me-1 d-inline-flex align-items-center gap-1" style="font-size:0.65rem; padding: 1px 5px; vertical-align: middle;"><span style="width:6px;height:6px;border-radius:50%;background:${window.escapeHtml(props.course_color || '#4F46E5')};display:inline-block;"></span>${window.escapeHtml(props.ma_hp)}</span>`
+                    : `<span class="badge bg-light text-dark border me-1" style="font-size:0.62rem; padding: 1px 5px; vertical-align: middle;">Tự do</span>`;
+                const titleText = window.escapeHtml(props.ten_hp || props.noi_dung || arg.event.title);
+                const goalNote = (props.ten_hp && props.noi_dung)
+                    ? `<div class="mt-0.5 text-truncate" style="font-size: 0.67rem; opacity: 0.92;"><i class="bi bi-bookmark-check"></i> ${window.escapeHtml(props.noi_dung)}</div>`
+                    : '';
+                const timeText = props.khung_gio
+                    ? `<div class="mt-1" style="font-size: 0.67rem; opacity: 0.9;"><i class="bi bi-clock"></i> ${window.escapeHtml(props.khung_gio)}</div>`
+                    : '';
+                const roomText = (props.phong_hoc && props.phong_hoc !== 'Chưa có')
+                    ? `<div style="font-size: 0.67rem; opacity: 0.85;"><i class="bi bi-geo-alt"></i> ${window.escapeHtml(props.phong_hoc)}</div>`
+                    : '';
+
+                return {
+                    html: `<div class="fc-custom-event-card" title="${window.escapeHtml(arg.event.title)}">
+                             <div class="fw-bold" style="font-size: 0.74rem; line-height: 1.25; word-break: break-word; white-space: normal;">
+                               ${hpTag}${titleText}
+                             </div>
+                             ${goalNote}
+                             ${timeText}
+                             ${roomText}
+                           </div>`
+                };
+            },
+            dateClick: (info) => {
+                const dateOnly = info.dateStr.slice(0, 10);
+                let startStr = '07:00';
+                let endStr = '09:30';
+                if (info.dateStr.includes('T')) {
+                    const clickedHHMM = info.dateStr.slice(11, 16);
+                    const sMin = timeToMin(clickedHHMM);
+                    if (sMin !== null) {
+                        startStr = minToHHMM(sMin);
+                        endStr = minToHHMM(Math.min(1440, sMin + 120));
+                    }
+                }
+                openAddScheduleModal({ date: dateOnly, start: startStr, end: endStr });
+            },
+            select: (info) => {
+                const dateOnly = info.startStr.slice(0, 10);
+                let startStr = '07:00';
+                let endStr = '09:30';
+                if (info.startStr.includes('T') && info.endStr.includes('T')) {
+                    const sMin = Math.max(360, timeToMin(info.startStr.slice(11, 16)) || 420);
+                    const rawEndDate = info.endStr.slice(0, 10);
+                    const rawEndHHMM = info.endStr.slice(11, 16);
+                    let eMin = rawEndDate !== dateOnly && rawEndHHMM === '00:00'
+                        ? 1440
+                        : Math.min(1440, endTimeToMin(rawEndHHMM, sMin) || (sMin + 120));
+                    if (eMin <= sMin) eMin = Math.min(1440, sMin + 60);
+                    startStr = minToHHMM(sMin);
+                    endStr = minToHHMM(eMin);
+                }
+                calendar.unselect();
+                openAddScheduleModal({ date: dateOnly, start: startStr, end: endStr });
+            },
+            eventClick: (info) => {
+                const props = info.event.extendedProps;
+                currentSelectedScheduleId = info.event.id;
+
+                document.getElementById('detailModalTitle').innerText = info.event.title;
+                let html = `
+                    <div class="mb-2">${getScheduleTypeBadgeHtml(props.loai_lich)}</div>
+                    <div class="mb-2"><i class="bi bi-calendar-event me-2 text-primary"></i><strong>Ngày:</strong> ${formatDateVi(props.ngay_iso || info.event.startStr.slice(0, 10))}</div>
+                    <div class="mb-2"><i class="bi bi-clock me-2 text-primary"></i><strong>Khung giờ:</strong> ${window.escapeHtml(props.khung_gio || 'Không rõ')}</div>
+                `;
+                if (props.phong_hoc && props.phong_hoc !== 'Chưa có') {
+                    html += `<div class="mb-2"><i class="bi bi-geo-alt me-2 text-danger"></i><strong>Phòng học:</strong> ${window.escapeHtml(props.phong_hoc)}</div>`;
+                }
+                if (props.giang_vien && props.giang_vien !== 'Chưa có') {
+                    html += `<div class="mb-2"><i class="bi bi-person me-2 text-success"></i><strong>Giảng viên:</strong> ${window.escapeHtml(props.giang_vien)}</div>`;
+                }
+                if (props.noi_dung) {
+                    html += `<div class="p-2 rounded bg-surface-subtle border mt-2" style="font-size: 0.76rem;"><strong>Mục tiêu / Ghi chú:</strong> ${window.escapeHtml(props.noi_dung)}</div>`;
+                }
+
+                document.getElementById('detailModalBody').innerHTML = html;
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('eventDetailModal')).show();
+            }
+        });
+        calendar.render();
+        calendarInstance = calendar;
+
+        // Khởi tạo danh sách Agenda đồng bộ từ API
+        refreshUpcomingAgenda();
+
+        document.getElementById('detailModalDeleteBtn').addEventListener('click', () => {
+            if (!currentSelectedScheduleId) return;
+            bootstrap.Modal.getInstance(document.getElementById('eventDetailModal'))?.hide();
+            promptDeleteSchedule(currentSelectedScheduleId);
+        });
+
+        const editBtn = document.getElementById('detailModalEditBtn');
+        if (editBtn) {
+            editBtn.addEventListener('click', () => {
+                if (!currentSelectedScheduleId) return;
+                bootstrap.Modal.getInstance(document.getElementById('eventDetailModal'))?.hide();
+                openEditScheduleModal(currentSelectedScheduleId);
+            });
+        }
+
+        const form = document.getElementById('createScheduleForm');
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const conflictAlert = document.getElementById('conflictAlert');
+            const conflictMsg = document.getElementById('conflictMessage');
+            conflictAlert.classList.add('d-none');
+
+            const startVal = document.getElementById('scheduleStartTime').value;
+            const endVal = document.getElementById('scheduleEndTime').value;
+            const sMin = timeToMin(startVal);
+            const eMin = endTimeToMin(endVal, sMin);
+            if (sMin === null || eMin === null || eMin <= sMin) {
+                conflictAlert.classList.remove('d-none');
+                conflictMsg.innerText = 'Khung giờ không hợp lệ: Giờ kết thúc phải sau giờ bắt đầu.';
+                return;
+            }
+
+            const maHp = document.getElementById('scheduleCourseSelect').value.trim();
+            const goalVal = document.getElementById('scheduleGoalInput').value.trim();
+            if (!maHp && !goalVal) {
+                conflictAlert.classList.remove('d-none');
+                conflictMsg.innerText = 'Vui lòng chọn Học phần hoặc nhập Tiêu đề / Mục tiêu cho buổi tự do.';
+                document.getElementById('scheduleGoalInput').focus();
+                return;
+            }
+
+            const isRepeat = document.getElementById('repeatWeeklyCheckbox').checked;
+            const endRepeatVal = document.getElementById('repeatEndDateInput').value;
+            const startDateVal = document.getElementById('scheduleDateInput').value;
+            if (isRepeat && (!endRepeatVal || endRepeatVal < startDateVal)) {
+                conflictAlert.classList.remove('d-none');
+                conflictMsg.innerText = 'Ngày kết thúc lặp lại phải từ ngày bắt đầu trở đi.';
+                return;
+            }
+
+            const payload = {
+                ma_hp: maHp || null,
+                loai_lich: document.getElementById('scheduleTypeInput').value,
+                ngay: startDateVal,
+                khung_gio: `${startVal} - ${endVal}`,
+                phong_hoc: document.getElementById('scheduleRoomInput').value.trim() || null,
+                giang_vien: document.getElementById('scheduleTeacherInput').value.trim() || null,
+                noi_dung: goalVal || null,
+                lap_lai_hang_tuan: isRepeat,
+                ngay_ket_thuc: isRepeat ? endRepeatVal : null,
+                lap_theo_thu: isRepeat ? Array.from(selectedRepeatWeekdays) : null
+            };
+
+            try {
+                const resp = await fetch('/api/schedules', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const resData = await resp.json();
+
+                if (resp.ok) {
+                    const created = resData.so_buoi_da_tao || 1;
+                    const skipped = resData.so_buoi_bo_qua || 0;
+                    if (created > 1) {
+                        const skipTxt = skipped > 0 ? ` (đã bỏ qua ${skipped} buổi trùng giờ)` : '';
+                        showToast(`Đã tạo thành công ${created} buổi theo lịch cố định${skipTxt}.`, 'success');
+                    } else {
+                        showToast('Đăng ký lịch thành công.', 'success');
+                    }
+                    bootstrap.Modal.getInstance(document.getElementById('addScheduleModal'))?.hide();
+                    form.reset();
+                    if (calendarInstance) calendarInstance.refetchEvents();
+                    await refreshUpcomingAgenda();
+                } else {
+                    conflictAlert.classList.remove('d-none');
+                    conflictMsg.innerText = resData.detail || 'Xung đột lịch học!';
+                }
+            } catch (err) {
+                showToast('Lỗi kết nối máy chủ', 'danger');
+            }
+        });
+
+        const editForm = document.getElementById('editScheduleForm');
+        if (editForm) {
+            editForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const conflictAlert = document.getElementById('editConflictAlert');
+                const conflictMsg = document.getElementById('editConflictMessage');
+                conflictAlert.classList.add('d-none');
+
+                const sVal = document.getElementById('editStartTime').value;
+                const eVal = document.getElementById('editEndTime').value;
+                const sMin = timeToMin(sVal);
+                const eMin = endTimeToMin(eVal, sMin);
+                if (sMin === null || eMin === null || eMin <= sMin) {
+                    conflictAlert.classList.remove('d-none');
+                    conflictMsg.innerText = 'Khung giờ không hợp lệ: Giờ kết thúc phải sau giờ bắt đầu.';
+                    return;
+                }
+
+                const scheduleId = document.getElementById('edit_schedule_id').value;
+                const payload = {
+                    ma_hp: document.getElementById('edit_schedule_ma_hp').value || null,
+                    loai_lich: document.getElementById('edit_schedule_loai_lich').value,
+                    ngay: document.getElementById('edit_schedule_ngay').value,
+                    khung_gio: `${sVal} - ${eVal}`,
+                    phong_hoc: document.getElementById('edit_schedule_phong_hoc').value.trim() || null,
+                    giang_vien: document.getElementById('edit_schedule_giang_vien').value.trim() || null,
+                    noi_dung: document.getElementById('edit_schedule_noi_dung').value.trim() || null
+                };
+
+                try {
+                    const resp = await fetch(`/api/schedules/${scheduleId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (resp.ok) {
+                        showToast('Cập nhật lịch thành công.', 'success');
+                        bootstrap.Modal.getInstance(document.getElementById('editScheduleModal'))?.hide();
+                        if (calendarInstance) calendarInstance.refetchEvents();
+                        await refreshUpcomingAgenda();
+                    } else {
+                        const err = await resp.json();
+                        conflictAlert.classList.remove('d-none');
+                        conflictMsg.innerText = err.detail || 'Xung đột lịch!';
+                    }
+                } catch (err) {
+                    showToast('Lỗi kết nối máy chủ', 'danger');
+                }
+            });
+        }
+    });
+
+    // Xử lý xóa lịch (1 buổi hoặc tất cả các tuần)
+    let scheduleToDeleteId = null;
+
+    function promptDeleteSchedule(id) {
+        scheduleToDeleteId = id;
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteConfirmScheduleModal')).show();
+    }
+
+    function deleteSchedule(id) {
+        promptDeleteSchedule(id);
+    }
+
+    document.getElementById('btnDeleteSingleSession').addEventListener('click', async () => {
+        if (!scheduleToDeleteId) return;
+        await executeDeleteSchedule(scheduleToDeleteId, false);
+    });
+
+    document.getElementById('btnDeleteAllFutureSessions').addEventListener('click', async () => {
+        if (!scheduleToDeleteId) return;
+        await executeDeleteSchedule(scheduleToDeleteId, true);
+    });
+
+    async function executeDeleteSchedule(id, deleteAllFuture) {
+        bootstrap.Modal.getInstance(document.getElementById('deleteConfirmScheduleModal'))?.hide();
+
+        try {
+            const url = deleteAllFuture ? `/api/schedules/${id}?xoa_tat_ca_tuan=true` : `/api/schedules/${id}`;
+            const resp = await fetch(url, { method: 'DELETE' });
+            if (resp.ok) {
+                showToast(deleteAllFuture ? 'Đã xóa tất cả các buổi tiếp theo.' : 'Đã xóa buổi học thành công.', 'info');
+                if (calendarInstance) calendarInstance.refetchEvents();
+                await refreshUpcomingAgenda();
+            } else {
+                const err = await resp.json();
+                showToast(err.detail || 'Không thể xóa lịch', 'danger');
+            }
+        } catch (e) {
+            showToast('Lỗi kết nối máy chủ', 'danger');
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,453 @@
+{% extends "base.html" %}
+
+{% block title %}Tài Khoản Cá Nhân - StudyPlan{% endblock %}
+
+{% block styles %}
+<style>
+    .profile-avatar-stage {
+        position: relative;
+        width: 112px;
+        height: 112px;
+        margin: 0 auto 14px;
+    }
+    .profile-avatar-stage img,
+    .profile-avatar-initial {
+        width: 112px;
+        height: 112px;
+        border-radius: 28px;
+        object-fit: cover;
+        border: 3px solid var(--bg-surface);
+        box-shadow: 0 10px 25px rgba(79, 70, 229, 0.16);
+    }
+    .profile-avatar-initial {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #4f46e5, #6366f1);
+        color: #fff;
+    }
+    .profile-avatar-cam-btn {
+        position: absolute;
+        right: -4px;
+        bottom: -4px;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 2px solid var(--bg-surface);
+        background: var(--primary);
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18);
+        transition: transform 0.15s ease;
+    }
+    .profile-avatar-cam-btn:hover {
+        transform: scale(1.06);
+    }
+    .profile-meta-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 0;
+        border-bottom: 1px dashed var(--border-subtle);
+        font-size: 0.82rem;
+    }
+    .profile-meta-row:last-child {
+        border-bottom: none;
+    }
+    .profile-avatar-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+        gap: 10px;
+    }
+    .profile-avatar-tile {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        border-radius: 16px;
+        object-fit: cover;
+        cursor: pointer;
+        border: 2.5px solid transparent;
+        transition: all 0.16s ease;
+        background: var(--bg-surface-subtle);
+    }
+    .profile-avatar-tile:hover {
+        transform: translateY(-2px);
+        border-color: rgba(79, 70, 229, 0.5);
+    }
+    .profile-avatar-tile.active {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- HEADER -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Tài Khoản & Hồ Sơ Cá Nhân</h3>
+        <p class="text-muted small mb-0">Tự do chỉnh sửa họ tên, ngày tháng năm sinh, lớp, khoa và ảnh đại diện của bạn</p>
+    </div>
+    <div>
+        <a href="{{ '/admin' if user.vai_tro.value == 'Admin' else '/dashboard' }}" class="btn-modern-secondary">
+            <i class="bi bi-arrow-left"></i> Quay lại trang chính
+        </a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- CỘT TRÁI: THẺ TỔNG QUAN TÀI KHOẢN -->
+    <div class="col-lg-4">
+        <div class="bento-card p-4 text-center mb-3">
+            <div class="profile-avatar-stage">
+                {% if user.anh_dai_dien %}
+                <img src="{{ user.anh_dai_dien }}" id="profileAvatarPreview" alt="{{ user.ho_ten }}" onerror="this.style.display='none'; document.getElementById('profileAvatarFallback').style.display='flex';">
+                <div class="profile-avatar-initial" id="profileAvatarFallback" style="display: none;">{{ user.ho_ten[:1] | upper }}</div>
+                {% else %}
+                <img src="" id="profileAvatarPreview" alt="{{ user.ho_ten }}" style="display: none;">
+                <div class="profile-avatar-initial" id="profileAvatarFallback">{{ user.ho_ten[:1] | upper }}</div>
+                {% endif %}
+                <button type="button" class="profile-avatar-cam-btn" title="Tải ảnh đại diện mới" onclick="document.getElementById('profileAvatarUpload').click()">
+                    <i class="bi bi-camera-fill" style="font-size: 0.9rem;"></i>
+                </button>
+            </div>
+
+            <h5 class="fw-bold mb-1" id="summaryFullName">{{ user.ho_ten }}</h5>
+            <div class="text-muted small mb-2">{{ user.email }}</div>
+            <div class="mb-3">
+                {% if user.vai_tro.value == 'Admin' %}
+                <span class="badge-pill-modern badge-priority-high"><i class="bi bi-shield-check"></i> Quản trị viên</span>
+                {% else %}
+                <span class="badge-pill-modern badge-course"><i class="bi bi-mortarboard-fill"></i> Sinh viên</span>
+                {% endif %}
+            </div>
+
+            <div class="text-start mt-3 pt-2 border-top" style="border-color: var(--border-subtle) !important;">
+                <div class="profile-meta-row">
+                    <span class="text-muted"><i class="bi bi-cake2 me-1 text-primary"></i> Ngày sinh</span>
+                    <strong id="summaryBirthDate" class="font-mono">{{ user.ngay_sinh.strftime('%d/%m/%Y') if user.ngay_sinh else 'Chưa cập nhật' }}</strong>
+                </div>
+                <div class="profile-meta-row">
+                    <span class="text-muted"><i class="bi bi-people me-1 text-primary"></i> Lớp</span>
+                    <strong id="summaryClass">{{ user.lop or 'Chưa cập nhật' }}</strong>
+                </div>
+                <div class="profile-meta-row">
+                    <span class="text-muted"><i class="bi bi-building me-1 text-primary"></i> Khoa</span>
+                    <strong id="summaryDepartment" class="text-end">{{ user.khoa or user.chuyen_nganh or 'Chưa cập nhật' }}</strong>
+                </div>
+                <div class="profile-meta-row">
+                    <span class="text-muted"><i class="bi bi-calendar-event me-1 text-muted"></i> Ngày tạo</span>
+                    <span class="text-muted font-mono">{{ user.ngay_tao.strftime('%d/%m/%Y') if user.ngay_tao else '--' }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CỘT PHẢI: BIỂU MẪU CHỈNH SỬA -->
+    <div class="col-lg-8">
+        <!-- Card 1: Thông tin cá nhân & học vấn -->
+        <div class="bento-card p-4 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" style="border-color: var(--border-subtle) !important;">
+                <div>
+                    <h6 class="fw-bold mb-0"><i class="bi bi-person-lines-fill text-primary me-2"></i>Thông Tin Cá Nhân</h6>
+                    <span class="text-muted" style="font-size: 0.76rem;">Cập nhật tên hiển thị, ngày sinh, lớp và khoa của bạn</span>
+                </div>
+            </div>
+
+            <form id="profileInfoForm">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Họ và tên <span class="text-danger">*</span></label>
+                        <input type="text" id="profileHoTen" class="form-control" value="{{ user.ho_ten }}" placeholder="Nhập họ và tên..." required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Ngày tháng năm sinh</label>
+                        <input type="date" id="profileNgaySinh" class="form-control font-mono" value="{{ user.ngay_sinh.isoformat() if user.ngay_sinh else '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Lớp</label>
+                        <input type="text" id="profileLop" class="form-control" value="{{ user.lop or '' }}" placeholder="Nhập lớp...">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Khoa</label>
+                        <input type="text" id="profileKhoa" class="form-control" value="{{ user.khoa or user.chuyen_nganh or '' }}" placeholder="Nhập khoa...">
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end mt-3 pt-2">
+                    <button type="submit" class="btn-modern-primary" id="saveProfileBtn">
+                        <i class="bi bi-check-lg"></i> Lưu thông tin tài khoản
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Card 2: Đổi ảnh đại diện -->
+        <div class="bento-card p-4 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom" style="border-color: var(--border-subtle) !important;">
+                <div>
+                    <h6 class="fw-bold mb-0"><i class="bi bi-image text-primary me-2"></i>Ảnh Đại Diện</h6>
+                    <span class="text-muted" style="font-size: 0.76rem;">Chọn nhanh mẫu có sẵn hoặc tải ảnh riêng từ thiết bị</span>
+                </div>
+                <div>
+                    <input type="file" id="profileAvatarUpload" accept="image/png, image/jpeg, image/jpg, image/webp" class="d-none" onchange="uploadProfileAvatar(this)">
+                    <button type="button" class="btn-modern-secondary btn-sm" onclick="document.getElementById('profileAvatarUpload').click()">
+                        <i class="bi bi-cloud-upload me-1"></i> Tải ảnh từ máy
+                    </button>
+                </div>
+            </div>
+
+            <div class="profile-avatar-grid" id="profileAvatarGrid">
+                {% for i in range(1, 9) %}
+                <img src="/static/img/avatars/avatar{{ i }}.webp"
+                     alt="Avatar {{ i }}"
+                     data-url="/static/img/avatars/avatar{{ i }}.webp"
+                     class="profile-avatar-tile {% if user.anh_dai_dien == '/static/img/avatars/avatar' ~ i ~ '.webp' %}active{% endif %}"
+                     onclick="selectProfilePresetAvatar('/static/img/avatars/avatar{{ i }}.webp')">
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Card 3: Đổi mật khẩu -->
+        <div class="bento-card p-4">
+            <div class="mb-3 pb-2 border-bottom" style="border-color: var(--border-subtle) !important;">
+                <h6 class="fw-bold mb-0"><i class="bi bi-shield-lock-fill text-warning me-2"></i>Bảo Mật & Đổi Mật Khẩu</h6>
+                <span class="text-muted" style="font-size: 0.76rem;">Thay đổi mật khẩu đăng nhập khi cần thiết</span>
+            </div>
+
+            <form id="changePasswordForm">
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Mật khẩu hiện tại</label>
+                        <input type="password" id="currentPasswordInput" class="form-control form-control-sm" required placeholder="Nhập mật khẩu cũ">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Mật khẩu mới</label>
+                        <input type="password" id="newPasswordInput" class="form-control form-control-sm" required minlength="6" placeholder="Ít nhất 6 ký tự">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Xác nhận mật khẩu</label>
+                        <input type="password" id="confirmPasswordInput" class="form-control form-control-sm" required minlength="6" placeholder="Nhập lại mật khẩu mới">
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end mt-3">
+                    <button type="submit" class="btn-modern-secondary">
+                        <i class="bi bi-key-fill me-1"></i> Cập nhật mật khẩu
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Card 4: Kết nối Máy chủ Internet (chỉ hiện trong App Desktop) -->
+        <div class="bento-card p-4 mt-3 d-none" id="desktopConnectionCard">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" style="border-color: var(--border-subtle) !important;">
+                <div>
+                    <h6 class="fw-bold mb-0"><i class="bi bi-globe2 text-primary me-2"></i>Kết Nối Máy Chủ Chung (App Desktop)</h6>
+                    <span class="text-muted" style="font-size: 0.76rem;" id="profileDesktopModeText">Đang dùng dữ liệu cục bộ trên máy này</span>
+                </div>
+            </div>
+            <div class="row g-2 align-items-end">
+                <div class="col-md-7">
+                    <label class="form-label small fw-bold">Địa chỉ Server Internet</label>
+                    <input type="url" id="profileRemoteUrlInput" class="form-control form-control-sm font-mono" placeholder="https://studyplan-app.onrender.com">
+                </div>
+                <div class="col-md-5 d-flex gap-2">
+                    <button type="button" class="btn-modern-primary btn-sm flex-grow-1" id="btnProfileConnectRemote" onclick="switchDesktopServer('remote')">
+                        <i class="bi bi-cloud-arrow-up me-1"></i> Kết nối Online
+                    </button>
+                    <button type="button" class="btn-modern-secondary btn-sm" onclick="switchDesktopServer('local')" title="Quay về chạy Offline cục bộ">
+                        Offline
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function formatBirthVi(ymd) {
+        if (!ymd || !ymd.includes('-')) return 'Chưa cập nhật';
+        const [y, m, d] = ymd.split('-');
+        return `${d}/${m}/${y}`;
+    }
+
+    function applyUpdatedAvatarAcrossPage(avatarUrl) {
+        const preview = document.getElementById('profileAvatarPreview');
+        const fallback = document.getElementById('profileAvatarFallback');
+        if (preview) {
+            preview.src = avatarUrl;
+            preview.style.display = 'block';
+        }
+        if (fallback) {
+            fallback.style.display = 'none';
+        }
+
+        document.querySelectorAll('#profileAvatarGrid .profile-avatar-tile').forEach(tile => {
+            tile.classList.toggle('active', tile.dataset.url === avatarUrl);
+        });
+
+        document.querySelectorAll('.user-mini-badge img').forEach(el => {
+            el.src = avatarUrl;
+            el.style.display = '';
+            if (el.nextElementSibling) el.nextElementSibling.style.display = 'none';
+        });
+    }
+
+    async function selectProfilePresetAvatar(url) {
+        try {
+            const resp = await fetch('/api/user/avatar/select', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ avatar_url: url })
+            });
+            const data = await resp.json();
+            if (resp.ok) {
+                applyUpdatedAvatarAcrossPage(data.avatar_url || url);
+                showToast('Đã cập nhật ảnh đại diện!', 'success');
+            } else {
+                showToast(data.detail || 'Không thể đổi ảnh đại diện', 'danger');
+            }
+        } catch (err) {
+            showToast('Lỗi kết nối máy chủ', 'danger');
+        }
+    }
+
+    async function uploadProfileAvatar(input) {
+        if (!input.files || !input.files[0]) return;
+        const fd = new FormData();
+        fd.append('file', input.files[0]);
+
+        try {
+            const resp = await fetch('/api/user/avatar', {
+                method: 'POST',
+                body: fd
+            });
+            const data = await resp.json();
+            if (resp.ok) {
+                applyUpdatedAvatarAcrossPage(data.avatar_url);
+                showToast('Tải lên ảnh đại diện mới thành công!', 'success');
+            } else {
+                showToast(data.detail || 'Lỗi tải ảnh lên', 'danger');
+            }
+        } catch (err) {
+            showToast('Lỗi kết nối máy chủ', 'danger');
+        } finally {
+            input.value = '';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const profileForm = document.getElementById('profileInfoForm');
+        if (profileForm) {
+            profileForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const payload = {
+                    ho_ten: document.getElementById('profileHoTen').value.trim(),
+                    ngay_sinh: document.getElementById('profileNgaySinh').value || null,
+                    lop: document.getElementById('profileLop').value.trim() || null,
+                    khoa: document.getElementById('profileKhoa').value.trim() || null
+                };
+
+                try {
+                    const resp = await fetch('/api/user/profile', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const resData = await resp.json();
+                    if (resp.ok && resData.user) {
+                        const u = resData.user;
+                        document.getElementById('summaryFullName').textContent = u.ho_ten;
+                        document.getElementById('summaryBirthDate').textContent = formatBirthVi(u.ngay_sinh);
+                        document.getElementById('summaryClass').textContent = u.lop || 'Chưa cập nhật';
+                        document.getElementById('summaryDepartment').textContent = u.khoa || 'Chưa cập nhật';
+
+                        const sidebarName = document.getElementById('sidebarUserName');
+                        if (sidebarName) sidebarName.textContent = u.ho_ten;
+
+                        showToast(resData.message || 'Đã lưu thông tin tài khoản!', 'success');
+                    } else {
+                        showToast(resData.detail || 'Không thể lưu thông tin', 'danger');
+                    }
+                } catch (err) {
+                    showToast('Lỗi kết nối máy chủ', 'danger');
+                }
+            });
+        }
+
+        const pwForm = document.getElementById('changePasswordForm');
+        if (pwForm) {
+            pwForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const payload = {
+                    current_password: document.getElementById('currentPasswordInput').value,
+                    new_password: document.getElementById('newPasswordInput').value,
+                    confirm_password: document.getElementById('confirmPasswordInput').value
+                };
+
+                try {
+                    const resp = await fetch('/api/user/password', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await resp.json();
+                    if (resp.ok) {
+                        pwForm.reset();
+                        showToast(data.message || 'Đổi mật khẩu thành công!', 'success');
+                    } else {
+                        showToast(data.detail || 'Không thể đổi mật khẩu', 'danger');
+                    }
+                } catch (err) {
+                    showToast('Lỗi kết nối máy chủ', 'danger');
+                }
+            });
+        }
+
+        initProfileDesktopCard();
+    });
+
+    async function initProfileDesktopCard() {
+        if (!window.pywebview || !window.pywebview.api || !window.pywebview.api.get_server_config) return;
+        try {
+            const cfg = await window.pywebview.api.get_server_config();
+            const card = document.getElementById('desktopConnectionCard');
+            if (card) card.classList.remove('d-none');
+            const inp = document.getElementById('profileRemoteUrlInput');
+            if (inp && cfg.remote_url) inp.value = cfg.remote_url;
+            const txt = document.getElementById('profileDesktopModeText');
+            if (txt) {
+                txt.textContent = (cfg.mode === 'remote' && cfg.remote_url)
+                    ? `Đang kết nối chung qua Internet: ${cfg.remote_url}`
+                    : 'Đang dùng dữ liệu cục bộ (Offline) trên máy này';
+            }
+        } catch (e) {}
+    }
+
+    async function switchDesktopServer(mode) {
+        if (!window.pywebview || !window.pywebview.api) return;
+        const url = document.getElementById('profileRemoteUrlInput')?.value.trim() || '';
+        const btn = document.getElementById('btnProfileConnectRemote');
+        if (btn && mode === 'remote') btn.disabled = true;
+        try {
+            const res = await window.pywebview.api.set_server_config(mode, url);
+            if (!res || !res.ok) {
+                showToast((res && res.error) || 'Không thể kết nối máy chủ', 'danger');
+            }
+        } catch (e) {
+            showToast('Lỗi kết nối cấu hình máy chủ', 'danger');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    window.addEventListener('pywebviewready', initProfileDesktopCard);
+</script>
+{% endblock %}

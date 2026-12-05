@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+
+{% block title %}Đăng Nhập - StudyPlan{% endblock %}
+
+{% block content %}
+<div class="auth-page-container">
+    <div class="auth-split-shell">
+        <!-- Cột trái: Tóm tắt nhanh tiện ích học tập (Hiển thị trên màn hình lớn) -->
+        <div class="auth-feature-panel">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <img src="/static/img/logo-grad.webp" alt="Logo Đại học Hải Phòng" class="brand-logo-img" style="width: 68px; height: 68px; background: transparent;">
+                <div>
+                    <div class="fw-bold fs-5" style="letter-spacing: -0.02em; color: var(--text-main);">StudyPlan</div>
+                    <div class="text-muted small">Kế hoạch học tập cá nhân cho học sinh, sinh viên</div>
+                </div>
+            </div>
+
+            <!-- Ảnh minh họa góc học tập sinh viên -->
+            <img src="/static/img/illustrations/auth-study.webp"
+                 alt="Góc học tập sinh viên StudyPlan"
+                 loading="lazy"
+                 class="w-100 rounded-4 mb-3 auth-cover-img shadow-xs"
+                 style="max-height: 155px; object-fit: cover; border: 1px solid var(--border-subtle); display: block;">
+
+            <h5 class="fw-bold mb-1.5" style="letter-spacing: -0.02em; color: var(--text-main); font-size: 1.05rem;">
+                Sắp xếp lịch học và bài tập gọn gàng
+            </h5>
+            <p class="text-muted small mb-3" style="line-height: 1.5; font-size: 0.8rem;">
+                Theo dõi hạn chót môn học, kiểm tra xung đột thời khóa biểu và giữ nhịp độ ôn thi ổn định mỗi tuần.
+            </p>
+
+            <!-- 4 thẻ giới thiệu ngắn gọn -->
+            <div class="d-flex flex-column gap-2">
+                <div class="auth-feature-item">
+                    <div class="auth-feature-icon" style="background: var(--primary-soft); color: var(--primary-text);">
+                        <i class="bi bi-calendar3"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold small" style="color: var(--text-main);">Lịch học & chống trùng ca</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">Quản lý ca học, tự học, ôn thi và xuất file .ics sang Google Calendar.</div>
+                    </div>
+                </div>
+
+                <div class="auth-feature-item">
+                    <div class="auth-feature-icon" style="background: var(--emerald-soft); color: var(--emerald-text);">
+                        <i class="bi bi-kanban"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold small" style="color: var(--text-main);">Kanban & checklist việc con</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">Chia nhỏ bài tập lớn thành đầu việc ngắn, tự động tính % tiến độ.</div>
+                    </div>
+                </div>
+
+                <div class="auth-feature-item">
+                    <div class="auth-feature-icon" style="background: var(--amber-soft); color: var(--amber-text);">
+                        <i class="bi bi-stopwatch"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold small" style="color: var(--text-main);">Pomodoro 25p & báo cáo tuần</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">Ghi nhận phiên tập trung 25/5 phút và tổng kết số liệu hoàn thành.</div>
+                    </div>
+                </div>
+
+                <div class="auth-feature-item">
+                    <div class="auth-feature-icon" style="background: var(--sky-soft); color: var(--sky-text);">
+                        <i class="bi bi-book-half"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold small" style="color: var(--text-main);">Học phần & link tài liệu</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">Lưu nhanh slide bài giảng, thư mục Drive và link nhóm lớp.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: Form đăng nhập gọn gàng -->
+        <div class="auth-card mx-auto">
+            <div class="text-center mb-4">
+                <img src="/static/img/logo-grad.webp" alt="Logo Đại học Hải Phòng" class="brand-logo-img mx-auto mb-3 d-lg-none" style="width: 86px; height: 86px; background: transparent;">
+                <h3 class="fw-bold" style="letter-spacing: -0.025em; color: var(--text-main);">Đăng Nhập</h3>
+                <p class="text-muted small mb-0">Không gian quản lý kế hoạch học tập cá nhân</p>
+            </div>
+
+            {% if error %}
+            <div class="alert py-2.5 px-3 small d-flex align-items-center gap-2 rounded-3 mb-3 border-0" style="background: var(--rose-soft); color: var(--rose-text);">
+                <i class="bi bi-exclamation-triangle-fill fs-6 flex-shrink-0"></i>
+                <div>{{ error }}</div>
+            </div>
+            {% endif %}
+
+            <div id="remoteUnreachableBanner" class="alert py-2.5 px-3 small d-none align-items-center gap-2 rounded-3 mb-3 border-0" style="background: var(--amber-soft); color: var(--amber-text);">
+                <i class="bi bi-wifi-off fs-6 flex-shrink-0"></i>
+                <div>Không kết nối được tới máy chủ Internet đã lưu. App đang tạm mở ở chế độ cục bộ.</div>
+            </div>
+
+            {% if success %}
+            <div class="alert py-2.5 px-3 small d-flex align-items-center gap-2 rounded-3 mb-3 border-0" style="background: var(--emerald-soft); color: var(--emerald-text);">
+                <i class="bi bi-check-circle-fill fs-6 flex-shrink-0"></i>
+                <div>{{ success }}</div>
+            </div>
+            {% endif %}
+
+            <form action="/login" method="POST">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold" style="color: var(--text-main);">Email tài khoản</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                        <input type="email" name="email" class="form-control" placeholder="student@studyplan.vn" required>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small fw-bold" style="color: var(--text-main);">Mật khẩu</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <input type="password" id="loginPasswordInput" name="password" class="form-control" style="border-right: none; border-radius: 0;" placeholder="••••••••" required>
+                        <button type="button" class="input-group-text" style="border-left: none; border-radius: 0 var(--radius-md) var(--radius-md) 0; cursor: pointer;" onclick="togglePasswordVisibility('loginPasswordInput', this)" title="Hiện / ẩn mật khẩu">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-modern-primary w-100 justify-content-center py-2.5 shadow-sm">
+                    <i class="bi bi-box-arrow-in-right"></i> Đăng nhập vào hệ thống
+                </button>
+            </form>
+
+            <div class="text-center mt-4 small text-muted">
+                Chưa có tài khoản? <a href="/register" class="fw-bold" style="color: var(--primary);">Đăng ký mới ngay</a>
+            </div>
+
+            <!-- Nút cấu hình máy chủ (chỉ hiện trong App Desktop) -->
+            <div id="desktopServerBar" class="d-none mt-3 pt-3 border-top text-center" style="border-color: var(--border-subtle) !important;">
+                <div class="text-muted mb-2" style="font-size: 0.74rem;" id="desktopServerStatusText">
+                    <i class="bi bi-pc-display me-1"></i> Đang dùng: Máy chủ cục bộ (Offline)
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#desktopServerModal" style="font-size: 0.76rem;">
+                    <i class="bi bi-globe2 me-1"></i> Kết nối Máy chủ Internet (Nhắn tin chung)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Cấu hình Máy chủ Internet cho App Desktop -->
+<div class="modal fade" id="desktopServerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold"><i class="bi bi-globe2 text-primary me-2"></i>Kết Nối Máy Chủ Chung (Internet)</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="desktopServerErr" class="alert alert-danger d-none small p-2 mb-3"></div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Chế độ kết nối</label>
+                    <div class="d-flex flex-column gap-2">
+                        <label class="p-2.5 rounded-3 border d-flex align-items-start gap-2" style="cursor: pointer; border-color: var(--border-subtle) !important;">
+                            <input type="radio" name="desktopModeRadio" value="remote" class="form-check-input mt-1" checked onchange="toggleDesktopRemoteInput()">
+                            <div>
+                                <div class="fw-bold small">Kết nối Máy chủ Internet chung</div>
+                                <div class="text-muted" style="font-size: 0.74rem;">Dùng chung tài khoản và nhắn tin trực tuyến với bạn bè ở bất kỳ đâu.</div>
+                            </div>
+                        </label>
+                        <label class="p-2.5 rounded-3 border d-flex align-items-start gap-2" style="cursor: pointer; border-color: var(--border-subtle) !important;">
+                            <input type="radio" name="desktopModeRadio" value="local" class="form-check-input mt-1" onchange="toggleDesktopRemoteInput()">
+                            <div>
+                                <div class="fw-bold small">Chạy cục bộ trên máy này (Offline)</div>
+                                <div class="text-muted" style="font-size: 0.74rem;">Dữ liệu lưu riêng trên máy tính hiện tại.</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                <div id="desktopRemoteUrlWrap" class="mb-2">
+                    <label class="form-label small fw-bold">Địa chỉ Server (URL)</label>
+                    <input type="url" id="desktopRemoteUrlInput" class="form-control font-mono" placeholder="https://studyplan-app.onrender.com">
+                    <div class="text-muted mt-1" style="font-size: 0.72rem;">Dán link trang web StudyPlan đã deploy lên mạng (Render, Railway, VPS...).</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-modern-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn-modern-primary" id="saveDesktopServerBtn" onclick="applyDesktopServerConfig()">
+                    <i class="bi bi-plug-fill me-1"></i> Lưu & Kết nối
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function togglePasswordVisibility(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const isHidden = input.type === 'password';
+    input.type = isHidden ? 'text' : 'password';
+    const icon = btn.querySelector('i');
+    if (icon) {
+        icon.className = isHidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+    }
+}
+
+function toggleDesktopRemoteInput() {
+    const mode = document.querySelector('input[name="desktopModeRadio"]:checked')?.value || 'remote';
+    const wrap = document.getElementById('desktopRemoteUrlWrap');
+    if (wrap) wrap.style.display = mode === 'remote' ? 'block' : 'none';
+}
+
+async function initDesktopServerUI() {
+    if (!window.pywebview || !window.pywebview.api || !window.pywebview.api.get_server_config) return;
+    try {
+        const cfg = await window.pywebview.api.get_server_config();
+        const bar = document.getElementById('desktopServerBar');
+        if (bar) bar.classList.remove('d-none');
+
+        const statusEl = document.getElementById('desktopServerStatusText');
+        const urlInput = document.getElementById('desktopRemoteUrlInput');
+        if (urlInput && cfg.remote_url) urlInput.value = cfg.remote_url;
+
+        if (cfg.mode === 'remote' && cfg.remote_url) {
+            if (statusEl) statusEl.innerHTML = `<i class="bi bi-cloud-check-fill text-success me-1"></i> Đang kết nối: <strong>${cfg.remote_url}</strong>`;
+            const rRemote = document.querySelector('input[name="desktopModeRadio"][value="remote"]');
+            if (rRemote) rRemote.checked = true;
+        } else {
+            if (statusEl) statusEl.innerHTML = '<i class="bi bi-pc-display me-1"></i> Đang dùng: Máy chủ cục bộ (Offline)';
+            const rLocal = document.querySelector('input[name="desktopModeRadio"][value="local"]');
+            if (rLocal) rLocal.checked = true;
+        }
+        toggleDesktopRemoteInput();
+    } catch (e) {}
+}
+
+async function applyDesktopServerConfig() {
+    if (!window.pywebview || !window.pywebview.api) return;
+    const errEl = document.getElementById('desktopServerErr');
+    const btn = document.getElementById('saveDesktopServerBtn');
+    if (errEl) errEl.classList.add('d-none');
+
+    const mode = document.querySelector('input[name="desktopModeRadio"]:checked')?.value || 'local';
+    const url = document.getElementById('desktopRemoteUrlInput')?.value.trim() || '';
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang kiểm tra...';
+    }
+    try {
+        const res = await window.pywebview.api.set_server_config(mode, url);
+        if (!res || !res.ok) {
+            if (errEl) {
+                errEl.textContent = (res && res.error) || 'Không thể kết nối tới máy chủ.';
+                errEl.classList.remove('d-none');
+            }
+        }
+    } catch (e) {
+        if (errEl) {
+            errEl.textContent = 'Lỗi kết nối cầu nối Desktop.';
+            errEl.classList.remove('d-none');
+        }
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-plug-fill me-1"></i> Lưu & Kết nối';
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (new URLSearchParams(window.location.search).get('remote_error') === '1') {
+        const banner = document.getElementById('remoteUnreachableBanner');
+        if (banner) {
+            banner.classList.remove('d-none');
+            banner.classList.add('d-flex');
+        }
+    }
+    initDesktopServerUI();
+});
+window.addEventListener('pywebviewready', initDesktopServerUI);
+</script>
+{% endblock %}

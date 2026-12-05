@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Đăng Ký - StudyPlan{% endblock %}
+
+{% block content %}
+<div class="auth-page-container">
+    <div class="auth-split-shell">
+        <!-- Cột trái: Tóm tắt nhanh tiện ích học tập (Hiển thị trên màn hình lớn) -->
+        <div class="auth-feature-panel">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <img src="/static/img/logo-grad.webp" alt="Logo Đại học Hải Phòng" class="brand-logo-img" style="width: 68px; height: 68px; background: transparent;">
+                <div>
+                    <div class="fw-bold fs-5" style="letter-spacing: -0.02em; color: var(--text-main);">StudyPlan</div>
+                    <div class="text-muted small">Thiết lập lộ trình học kỳ trong 1 phút</div>
+                </div>
+            </div>
+
+            <!-- Ảnh minh họa góc học tập sinh viên -->
+            <img src="/static/img/illustrations/auth-study.webp"
+                 alt="Góc học tập sinh viên StudyPlan"
+                 loading="lazy"
+                 class="w-100 rounded-4 mb-3 auth-cover-img shadow-xs"
+                 style="max-height: 155px; object-fit: cover; border: 1px solid var(--border-subtle); display: block;">
+
+            <h5 class="fw-bold mb-1.5" style="letter-spacing: -0.02em; color: var(--text-main); font-size: 1.05rem;">
+                Bắt đầu học kỳ chủ động hơn ngay hôm nay
+            </h5>
+            <p class="text-muted small mb-3" style="line-height: 1.5; font-size: 0.8rem;">
+                Mỗi tài khoản có không gian học phần, tài liệu lớp, lịch học và mục tiêu điểm số tách biệt hoàn toàn.
+            </p>
+
+            <!-- 4 thẻ giới thiệu ngắn gọn -->
+            <div class="d-flex flex-column gap-2">
+                <div class="auth-feature-item">
+                    <div class="auth-feature-icon" style="background: var(--primary-soft); color: var(--primary-text);">
+                        <i class="bi bi-journal-bookmark-fill"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold small" style="color: var(--text-main);">Lưu nhanh link tài liệu môn học</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">Gắn link slide, thư mục Drive và nhóm lớp ngay trong từng học phần.</div>
+                    </div>
+                </div>
+
+                <div class="auth-feature-item">
+                    <div class="auth-feature-icon" style="background: var(--emerald-soft); color: var(--emerald-text);">
+                        <i class="bi bi-check2-all"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold small" style="color: var(--text-main);">Nhắc việc deadline thông minh</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">Phân nhóm việc Cần làm ngay, Nên làm hôm nay và cảnh báo quá hạn.</div>
+                    </div>
+                </div>
+
+                <div class="auth-feature-item">
+                    <div class="auth-feature-icon" style="background: var(--sky-soft); color: var(--sky-text);">
+                        <i class="bi bi-calendar3"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold small" style="color: var(--text-main);">Thời khóa biểu & chống trùng ca</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">Tự động phát hiện và cảnh báo khi hai ca học bị chồng chéo giờ.</div>
+                    </div>
+                </div>
+
+                <div class="auth-feature-item">
+                    <div class="auth-feature-icon" style="background: var(--amber-soft); color: var(--amber-text);">
+                        <i class="bi bi-bar-chart-line-fill"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold small" style="color: var(--text-main);">Báo cáo tuần & hiệu suất học</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">Xem phân bổ khối lượng bài tập theo môn và xuất báo cáo gọn gàng.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: Form đăng ký gọn gàng -->
+        <div class="auth-card mx-auto">
+            <div class="text-center mb-4">
+                <img src="/static/img/logo-grad.webp" alt="Logo Đại học Hải Phòng" class="brand-logo-img mx-auto mb-3 d-lg-none" style="width: 86px; height: 86px; background: transparent;">
+                <h3 class="fw-bold" style="letter-spacing: -0.025em; color: var(--text-main);">Đăng Ký Tài Khoản</h3>
+                <p class="text-muted small mb-0">Tạo không gian theo dõi học tập và thời khóa biểu của bạn</p>
+            </div>
+
+            {% if error %}
+            <div class="alert py-2.5 px-3 small d-flex align-items-center gap-2 rounded-3 mb-3 border-0" style="background: var(--rose-soft); color: var(--rose-text);">
+                <i class="bi bi-exclamation-triangle-fill fs-6 flex-shrink-0"></i>
+                <div>{{ error }}</div>
+            </div>
+            {% endif %}
+
+            <form action="/register" method="POST">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold" style="color: var(--text-main);">Họ và tên</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person"></i></span>
+                        <input type="text" name="ho_ten" class="form-control" placeholder="Nguyễn Văn A" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold" style="color: var(--text-main);">Email tài khoản</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                        <input type="email" name="email" class="form-control" placeholder="nguyenvana@student.edu.vn" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold" style="color: var(--text-main);">Mật khẩu</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <input type="password" id="regPasswordInput" name="password" class="form-control" style="border-right: none; border-radius: 0;" placeholder="Tối thiểu 6 ký tự" required minlength="6">
+                        <button type="button" class="input-group-text" style="border-left: none; border-radius: 0 var(--radius-md) var(--radius-md) 0; cursor: pointer;" onclick="togglePasswordVisibility('regPasswordInput', this)" title="Hiện / ẩn mật khẩu">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small fw-bold" style="color: var(--text-main);">Xác nhận mật khẩu</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-shield-check"></i></span>
+                        <input type="password" id="regConfirmInput" name="confirm_password" class="form-control" style="border-right: none; border-radius: 0;" placeholder="Nhập lại mật khẩu" required minlength="6">
+                        <button type="button" class="input-group-text" style="border-left: none; border-radius: 0 var(--radius-md) var(--radius-md) 0; cursor: pointer;" onclick="togglePasswordVisibility('regConfirmInput', this)" title="Hiện / ẩn mật khẩu">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-modern-primary w-100 justify-content-center py-2.5 shadow-sm">
+                    <i class="bi bi-person-check"></i> Hoàn tất đăng ký
+                </button>
+            </form>
+
+            <div class="text-center mt-4 small text-muted">
+                Đã có tài khoản? <a href="/login" class="fw-bold" style="color: var(--primary);">Đăng nhập ngay</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function togglePasswordVisibility(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const isHidden = input.type === 'password';
+    input.type = isHidden ? 'text' : 'password';
+    const icon = btn.querySelector('i');
+    if (icon) {
+        icon.className = isHidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+    }
+}
+</script>
+{% endblock %}

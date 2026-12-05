@@ -1,0 +1,12 @@
+dist/
+build/
+dist_stage/
+*.db
+*.sqlite
+*.log
+__pycache__/
+*.pyc
+.git/
+.venv/
+venv/
+.pytest_cache/

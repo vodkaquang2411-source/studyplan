@@ -1,0 +1,35 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Local scratch & browser automation profiles
+scratch/chrome_user_data/
+scratch/
+
+# Build & packaging artifacts
+build/
+dist/
+dist_stage/
+*.egg-info/
+
+# Local databases, logs & user uploads
+*.db
+*.sqlite
+*.sqlite3
+*.log
+app/static/uploads/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/

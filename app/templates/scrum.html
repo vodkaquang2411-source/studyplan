@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Kế Hoạch Scrum & Quản Trị Dự Án - StudyPlan{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Kế Hoạch Dự Án & Mô Hình Scrum</h3>
+        <p class="text-muted small mb-0">Quy trình phát triển lặp và tăng trưởng theo chuẩn Agile/Scrum cho đề tài StudyPlan (Phần 3)</p>
+    </div>
+    <span class="badge-pill-modern badge-status-done fs-6">
+        <i class="bi bi-check2-all"></i> Tiến độ dự án: 100%
+    </span>
+</div>
+
+<!-- THẺ VAI TRÒ DỰ ÁN (SCRUM MASTER VŨ TRỌNG ĐỨC & PRODUCT OWNER) -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="bento-card p-4 h-100" style="border-left: 4px solid var(--primary);">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="stat-icon-circle" style="background: var(--primary-soft); color: var(--primary);">
+                    <i class="bi bi-person-badge-fill"></i>
+                </div>
+                <div>
+                    <h6 class="fw-bold mb-0">Scrum Master</h6>
+                    <span class="badge-pill-modern badge-course mt-1">Trưởng nhóm: Vũ Trọng Đức</span>
+                </div>
+            </div>
+            <ul class="text-muted small ps-3 mb-0" style="line-height: 1.6;">
+                <li>Hỗ trợ nhóm thực hiện đúng tinh thần và quy trình Agile/Scrum.</li>
+                <li>Điều phối các buổi họp Daily Scrum, Sprint Review và Sprint Retrospective.</li>
+                <li>Theo dõi tiến độ thực hiện Sprint, loại bỏ rào cản kỹ thuật.</li>
+                <li>Đảm bảo các mốc thời gian và chất lượng chuyển giao của đồ án.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="bento-card p-4 h-100" style="border-left: 4px solid var(--sky);">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="stat-icon-circle" style="background: var(--sky-soft); color: var(--sky);">
+                    <i class="bi bi-award-fill"></i>
+                </div>
+                <div>
+                    <h6 class="fw-bold mb-0">Product Owner & Nhóm Phát Triển</h6>
+                    <span class="badge-pill-modern badge-priority-low">Quy mô: 4 Sinh viên &bull; 2 Tháng</span>
+                </div>
+            </div>
+            <ul class="text-muted small ps-3 mb-0" style="line-height: 1.6;">
+                <li>Định nghĩa và quản lý Product Backlog 10 nhóm tính năng cốt lõi.</li>
+                <li>Sắp xếp độ ưu tiên theo nhu cầu thực tế của học sinh, sinh viên.</li>
+                <li>Kiểm định chất lượng phần mềm theo tiêu chí Done (DoD).</li>
+                <li>Nghiệm thu các tính năng sau từng chu kỳ Sprint 2 tuần.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- 10 PRODUCT BACKLOG ITEMS (PHẦN 2 & PHẦN 3) -->
+<div class="bento-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0" style="font-size: 1.05rem;">
+            <i class="bi bi-list-check text-primary me-2"></i>Product Backlog - 10 Nhóm Chức Năng Đề Tài
+        </h5>
+        <span class="badge-pill-modern badge-status-done">10/10 Hoàn thành</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead>
+                <tr class="text-muted border-bottom">
+                    <th style="width: 10%;">Mã UC</th>
+                    <th style="width: 25%;">Hạng mục chức năng</th>
+                    <th style="width: 45%;">Mô tả công việc chi tiết</th>
+                    <th style="width: 20%;" class="text-end">Nghiệm thu</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><span class="badge-pill-modern badge-course">2.3.1</span></td>
+                    <td class="fw-bold">Quản lý học phần</td>
+                    <td class="text-muted">Thêm, sửa, xóa học phần, gắn nhiệm vụ, thư viện môn học mẫu</td>
+                    <td class="text-end"><span class="badge-pill-modern badge-status-done">Xong</span></td>
+                </tr>
+                <tr>
+                    <td><span class="badge-pill-modern badge-course">2.3.2</span></td>
+                    <td class="fw-bold">Quản lý mục tiêu</td>
+                    <td class="text-muted">Xác định mục tiêu học tập (GPA, học bổng, qua môn) theo học phần</td>
+                    <td class="text-end"><span class="badge-pill-modern badge-status-done">Xong</span></td>
+                </tr>
+                <tr>
+                    <td><span class="badge-pill-modern badge-course">2.3.3</span></td>
+                    <td class="fw-bold">Quản lý nhiệm vụ</td>
+                    <td class="text-muted">CRUD bài tập: tên, mô tả, ngày bắt đầu, deadline, ưu tiên, ghi chú</td>
+                    <td class="text-end"><span class="badge-pill-modern badge-status-done">Xong</span></td>
+                </tr>
+                <tr>
+                    <td><span class="badge-pill-modern badge-course">2.3.4</span></td>
+                    <td class="fw-bold">Deadline & Mức ưu tiên</td>
+                    <td class="text-muted">Chặn deadline quá khứ, phân loại ưu tiên Cao/TB/Thấp, đếm ngược hạn chót</td>
+                    <td class="text-end"><span class="badge-pill-modern badge-status-done">Xong</span></td>
+                </tr>
+                <tr>
+                    <td><span class="badge-pill-modern badge-course">2.3.5</span></td>
+                    <td class="fw-bold">Lịch học & Lịch ôn tập</td>
+                    <td class="text-muted">FullCalendar 5 loại lịch: Học, tự học, ôn tập, làm bài, mốc thi; chống trùng lịch</td>
+                    <td class="text-end"><span class="badge-pill-modern badge-status-done">Xong</span></td>
+                </tr>
+                <tr>
+                    <td><span class="badge-pill-modern badge-course">2.3.6</span></td>
+                    <td class="fw-bold">Nhắc việc tự động</td>
+                    <td class="text-muted">Chuông Web Audio Ding, cảnh báo đỏ deadline <24h, quét nền định kỳ</td>
+                    <td class="text-end"><span class="badge-pill-modern badge-status-done">Xong</span></td>
+                </tr>
+                <tr>
+                    <td><span class="badge-pill-modern badge-course">2.3.7</span></td>
+                    <td class="fw-bold">Theo dõi tiến độ</td>
+                    <td class="text-muted">Thanh trượt slider 0-100%, tự đổi trạng thái, pháo hoa ăn mừng Confetti</td>
+                    <td class="text-end"><span class="badge-pill-modern badge-status-done">Xong</span></td>
+                </tr>
+                <tr>
+                    <td><span class="badge-pill-modern badge-course">2.3.8</span></td>
+                    <td class="fw-bold">Bảng điều khiển (Dashboard)</td>
+                    <td class="text-muted">5 thẻ thống kê, tỷ lệ hoàn thành kỳ, Hôm nay học gì?, biểu đồ Chart.js</td>
+                    <td class="text-end"><span class="badge-pill-modern badge-status-done">Xong</span></td>
+                </tr>
+                <tr>
+                    <td><span class="badge-pill-modern badge-course">2.3.9</span></td>
+                    <td class="fw-bold">Báo cáo học tập tuần</td>
+                    <td class="text-muted">Chuyển tuần trước/sau, bảng phân bổ môn học, tỷ lệ tuần, tổng kết tiến độ theo số liệu</td>
+                    <td class="text-end"><span class="badge-pill-modern badge-status-done">Xong</span></td>
+                </tr>
+                <tr>
+                    <td><span class="badge-pill-modern badge-course">2.3.10</span></td>
+                    <td class="fw-bold">Tìm kiếm và lọc nâng cao</td>
+                    <td class="text-muted">Lọc đa tiêu chí: Từ khóa, học phần, mức ưu tiên, trạng thái, khoảng ngày</td>
+                    <td class="text-end"><span class="badge-pill-modern badge-status-done">Xong</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 4 SPRINT ROADMAP -->
+<div class="row g-3">
+    <div class="col-md-3">
+        <div class="bento-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold small">Sprint 1 (Tuần 1-2)</span>
+                <span class="badge-pill-modern badge-status-done">Xong</span>
+            </div>
+            <div class="small fw-semibold mb-1">Kiến trúc & Cơ sở dữ liệu</div>
+            <p class="text-muted" style="font-size: 0.72rem; margin-bottom: 0;">Khởi tạo FastAPI, SQLite ORM, UC01-UC03 (Xác thực tài khoản).</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="bento-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold small">Sprint 2 (Tuần 3-4)</span>
+                <span class="badge-pill-modern badge-status-done">Xong</span>
+            </div>
+            <div class="small fw-semibold mb-1">Học phần & Nhiệm vụ</div>
+            <p class="text-muted" style="font-size: 0.72rem; margin-bottom: 0;">UC04-UC07, UC12: Quản lý môn, mục tiêu, bài tập, slider tiến độ.</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="bento-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold small">Sprint 3 (Tuần 5-6)</span>
+                <span class="badge-pill-modern badge-status-done">Xong</span>
+            </div>
+            <div class="small fw-semibold mb-1">Thời khóa biểu & Cron Job</div>
+            <p class="text-muted" style="font-size: 0.72rem; margin-bottom: 0;">UC09-UC11: FullCalendar 5 loại lịch, chống trùng giờ, APScheduler.</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="bento-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold small">Sprint 4 (Tuần 7-8)</span>
+                <span class="badge-pill-modern badge-status-done">Xong</span>
+            </div>
+            <div class="small fw-semibold mb-1">Báo cáo & Giao diện Tối giản</div>
+            <p class="text-muted" style="font-size: 0.72rem; margin-bottom: 0;">UC13-UC20: Dashboard, Báo cáo tuần, Nâng cấp UI Bento trẻ trung.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

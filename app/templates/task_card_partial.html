@@ -1,0 +1,48 @@
+{% set is_overdue = task.trang_thai.value == 'QUA_HAN' or (now and task.deadline and now > task.deadline and task.phan_tram < 100) %}
+<div class="kanban-item-card" id="kanban-task-{{ task.id }}" data-task-id="{{ task.id }}" data-progress="{{ task.phan_tram }}">
+    <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="badge-pill-modern badge-course">{{ task.ma_hp }}</span>
+        {% if task.muc_uu_tien.value == 'Cao' %}
+        <span class="badge-pill-modern badge-priority-high"><i class="bi bi-flag-fill"></i> Cao</span>
+        {% elif task.muc_uu_tien.value == 'Trung bình' %}
+        <span class="badge-pill-modern badge-priority-medium"><i class="bi bi-flag-fill"></i> Vừa</span>
+        {% else %}
+        <span class="badge-pill-modern badge-priority-low"><i class="bi bi-flag-fill"></i> Thấp</span>
+        {% endif %}
+    </div>
+
+    <div class="fw-bold mb-1 {% if is_overdue %}text-danger{% endif %}" style="font-size: 0.88rem; line-height: 1.35;">{{ task.ten_nhiem_vu }}</div>
+
+    {% if task.mo_ta %}
+    <p class="text-muted small text-truncate mb-2" style="font-size: 0.74rem;">{{ task.mo_ta }}</p>
+    {% endif %}
+
+    {% if task.subtasks and task.subtasks|length > 0 %}
+    <div class="mb-2">
+        <span class="badge-pill-modern badge-status-todo font-mono" style="font-size: 0.66rem;">
+            <i class="bi bi-list-check"></i>{{ task.subtasks|selectattr('hoan_thanh')|list|length }}/{{ task.subtasks|length }} việc con
+        </span>
+    </div>
+    {% endif %}
+
+    <div class="d-flex justify-content-between align-items-center {% if is_overdue %}text-danger{% else %}text-muted{% endif %} mb-2" style="font-size: 0.72rem;">
+        <span><i class="bi bi-calendar-check me-1"></i>{{ task.deadline.strftime('%d/%m %H:%M') }}</span>
+        <span class="fw-bold text-primary slider-val-{{ task.id }}" id="kanban-slider-val-{{ task.id }}">{{ task.phan_tram }}%</span>
+    </div>
+
+    <!-- Interactive Slider -->
+    <div class="progress-slider-wrapper">
+        <input type="range" class="custom-range-slider task-progress-slider"
+               data-task-id="{{ task.id }}" min="0" max="100" step="5" value="{{ task.phan_tram }}"
+               {% if is_overdue %}disabled title="Vui lòng nhấn Chỉnh sửa để cập nhật nhiệm vụ quá hạn"{% endif %}>
+    </div>
+
+    <div class="d-flex justify-content-end gap-1 mt-2 pt-2 border-top">
+        <button class="btn btn-sm btn-light rounded-circle p-1 text-primary" title="Chỉnh sửa bài tập & việc con" onclick="openEditModal({{ task.id }})">
+            <i class="bi bi-pencil" style="font-size: 0.75rem;"></i>
+        </button>
+        <button class="btn btn-sm btn-light rounded-circle p-1 text-danger" title="Xóa" onclick="deleteTask({{ task.id }}, '{{ task.ten_nhiem_vu|replace('\'', '\\\'') }}')">
+            <i class="bi bi-trash" style="font-size: 0.75rem;"></i>
+        </button>
+    </div>
+</div>

@@ -1,0 +1,703 @@
+{% extends "base.html" %}
+
+{% block title %}Quản Trị Hệ Thống - StudyPlan{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Khu Vực Quản Trị Hệ Thống</h3>
+        <p class="text-muted small mb-0">Quản lý tài khoản người dùng, phân quyền và danh mục học phần mẫu</p>
+    </div>
+    <span class="badge-pill-modern badge-priority-high text-nowrap">
+        <i class="bi bi-shield-lock-fill"></i> Quyền Quản Trị Viên
+    </span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="stat-pill-card stat-primary h-100">
+            <div class="stat-icon-circle">
+                <i class="bi bi-people-fill"></i>
+            </div>
+            <div class="overflow-hidden">
+                <div class="stat-val font-mono">{{ system_stats.tong_nguoi_dung }}</div>
+                <div class="stat-lbl text-truncate" title="Tổng người dùng">Tổng người dùng</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-pill-card stat-emerald h-100">
+            <div class="stat-icon-circle">
+                <i class="bi bi-check2-circle"></i>
+            </div>
+            <div class="overflow-hidden">
+                <div class="stat-val font-mono">{{ system_stats.nhiem_vu_hoan_thanh }}</div>
+                <div class="stat-lbl text-truncate" title="Nhiệm vụ đã xong">Nhiệm vụ đã xong</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-pill-card stat-amber h-100">
+            <div class="stat-icon-circle">
+                <i class="bi bi-list-task"></i>
+            </div>
+            <div class="overflow-hidden">
+                <div class="stat-val font-mono">{{ system_stats.tong_nhiem_vu }}</div>
+                <div class="stat-lbl text-truncate" title="Tổng nhiệm vụ">Tổng nhiệm vụ</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-pill-card stat-sky h-100">
+            <div class="stat-icon-circle">
+                <i class="bi bi-journal-bookmark-fill"></i>
+            </div>
+            <div class="overflow-hidden">
+                <div class="stat-val font-mono">{{ system_stats.tong_hoc_phan }}</div>
+                <div class="stat-lbl text-truncate" title="Học phần đã tạo">Học phần đã tạo</div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row g-4">
+    <!-- Cột trái: Quản lý người dùng & Khóa tài khoản (UC17, UC18) -->
+    <div class="col-lg-7">
+        <div class="bento-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0" style="font-size: 1.05rem;">
+                    <i class="bi bi-people-fill text-primary me-2"></i>Danh Sách Người Dùng
+                </h5>
+                <span class="badge-pill-modern badge-course">{{ users|length }} Tài khoản</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead>
+                        <tr class="text-muted border-bottom text-nowrap">
+                            <th class="py-2.5 text-nowrap">Họ và tên</th>
+                            <th class="py-2.5 text-nowrap text-center" style="width: 100px;">Vai trò</th>
+                            <th class="py-2.5 text-nowrap text-center" style="width: 110px;">Trạng thái</th>
+                            <th class="py-2.5 text-nowrap text-end" style="min-width: 170px;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr id="user-row-{{ u.id }}">
+                            <td onclick="xemTienDoUser({{ u.id }})" style="cursor: pointer;" title="Bấm để xem chi tiết học phần, nhiệm vụ và tiến độ học tập">
+                                <div class="fw-bold d-flex align-items-center gap-1 text-primary-hover">
+                                    {{ u.ho_ten }}
+                                    {% if u.id == 1 or u.email == 'admin@studyplan.vn' %}
+                                    <span class="badge bg-warning text-dark font-mono" style="font-size: 0.65rem;">Quản trị gốc</span>
+                                    {% elif u.vai_tro.value == 'Admin' %}
+                                    <span class="badge bg-primary-subtle text-primary font-mono" style="font-size: 0.65rem;">Quản trị viên</span>
+                                    {% endif %}
+                                </div>
+                                <div class="text-muted" style="font-size: 0.72rem;">{{ u.email }}</div>
+                            </td>
+                            <td class="text-center text-nowrap">
+                                <span id="role-badge-{{ u.id }}" class="badge-pill-modern text-nowrap {% if u.vai_tro.value == 'Admin' %}badge-priority-high{% else %}badge-course{% endif %}">
+                                    {{ u.vai_tro.value }}
+                                </span>
+                            </td>
+                            <td class="text-center text-nowrap">
+                                <span id="user-status-{{ u.id }}" class="badge-pill-modern text-nowrap {% if u.trang_thai_khoa %}badge-status-overdue{% else %}badge-status-done{% endif %}">
+                                    {% if u.trang_thai_khoa %}Đã khóa{% else %}Hoạt động{% endif %}
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <div class="d-flex align-items-center justify-content-end gap-1 flex-nowrap">
+                                    <!-- Nút xem chi tiết tiến độ, học phần & nhiệm vụ của tài khoản -->
+                                    <button class="btn btn-sm btn-outline-info rounded-pill px-2.5 py-1"
+                                            onclick="xemTienDoUser({{ u.id }})"
+                                            title="Xem chi tiết học phần, nhiệm vụ và tiến độ học tập"
+                                            style="font-size: 0.73rem; font-weight: 600;">
+                                        <i class="bi bi-bar-chart-line-fill me-1"></i>Tiến độ
+                                    </button>
+
+                                    {% if u.id == user.id %}
+                                    <span class="badge-pill-modern" style="background: var(--bg-surface-subtle); color: var(--text-muted);">Tài khoản bạn</span>
+                                    {% else %}
+                                        <!-- Cấp / Hạ quyền Quản trị viên (Chỉ Admin Tối Cao mới có quyền) -->
+                                        {% if la_admin_goc %}
+                                            {% if u.vai_tro.value == 'Admin' %}
+                                            <button class="btn btn-sm btn-outline-warning rounded-pill px-2.5 py-1"
+                                                    id="btn-role-{{ u.id }}"
+                                                    title="Hạ quyền xuống Sinh viên"
+                                                    onclick="thuHoiQuyenAdmin({{ u.id }}, '{{ u.ho_ten|replace('\'', '\\\'') }}')"
+                                                    style="font-size: 0.73rem; font-weight: 600;">
+                                                <i class="bi bi-shield-x me-1"></i>Hạ quyền
+                                            </button>
+                                            {% else %}
+                                            <button class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1"
+                                                    id="btn-role-{{ u.id }}"
+                                                    title="Cấp quyền Quản trị viên hệ thống"
+                                                    onclick="capQuyenAdmin({{ u.id }}, '{{ u.ho_ten|replace('\'', '\\\'') }}')"
+                                                    style="font-size: 0.73rem; font-weight: 600;">
+                                                <i class="bi bi-shield-plus me-1"></i>Cấp Admin
+                                            </button>
+                                            {% endif %}
+                                        {% endif %}
+
+                                        <!-- Nút Khóa / Mở Khóa -->
+                                        {% if not (u.id == 1 or u.email == 'admin@studyplan.vn') %}
+                                        <button class="btn btn-sm {% if u.trang_thai_khoa %}btn-outline-success{% else %}btn-outline-danger{% endif %} rounded-pill px-2.5 py-1"
+                                                id="btn-lock-{{ u.id }}"
+                                                onclick="thayDoiTrangThaiKhoa({{ u.id }})" style="font-size: 0.73rem; font-weight: 700;">
+                                            {% if u.trang_thai_khoa %}
+                                            <i class="bi bi-unlock-fill me-1"></i>Mở khóa
+                                            {% else %}
+                                            <i class="bi bi-lock-fill me-1"></i>Khóa
+                                            {% endif %}
+                                        </button>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Thêm môn học mẫu hệ thống (UC20) -->
+    <div class="col-lg-5">
+        <!-- Form thêm môn mẫu -->
+        <div class="bento-card p-4 mb-4">
+            <h5 class="fw-bold mb-3" style="font-size: 1.05rem;">
+                <i class="bi bi-journal-plus text-emerald me-2"></i>Thêm Học Phần Mẫu Hệ Thống
+            </h5>
+            <form onsubmit="themMonMau(event)">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Mã học phần <span class="text-danger">*</span></label>
+                    <input type="text" id="ma_hp_mau" class="form-control text-uppercase" placeholder="VD: CS101, IT3020" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Tên học phần <span class="text-danger">*</span></label>
+                    <input type="text" id="ten_hp_mau" class="form-control" placeholder="VD: Lập trình Python căn bản" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Số tín chỉ</label>
+                    <input type="number" id="so_tin_chi_mau" class="form-control" value="3" min="1" max="10" required>
+                </div>
+                <button type="submit" class="btn-modern-primary w-100 justify-content-center">
+                    <i class="bi bi-check2-circle"></i> Lưu học phần mẫu
+                </button>
+            </form>
+        </div>
+
+        <!-- Danh sách môn học mẫu hiện có -->
+        <div class="bento-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0" style="font-size: 0.95rem;">
+                    <i class="bi bi-collection me-2 text-primary"></i>Danh Mục Môn Học Hệ Thống
+                </h6>
+                <span class="badge-pill-modern badge-course" id="systemCourseCountBadge">{{ mon_mau_list|length }} Môn</span>
+            </div>
+            <div class="d-flex flex-column gap-2" id="systemCoursesList" style="max-height: 280px; overflow-y: auto;">
+                {% for hp in mon_mau_list %}
+                <div class="d-flex justify-content-between align-items-center p-2 rounded-3" style="background: var(--bg-surface-subtle);" id="course-row-{{ hp.ma_hp }}">
+                    <div class="d-flex align-items-center gap-1 overflow-hidden me-2">
+                        <span class="badge-pill-modern badge-course me-1 text-nowrap">{{ hp.ma_hp }}</span>
+                        <span class="fw-bold text-truncate" style="font-size: 0.82rem;" title="{{ hp.ten_hp }}">{{ hp.ten_hp }}</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 text-nowrap">
+                        <span class="text-muted small">{{ hp.so_tin_chi }} TC</span>
+                        <!-- Nút Xóa Môn Học Mẫu Hệ Thống -->
+                        <button class="btn btn-sm btn-outline-danger rounded-circle p-0 d-flex align-items-center justify-content-center"
+                                style="width: 26px; height: 26px;"
+                                title="Xóa môn mẫu hệ thống"
+                                onclick="xoaMonMau('{{ hp.ma_hp }}', '{{ hp.ten_hp|replace('\'', '\\\'') }}')">
+                            <i class="bi bi-trash3-fill" style="font-size: 0.72rem;"></i>
+                        </button>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-muted small text-center py-2">Chưa có môn mẫu nào.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Chi Tiết Học Phần & Tiến Độ Người Dùng -->
+<div class="modal fade" id="modalUserProgress" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content bento-card p-0 border-0 shadow-lg" style="overflow: hidden; border-radius: 16px;">
+            <!-- Modal Header -->
+            <div class="modal-header border-bottom p-3 px-4 d-flex justify-content-between align-items-center" style="background: var(--bg-surface-subtle);">
+                <div class="d-flex align-items-center gap-3">
+                    <img id="detail-user-avatar" src="/static/img/avatars/avatar1.webp" alt="Avatar" class="rounded-circle border" style="width: 48px; height: 48px; object-fit: cover;">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <h5 class="fw-bold mb-0" id="detail-user-name" style="letter-spacing: -0.01em;">Nguyễn Văn A</h5>
+                            <span id="detail-user-role" class="badge bg-primary-subtle text-primary font-mono" style="font-size: 0.7rem;">Sinh viên</span>
+                            <span id="detail-user-status" class="badge-pill-modern badge-status-done" style="font-size: 0.68rem;">Hoạt động</span>
+                        </div>
+                        <div class="text-muted small" id="detail-user-email">email@studyplan.vn</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="modal-body p-4" style="background: var(--bg-surface);">
+                <!-- Stat Cards -->
+                <div class="row g-3 mb-4">
+                    <div class="col-6 col-md-3">
+                        <div class="p-3 rounded-3 border h-100" style="background: var(--bg-surface-subtle);">
+                            <div class="text-muted small fw-bold mb-1">Tiến độ tổng</div>
+                            <h4 class="fw-black mb-1 text-primary" id="detail-stat-percent">0%</h4>
+                            <div class="progress" style="height: 6px; border-radius: 4px;">
+                                <div id="detail-stat-bar" class="progress-bar bg-primary" role="progressbar" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="p-3 rounded-3 border h-100" style="background: var(--bg-surface-subtle);">
+                            <div class="text-muted small fw-bold mb-1">Học phần</div>
+                            <h4 class="fw-black mb-1 text-info" id="detail-stat-courses">0</h4>
+                            <span class="text-muted small" id="detail-stat-credits">0 Tín chỉ</span>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="p-3 rounded-3 border h-100" style="background: var(--bg-surface-subtle);">
+                            <div class="text-muted small fw-bold mb-1">Hoàn thành</div>
+                            <h4 class="fw-black mb-1 text-success" id="detail-stat-completed">0</h4>
+                            <span class="text-muted small" id="detail-stat-total-tasks">/ 0 Nhiệm vụ</span>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="p-3 rounded-3 border h-100" style="background: var(--bg-surface-subtle);">
+                            <div class="text-muted small fw-bold mb-1">Đang làm / Quá hạn</div>
+                            <h4 class="fw-black mb-1 text-warning" id="detail-stat-active">0</h4>
+                            <span class="text-danger small" id="detail-stat-overdue">0 quá hạn</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nav Tabs: Nhiệm vụ vs Học phần -->
+                <ul class="nav nav-pills mb-3 gap-2" id="detailTab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active rounded-pill px-3 py-1.5 fw-bold small" id="tasks-tab" data-bs-toggle="pill" data-bs-target="#tab-tasks" type="button" role="tab">
+                            <i class="bi bi-check2-square me-1"></i>Nhiệm vụ & Tiến độ (<span id="count-tab-tasks">0</span>)
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill px-3 py-1.5 fw-bold small" id="courses-tab" data-bs-toggle="pill" data-bs-target="#tab-courses" type="button" role="tab">
+                            <i class="bi bi-book me-1"></i>Học phần đang học (<span id="count-tab-courses">0</span>)
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="detailTabContent">
+                    <!-- Tab Nhiệm vụ -->
+                    <div class="tab-pane fade show active" id="tab-tasks" role="tabpanel">
+                        <div class="table-responsive border rounded-3" style="max-height: 360px; overflow-y: auto;">
+                            <table class="table table-hover align-middle mb-0 small w-100" style="table-layout: auto;">
+                                <thead class="sticky-top" style="background: var(--bg-surface-subtle);">
+                                    <tr class="text-muted border-bottom">
+                                        <th class="py-2.5 text-nowrap" style="width: 25%;">Nhiệm vụ</th>
+                                        <th class="py-2.5 text-nowrap" style="width: 20%;">Môn học</th>
+                                        <th class="py-2.5 text-nowrap" style="width: 16%;">Hạn chót</th>
+                                        <th class="py-2.5 text-nowrap text-center" style="width: 12%;">Ưu tiên</th>
+                                        <th class="py-2.5 text-nowrap" style="width: 15%;">Tiến độ</th>
+                                        <th class="py-2.5 text-nowrap text-center" style="width: 12%;">Trạng thái</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="detail-tasks-tbody">
+                                    <tr><td colspan="6" class="text-center py-4 text-muted">Đang tải dữ liệu...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab Học phần -->
+                    <div class="tab-pane fade" id="tab-courses" role="tabpanel">
+                        <div class="table-responsive border rounded-3" style="max-height: 320px; overflow-y: auto;">
+                            <table class="table table-hover align-middle mb-0 small">
+                                <thead class="sticky-top" style="background: var(--bg-surface-subtle);">
+                                    <tr class="text-muted border-bottom">
+                                        <th>Mã HP</th>
+                                        <th>Tên học phần</th>
+                                        <th>Tín chỉ</th>
+                                        <th>Lớp học</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="detail-courses-tbody">
+                                    <tr><td colspan="4" class="text-center py-4 text-muted">Đang tải dữ liệu...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="modal-footer border-top p-2.5 px-4 d-flex justify-content-end" style="background: var(--bg-surface-subtle);">
+                <button type="button" class="btn btn-secondary rounded-pill px-4 btn-sm" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function thayDoiTrangThaiKhoa(userId) {
+    const btn = document.getElementById(`btn-lock-${userId}`);
+    const isCurrentlyLocked = btn.classList.contains('btn-outline-success');
+    const endpoint = isCurrentlyLocked ? `/api/admin/users/${userId}/unlock` : `/api/admin/users/${userId}/lock`;
+
+    try {
+        const resp = await fetch(endpoint, { method: 'POST' });
+        const data = await resp.json();
+        if (!resp.ok) {
+            showToast(data.detail || 'Lỗi thao tác khóa tài khoản', 'danger');
+            return;
+        }
+
+        const badge = document.getElementById(`user-status-${userId}`);
+        if (isCurrentlyLocked) {
+            badge.className = 'badge-pill-modern badge-status-done text-nowrap';
+            badge.innerText = 'Hoạt động';
+            btn.className = 'btn btn-sm btn-outline-danger rounded-pill px-2.5 py-1';
+            btn.innerHTML = '<i class="bi bi-lock-fill me-1"></i>Khóa';
+            showToast('Đã mở khóa tài khoản thành công!', 'success');
+        } else {
+            badge.className = 'badge-pill-modern badge-status-overdue text-nowrap';
+            badge.innerText = 'Đã khóa';
+            btn.className = 'btn btn-sm btn-outline-success rounded-pill px-2.5 py-1';
+            btn.innerHTML = '<i class="bi bi-unlock-fill me-1"></i>Mở khóa';
+            showToast('Đã khóa tài khoản thành công!', 'info');
+        }
+    } catch (e) {
+        console.error(e);
+        showToast('Lỗi kết nối máy chủ', 'danger');
+    }
+}
+
+function capQuyenAdmin(userId, userName) {
+    const safeName = (userName || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    window.showConfirmModal({
+        title: 'Cấp quyền Quản trị viên?',
+        message: `Cấp quyền Admin cho tài khoản "${userName}"? Tài khoản này sẽ có quyền quản lý hệ thống nhưng không thể tự cấp/thu hồi quyền của người khác.`,
+        confirmText: 'Cấp quyền',
+        variant: 'primary',
+        iconClass: 'bi-shield-plus',
+        onConfirm: async () => {
+            try {
+                const resp = await fetch(`/api/admin/users/${userId}/grant-admin`, { method: 'POST' });
+                const data = await resp.json();
+                if (resp.ok) {
+                    const roleBadge = document.getElementById(`role-badge-${userId}`);
+                    if (roleBadge) {
+                        roleBadge.className = 'badge-pill-modern text-nowrap badge-priority-high';
+                        roleBadge.textContent = 'Admin';
+                    }
+                    const btnRole = document.getElementById(`btn-role-${userId}`);
+                    if (btnRole) {
+                        btnRole.className = 'btn btn-sm btn-outline-warning rounded-pill px-2.5 py-1';
+                        btnRole.title = 'Hạ quyền xuống Sinh viên';
+                        btnRole.setAttribute('onclick', `thuHoiQuyenAdmin(${userId}, '${safeName}')`);
+                        btnRole.innerHTML = '<i class="bi bi-shield-x me-1"></i>Hạ quyền';
+                    }
+                    showToast(data.message || 'Cấp quyền Admin thành công.', 'success');
+                } else {
+                    showToast(data.detail || 'Lỗi khi cấp quyền Admin', 'danger');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi kết nối máy chủ', 'danger');
+            }
+        }
+    });
+}
+
+function thuHoiQuyenAdmin(userId, userName) {
+    const safeName = (userName || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    window.showConfirmModal({
+        title: 'Thu hồi quyền Admin?',
+        message: `Bạn có chắc chắn muốn chuyển "${userName}" về tài khoản Sinh viên không?`,
+        confirmText: 'Hạ quyền',
+        variant: 'warning',
+        iconClass: 'bi-shield-x',
+        onConfirm: async () => {
+            try {
+                const resp = await fetch(`/api/admin/users/${userId}/revoke-admin`, { method: 'POST' });
+                const data = await resp.json();
+                if (resp.ok) {
+                    const roleBadge = document.getElementById(`role-badge-${userId}`);
+                    if (roleBadge) {
+                        roleBadge.className = 'badge-pill-modern text-nowrap badge-course';
+                        roleBadge.textContent = 'SinhVien';
+                    }
+                    const btnRole = document.getElementById(`btn-role-${userId}`);
+                    if (btnRole) {
+                        btnRole.className = 'btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1';
+                        btnRole.title = 'Cấp quyền Quản trị viên hệ thống';
+                        btnRole.setAttribute('onclick', `capQuyenAdmin(${userId}, '${safeName}')`);
+                        btnRole.innerHTML = '<i class="bi bi-shield-plus me-1"></i>Cấp Admin';
+                    }
+                    showToast(data.message || 'Đã thu hồi quyền Admin.', 'info');
+                } else {
+                    showToast(data.detail || 'Lỗi khi thu hồi quyền Admin', 'danger');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi kết nối máy chủ', 'danger');
+            }
+        }
+    });
+}
+
+function updateSystemCourseCountBadge() {
+    const listEl = document.getElementById('systemCoursesList');
+    const badge = document.getElementById('systemCourseCountBadge');
+    if (listEl && badge) {
+        const count = listEl.querySelectorAll('[id^="course-row-"]').length;
+        badge.textContent = `${count} Môn`;
+    }
+}
+
+async function themMonMau(event) {
+    event.preventDefault();
+    const ma_hp = document.getElementById('ma_hp_mau').value.trim().toUpperCase();
+    const ten_hp = document.getElementById('ten_hp_mau').value.trim();
+    const so_tin_chi = parseInt(document.getElementById('so_tin_chi_mau').value, 10);
+
+    if (!ma_hp || !ten_hp) {
+        showToast('Vui lòng điền đầy đủ Mã học phần và Tên học phần', 'warning');
+        return;
+    }
+
+    try {
+        const resp = await fetch('/api/admin/system-courses', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ma_hp, ten_hp, so_tin_chi })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            showToast(data.detail || 'Lỗi thêm môn học mẫu', 'danger');
+            return;
+        }
+        const listEl = document.getElementById('systemCoursesList');
+        if (listEl) {
+            const emptyMsg = listEl.querySelector('.text-center');
+            if (emptyMsg) emptyMsg.remove();
+            const safeName = ten_hp.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            const safeMa = ma_hp.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            listEl.insertAdjacentHTML('afterbegin', `
+                <div class="d-flex justify-content-between align-items-center p-2 rounded-3" style="background: var(--bg-surface-subtle);" id="course-row-${window.escapeHtml(ma_hp)}">
+                    <div class="d-flex align-items-center gap-1 overflow-hidden me-2">
+                        <span class="badge-pill-modern badge-course me-1 text-nowrap">${window.escapeHtml(ma_hp)}</span>
+                        <span class="fw-bold text-truncate" style="font-size: 0.82rem;" title="${window.escapeHtml(ten_hp)}">${window.escapeHtml(ten_hp)}</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 text-nowrap">
+                        <span class="text-muted small">${so_tin_chi} TC</span>
+                        <button class="btn btn-sm btn-outline-danger rounded-circle p-0 d-flex align-items-center justify-content-center"
+                                style="width: 26px; height: 26px;"
+                                title="Xóa môn mẫu hệ thống"
+                                onclick="xoaMonMau('${safeMa}', '${safeName}')">
+                            <i class="bi bi-trash3-fill" style="font-size: 0.72rem;"></i>
+                        </button>
+                    </div>
+                </div>
+            `);
+            updateSystemCourseCountBadge();
+        }
+        event.target.reset();
+        document.getElementById('so_tin_chi_mau').value = 3;
+        showToast('Thêm môn học mẫu hệ thống thành công.', 'success');
+    } catch (e) {
+        console.error(e);
+        showToast('Lỗi kết nối máy chủ', 'danger');
+    }
+}
+
+function xoaMonMau(maHp, tenHp) {
+    window.showConfirmModal({
+        title: `Xóa môn mẫu ${maHp}?`,
+        message: `Xóa "${maHp} - ${tenHp}" khỏi hệ thống? Toàn bộ kế hoạch và nhiệm vụ gắn với môn này cũng sẽ bị xóa.`,
+        confirmText: 'Xóa ngay',
+        variant: 'danger',
+        onConfirm: async () => {
+            try {
+                const resp = await fetch(`/api/admin/system-courses/${encodeURIComponent(maHp)}`, {
+                    method: 'DELETE'
+                });
+                const data = await resp.json();
+                if (resp.ok) {
+                    showToast(data.message || 'Đã xóa môn học mẫu thành công.', 'success');
+                    document.getElementById(`course-row-${maHp}`)?.remove();
+                    updateSystemCourseCountBadge();
+                } else {
+                    showToast(data.detail || 'Lỗi khi xóa môn học mẫu', 'danger');
+                }
+            } catch (e) {
+                console.error(e);
+                showToast('Lỗi kết nối máy chủ', 'danger');
+            }
+        }
+    });
+}
+
+let userProgressModal = null;
+async function xemTienDoUser(userId) {
+    const modalEl = document.getElementById('modalUserProgress');
+    if (!userProgressModal) {
+        userProgressModal = new bootstrap.Modal(modalEl);
+    }
+    
+    // Reset modal content to loading state
+    document.getElementById('detail-user-name').innerText = 'Đang tải dữ liệu...';
+    document.getElementById('detail-user-email').innerText = '...';
+    document.getElementById('detail-user-avatar').src = '/static/img/avatars/avatar1.webp';
+    document.getElementById('detail-stat-percent').innerText = '...';
+    document.getElementById('detail-stat-bar').style.width = '0%';
+    document.getElementById('detail-stat-courses').innerText = '...';
+    document.getElementById('detail-stat-credits').innerText = '...';
+    document.getElementById('detail-stat-completed').innerText = '...';
+    document.getElementById('detail-stat-total-tasks').innerText = '...';
+    document.getElementById('detail-stat-active').innerText = '...';
+    document.getElementById('detail-stat-overdue').innerText = '...';
+    document.getElementById('count-tab-tasks').innerText = '0';
+    document.getElementById('count-tab-courses').innerText = '0';
+
+    document.getElementById('detail-tasks-tbody').innerHTML = `
+        <tr><td colspan="6" class="py-3"><div class="skeleton skeleton-line w-100"></div><div class="skeleton skeleton-line w-75 mb-0"></div></td></tr>
+        <tr><td colspan="6" class="py-3"><div class="skeleton skeleton-line w-100"></div><div class="skeleton skeleton-line w-50 mb-0"></div></td></tr>
+    `;
+    document.getElementById('detail-courses-tbody').innerHTML = `
+        <tr><td colspan="4" class="py-3"><div class="skeleton skeleton-line w-100 mb-0"></div></td></tr>
+        <tr><td colspan="4" class="py-3"><div class="skeleton skeleton-line w-75 mb-0"></div></td></tr>
+    `;
+
+    userProgressModal.show();
+
+    try {
+        const resp = await fetch(`/api/admin/users/${userId}/progress`);
+        if (!resp.ok) {
+            const err = await resp.json();
+            showToast(err.detail || 'Không thể lấy thông tin tiến độ người dùng', 'danger');
+            userProgressModal.hide();
+            return;
+        }
+
+        const data = await resp.json();
+        const u = data.user;
+        const stats = data.stats;
+        const tasks = data.tasks;
+        const courses = data.courses;
+
+        // Render User Header
+        document.getElementById('detail-user-name').innerText = u.ho_ten;
+        document.getElementById('detail-user-email').innerText = u.email + (u.ngay_tao ? ` • Tham gia: ${u.ngay_tao}` : '');
+        if (u.anh_dai_dien) {
+            document.getElementById('detail-user-avatar').src = u.anh_dai_dien;
+        }
+
+        const roleEl = document.getElementById('detail-user-role');
+        roleEl.innerText = u.vai_tro;
+        roleEl.className = u.vai_tro === 'Admin' ? 'badge bg-primary text-white font-mono' : 'badge bg-primary-subtle text-primary font-mono';
+
+        const statusEl = document.getElementById('detail-user-status');
+        if (u.trang_thai_khoa) {
+            statusEl.className = 'badge-pill-modern badge-status-overdue text-nowrap';
+            statusEl.innerText = 'Đã khóa';
+        } else {
+            statusEl.className = 'badge-pill-modern badge-status-done text-nowrap';
+            statusEl.innerText = 'Hoạt động';
+        }
+
+        // Render Summary Stats
+        document.getElementById('detail-stat-percent').innerText = `${stats.phan_tram_trung_binh}%`;
+        document.getElementById('detail-stat-bar').style.width = `${stats.phan_tram_trung_binh}%`;
+
+        document.getElementById('detail-stat-courses').innerText = stats.tong_hoc_phan;
+        document.getElementById('detail-stat-credits').innerText = `${stats.tong_tin_chi} Tín chỉ`;
+
+        document.getElementById('detail-stat-completed').innerText = stats.hoan_thanh;
+        document.getElementById('detail-stat-total-tasks').innerText = `/ ${stats.tong_nhiem_vu} Nhiệm vụ`;
+
+        document.getElementById('detail-stat-active').innerText = stats.dang_lam;
+        document.getElementById('detail-stat-overdue').innerText = `${stats.qua_han} quá hạn`;
+
+        document.getElementById('count-tab-tasks').innerText = tasks.length;
+        document.getElementById('count-tab-courses').innerText = courses.length;
+
+        // Render Tasks Table
+        const tbodyTasks = document.getElementById('detail-tasks-tbody');
+        if (tasks.length === 0) {
+            tbodyTasks.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted"><i class="bi bi-inbox fs-3 d-block mb-1"></i>Tài khoản này chưa có nhiệm vụ nào.</td></tr>';
+        } else {
+            tbodyTasks.innerHTML = tasks.map(t => {
+                let badgeClass = 'badge-status-pending';
+                let statusLabel = 'Chưa bắt đầu';
+                if (t.trang_thai === 'DA_HOAN_THANH') {
+                    badgeClass = 'badge-status-done';
+                    statusLabel = 'Hoàn thành';
+                } else if (t.trang_thai === 'DANG_THUC_HIEN') {
+                    badgeClass = 'badge-status-doing';
+                    statusLabel = 'Đang làm';
+                } else if (t.trang_thai === 'QUA_HAN') {
+                    badgeClass = 'badge-status-overdue';
+                    statusLabel = 'Quá hạn';
+                }
+
+                let prioBadge = 'badge-priority-low';
+                if (t.muc_uu_tien === 'Cao') prioBadge = 'badge-priority-high';
+                else if (t.muc_uu_tien === 'Trung bình') prioBadge = 'badge-priority-medium';
+
+                return `
+                    <tr>
+                        <td class="fw-bold py-2.5 text-wrap">${t.ten_nhiem_vu}</td>
+                        <td class="py-2.5 text-nowrap">
+                            <span class="badge-pill-modern badge-course me-1 font-mono">${t.ma_hp}</span> 
+                            <span class="text-muted small text-truncate d-inline-block" style="max-width: 140px; vertical-align: middle;" title="${t.ten_hp || ''}">${t.ten_hp || ''}</span>
+                        </td>
+                        <td class="text-muted font-mono py-2.5 text-nowrap" style="font-size: 0.75rem;">${t.deadline || '—'}</td>
+                        <td class="py-2.5 text-center text-nowrap" style="white-space: nowrap;">
+                            <span class="badge-pill-modern text-nowrap px-2.5 py-1 ${prioBadge}" style="white-space: nowrap; display: inline-block;">${t.muc_uu_tien}</span>
+                        </td>
+                        <td class="py-2.5">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress flex-grow-1" style="height: 7px; border-radius: 4px;">
+                                    <div class="progress-bar ${t.phan_tram === 100 ? 'bg-success' : 'bg-primary'}" style="width: ${t.phan_tram}%;"></div>
+                                </div>
+                                <span class="font-mono text-muted small fw-bold" style="min-width: 32px;">${t.phan_tram}%</span>
+                            </div>
+                        </td>
+                        <td class="text-center text-nowrap py-2.5" style="white-space: nowrap;">
+                            <span class="badge-pill-modern text-nowrap px-2.5 py-1 ${badgeClass}" style="white-space: nowrap; display: inline-block;">${statusLabel}</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Render Courses Table
+        const tbodyCourses = document.getElementById('detail-courses-tbody');
+        if (courses.length === 0) {
+            tbodyCourses.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-muted"><i class="bi bi-journal-x fs-3 d-block mb-1"></i>Tài khoản này chưa đăng ký học phần nào.</td></tr>';
+        } else {
+            tbodyCourses.innerHTML = courses.map(c => `
+                <tr>
+                    <td class="py-2.5 text-nowrap"><span class="badge-pill-modern badge-course">${c.ma_hp}</span></td>
+                    <td class="fw-bold py-2.5">${c.ten_hp}</td>
+                    <td class="py-2.5 text-nowrap"><span class="badge bg-secondary-subtle text-secondary font-mono">${c.so_tin_chi} TC</span></td>
+                    <td class="text-muted py-2.5 text-nowrap">${c.ten_lop}</td>
+                </tr>
+            `).join('');
+        }
+
+    } catch (err) {
+        console.error(err);
+        showToast('Lỗi khi tải dữ liệu tiến độ người dùng', 'danger');
+    }
+}
+</script>
+{% endblock %}
+

@@ -1,0 +1,1184 @@
+{% extends "base.html" %}
+
+{% block title %}Hôm Nay - StudyPlan{% endblock %}
+
+{% block content %}
+<!-- BANNER ẢNH BÌA GÓC HỌC TẬP (16:9, CAO 165PX, BO GÓC 18PX) -->
+<div class="dashboard-banner-card mb-4 position-relative">
+    <!-- Ảnh bìa góc học tập (bo góc & cắt ảnh riêng để không cắt dropdown) -->
+    <div class="dashboard-cover-media">
+        <img id="dashboardCoverImg"
+             src="/static/img/covers/cover1.webp"
+             alt="Ảnh bìa góc học tập StudyPlan"
+             loading="lazy"
+             class="dashboard-cover-img">
+    </div>
+    <script>
+        (function() {
+            try {
+                var savedCover = localStorage.getItem('studyplan_dashboard_cover');
+                if (savedCover) document.getElementById('dashboardCoverImg').src = savedCover;
+            } catch(e) {}
+        })();
+    </script>
+
+    <!-- Lớp gradient tối nhẹ bên dưới để nổi bật lời chào và nút hành động -->
+    <div class="dashboard-cover-overlay d-flex flex-column justify-content-between gap-3 p-3.5 p-md-4">
+        <!-- Hàng trên: Badge ngày + Nút đổi ảnh bìa -->
+        <div class="d-flex justify-content-between align-items-center gap-2">
+            <span class="badge rounded-pill px-3 py-1.5 small fw-semibold text-white d-inline-flex align-items-center gap-1.5"
+                  style="background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 0.75rem; border: 1px solid rgba(255, 255, 255, 0.15);">
+                <i class="bi bi-calendar2-check-fill text-warning"></i>
+                <span>Hôm nay: {{ thong_ke.today_vietnamese }}</span>
+            </span>
+
+            <!-- Menu đổi nhanh 4 ảnh bìa -->
+            <div class="dropdown">
+                <button class="btn btn-sm text-white rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1 border-0"
+                        style="background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 0.74rem; font-weight: 600; border: 1px solid rgba(255, 255, 255, 0.2) !important;"
+                        type="button" id="btnChangeCover" data-bs-toggle="dropdown" aria-expanded="false" title="Đổi ảnh bìa góc học tập">
+                    <i class="bi bi-image"></i>
+                    <span class="d-none d-sm-inline">Đổi ảnh bìa</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-2" style="border-radius: 14px; min-width: 235px; background: var(--bg-surface);">
+                    <li class="dropdown-header text-muted small fw-bold px-2 py-1">Chọn ảnh bìa góc học tập:</li>
+                    <li><button type="button" class="dropdown-item rounded-3 py-1.5 d-flex align-items-center gap-2 small" onclick="setDashboardCover('/static/img/covers/cover1.webp')"><span class="badge bg-warning-subtle text-warning-emphasis">1</span> Góc ban mai ấm áp</button></li>
+                    <li><button type="button" class="dropdown-item rounded-3 py-1.5 d-flex align-items-center gap-2 small" onclick="setDashboardCover('/static/img/covers/cover2.webp')"><span class="badge bg-primary-subtle text-primary">2</span> Thư viện hiện đại</button></li>
+                    <li><button type="button" class="dropdown-item rounded-3 py-1.5 d-flex align-items-center gap-2 small" onclick="setDashboardCover('/static/img/covers/cover3.webp')"><span class="badge bg-info-subtle text-info">3</span> Bàn học đêm ấm áp</button></li>
+                    <li><button type="button" class="dropdown-item rounded-3 py-1.5 d-flex align-items-center gap-2 small" onclick="setDashboardCover('/static/img/covers/cover4.webp')"><span class="badge bg-success-subtle text-success">4</span> Sân trường nắng vàng</button></li>
+                    <li><button type="button" class="dropdown-item rounded-3 py-1.5 d-flex align-items-center gap-2 small" onclick="setDashboardCover('/static/img/covers/cover5.webp')"><span class="badge bg-primary-subtle text-primary">5</span> Hồ núi bình minh</button></li>
+                    <li><button type="button" class="dropdown-item rounded-3 py-1.5 d-flex align-items-center gap-2 small" onclick="setDashboardCover('/static/img/covers/cover6.webp')"><span class="badge bg-danger-subtle text-danger">6</span> Lối hoa anh đào</button></li>
+                    <li><hr class="dropdown-divider my-1.5"></li>
+                    <li>
+                        <input type="file" id="customCoverUploadInput" accept="image/png, image/jpeg, image/jpg, image/webp, image/gif" class="d-none" onchange="uploadCustomThemeMedia(this, 'cover')">
+                        <button type="button" class="dropdown-item rounded-3 py-1.5 d-flex align-items-center gap-2 small fw-bold text-primary" onclick="document.getElementById('customCoverUploadInput').click()">
+                            <i class="bi bi-cloud-arrow-up-fill"></i> Tự thêm ảnh từ máy...
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Hàng dưới: Lời chào theo khung giờ, tiến độ ngày và nút Thêm nhiệm vụ -->
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 text-white">
+            <div>
+                <h3 class="fw-bold mb-1 text-white text-shadow-sm" style="letter-spacing: -0.02em; font-size: 1.45rem;">
+                    <span id="timeGreetingText">Xin chào</span> {{ user.ho_ten }}
+                </h3>
+                <div class="d-flex flex-wrap align-items-center gap-2 small text-shadow-sm opacity-95">
+                    <span class="badge rounded-pill bg-white text-dark px-2.5 py-0.5 fw-bold" style="font-size: 0.72rem;">
+                        <span id="bannerCompletionPct">{{ thong_ke.ty_le_hoan_thanh }}% Hoàn tất</span>
+                    </span>
+                    <span>Đã xong <strong id="bannerDoneCount">{{ thong_ke.cards.da_hoan_thanh }}</strong>/<strong id="bannerTotalCount">{{ thong_ke.cards.tong }}</strong> nhiệm vụ</span>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a href="/tasks" class="btn btn-sm btn-light bg-white text-dark rounded-pill px-3 py-1.5 fw-semibold shadow-sm text-decoration-none">
+                    <i class="bi bi-kanban me-1"></i> Bảng nhiệm vụ
+                </a>
+                <button class="btn btn-sm btn-primary rounded-pill px-3.5 py-1.5 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#addTaskModal">
+                    <i class="bi bi-plus-lg me-1"></i>Thêm nhiệm vụ
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MỤC TIÊU & TIẾN ĐỘ HÔM NAY (MODULE 2.3.8) -->
+<div class="bento-card p-3 p-md-4 mb-4" style="background: linear-gradient(135deg, var(--primary-soft) 0%, var(--emerald-soft) 100%); border: 1px solid var(--primary-border);">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div>
+            <h6 class="fw-bold mb-0" style="font-size: 1rem;">Mục Tiêu & Tiến Độ Học Tập</h6>
+            <div class="text-muted small mt-1">
+                Đã hoàn thành <strong class="text-success fs-6" id="dashDoneCount">{{ thong_ke.cards.da_hoan_thanh }}</strong>/<strong class="fw-bold" id="dashTotalCount">{{ thong_ke.cards.tong }}</strong> nhiệm vụ
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge-pill-modern badge-course fs-6 fw-bold" id="dashCompletionPctBadge">
+                {{ thong_ke.ty_le_hoan_thanh }}% Hoàn tất
+            </span>
+        </div>
+    </div>
+
+    <div class="progress mt-2" style="height: 10px; border-radius: 999px; background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle);">
+        <div class="progress-bar"
+             id="dashCompletionBar"
+             role="progressbar"
+             style="width: {{ thong_ke.ty_le_hoan_thanh }}%; border-radius: 999px; background: var(--primary-gradient) !important;">
+        </div>
+    </div>
+</div>
+
+<!-- BENTO GRID CHÍNH (8 CỘT NHIỆM VỤ, 4 CỘT LỊCH & THỐNG KÊ) -->
+<div class="row g-4">
+    <!-- CỘT TRÁI: VIỆC CẦN LÀM ĐƯỢC PHÂN NHÓM THEO HẠN (8 CỘT) -->
+    <div class="col-lg-8" id="dashboardTaskGroups">
+
+        <!-- NHÓM 1: CẦN LÀM NGAY (QUÁ HẠN & HẠN HÔM NAY) -->
+        {% if thong_ke.can_lam_ngay %}
+        <div class="bento-card mb-4 dash-section-card dash-section-urgent" style="border-left: 4px solid var(--rose) !important;">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" style="border-color: var(--rose-border) !important;">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="dash-sec-icon dash-sec-icon-rose"><i class="bi bi-fire"></i></span>
+                    <h5 class="fw-bold mb-0 text-danger" style="font-size: 1.02rem;">Cần Làm Ngay</h5>
+                    <span class="badge rounded-pill bg-danger text-white" style="font-size: 0.7rem;">{{ thong_ke.can_lam_ngay|length }} việc</span>
+                </div>
+                <span class="text-muted small">Ưu tiên xử lý trước</span>
+            </div>
+
+            <div class="d-flex flex-column gap-2.5">
+                {% for task in thong_ke.can_lam_ngay %}
+                <div class="p-3 rounded-3 border d-flex flex-wrap align-items-center justify-content-between gap-3"
+                     style="background: var(--rose-soft); border-color: var(--rose-border) !important;">
+                    <div class="flex-grow-1 overflow-hidden">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <span class="fw-bold" style="font-size: 0.92rem; color: var(--text-main);" id="task-title-{{ task.id }}">{{ task.ten_nhiem_vu }}</span>
+                            <span class="badge-pill-modern badge-course font-mono" style="font-size: 0.68rem;">{{ task.ma_hp }}</span>
+
+                            {% if task.muc_do == 'QUA_HAN' %}
+                            <span class="badge-pill-modern badge-status-overdue">
+                                <i class="bi bi-exclamation-octagon-fill me-1"></i>Đã quá hạn {{ task.so_ngay_tre }} ngày
+                            </span>
+                            {% else %}
+                            <span class="badge-pill-modern badge-priority-high">
+                                <i class="bi bi-alarm-fill me-1"></i>Hạn: Hôm nay, {{ task.gio_deadline }}
+                            </span>
+                            {% endif %}
+
+                            {% if task.subtasks and task.subtasks|length > 0 %}
+                            <span class="badge-pill-modern badge-status-todo font-mono" style="font-size: 0.66rem;">
+                                <i class="bi bi-list-check"></i>{{ task.subtasks|selectattr('hoan_thanh')|list|length }}/{{ task.subtasks|length }} việc con
+                            </span>
+                            {% endif %}
+                        </div>
+                        <div class="text-muted small" style="font-size: 0.76rem;">
+                            <i class="bi bi-mortarboard me-1"></i>{{ task.ten_hp_full or task.ma_hp }}
+                            {% if task.mo_ta %}
+                            <span class="ms-2 text-truncate d-none d-md-inline" style="max-width: 250px;">
+                                <i class="bi bi-chat-left-text me-1"></i>{{ task.mo_ta }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Slider Tiến Độ -->
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex flex-column align-items-end" style="width: 125px;">
+                            <div class="d-flex justify-content-between w-100 mb-1" style="font-size: 0.72rem; font-weight: 700;">
+                                <span class="text-muted">Tiến độ</span>
+                                <span class="text-danger fw-bold" id="slider-val-{{ task.id }}">{{ task.phan_tram }}%</span>
+                            </div>
+                            <input type="range" class="custom-range-slider task-progress-slider"
+                                   data-task-id="{{ task.id }}" min="0" max="100" step="5" value="{{ task.phan_tram }}">
+                        </div>
+
+                        <div class="d-flex align-items-center gap-1">
+                            <button class="btn btn-sm btn-light border rounded-circle p-1.5" title="Sửa nhiệm vụ & việc con" onclick="openEditModal({{ task.id }})">
+                                <i class="bi bi-pencil-square text-primary" style="font-size: 0.85rem;"></i>
+                            </button>
+                            <button class="btn btn-sm btn-light border rounded-circle p-1.5 text-danger" title="Xóa nhiệm vụ" onclick="yeuCauXoaNhiemVu({{ task.id }}, '{{ task.ten_nhiem_vu|replace('\'', '\\\'') }}')">
+                                <i class="bi bi-trash" style="font-size: 0.85rem;"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- NHÓM 2: NÊN LÀM HÔM NAY (HẠN TRONG 1 - 3 NGÀY) -->
+        {% if thong_ke.nen_lam_hom_nay %}
+        <div class="bento-card mb-4 dash-section-card dash-section-soon" style="border-left: 4px solid var(--amber) !important;">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" style="border-color: var(--amber-border) !important;">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="dash-sec-icon dash-sec-icon-amber"><i class="bi bi-clock-history"></i></span>
+                    <h5 class="fw-bold mb-0" style="font-size: 1.02rem;">Nên Làm Hôm Nay</h5>
+                    <span class="badge rounded-pill bg-warning text-dark" style="font-size: 0.7rem;">{{ thong_ke.nen_lam_hom_nay|length }} việc</span>
+                </div>
+                <span class="text-muted small">Hạn trong 1–3 ngày tới</span>
+            </div>
+
+            <div class="d-flex flex-column gap-2.5">
+                {% for task in thong_ke.nen_lam_hom_nay %}
+                <div class="p-3 rounded-3 border d-flex flex-wrap align-items-center justify-content-between gap-3 bg-surface hover-shadow-xs">
+                    <div class="flex-grow-1 overflow-hidden">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <span class="fw-bold" style="font-size: 0.92rem; color: var(--text-main);" id="task-title-{{ task.id }}">{{ task.ten_nhiem_vu }}</span>
+                            <span class="badge-pill-modern badge-course font-mono" style="font-size: 0.68rem;">{{ task.ma_hp }}</span>
+                            <span class="badge-pill-modern badge-priority-medium">
+                                <i class="bi bi-clock me-1"></i>Còn {{ task.so_ngay_con }} ngày
+                            </span>
+                            {% if task.subtasks and task.subtasks|length > 0 %}
+                            <span class="badge-pill-modern badge-status-todo font-mono" style="font-size: 0.66rem;">
+                                <i class="bi bi-list-check"></i>{{ task.subtasks|selectattr('hoan_thanh')|list|length }}/{{ task.subtasks|length }} việc con
+                            </span>
+                            {% endif %}
+                        </div>
+                        <div class="text-muted small" style="font-size: 0.76rem;">
+                            <i class="bi bi-calendar3 me-1"></i>Hạn: {{ task.deadline.strftime('%d/%m/%Y %H:%M') }}
+                            <span class="ms-2"><i class="bi bi-mortarboard me-1"></i>{{ task.ten_hp_full or task.ma_hp }}</span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex flex-column align-items-end" style="width: 125px;">
+                            <div class="d-flex justify-content-between w-100 mb-1" style="font-size: 0.72rem; font-weight: 700;">
+                                <span class="text-muted">Tiến độ</span>
+                                <span class="text-primary fw-bold" id="slider-val-{{ task.id }}">{{ task.phan_tram }}%</span>
+                            </div>
+                            <input type="range" class="custom-range-slider task-progress-slider"
+                                   data-task-id="{{ task.id }}" min="0" max="100" step="5" value="{{ task.phan_tram }}">
+                        </div>
+
+                        <div class="d-flex align-items-center gap-1">
+                            <button class="btn btn-sm btn-light rounded-circle p-1.5" title="Sửa nhiệm vụ & việc con" onclick="openEditModal({{ task.id }})">
+                                <i class="bi bi-pencil-square text-primary" style="font-size: 0.85rem;"></i>
+                            </button>
+                            <button class="btn btn-sm btn-light rounded-circle p-1.5 text-danger" title="Xóa nhiệm vụ" onclick="yeuCauXoaNhiemVu({{ task.id }}, '{{ task.ten_nhiem_vu|replace('\'', '\\\'') }}')">
+                                <i class="bi bi-trash" style="font-size: 0.85rem;"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- NHÓM 3: CÓ THỂ LÀM SAU (HẠN TRÊN 3 NGÀY) -->
+        {% if thong_ke.co_the_lam_sau %}
+        <div class="bento-card mb-4 dash-section-card dash-section-later" style="border-left: 4px solid var(--emerald) !important;">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" style="border-color: var(--emerald-border) !important;">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="dash-sec-icon dash-sec-icon-emerald"><i class="bi bi-calendar2-check"></i></span>
+                    <h5 class="fw-bold mb-0" style="font-size: 1.02rem;">Có Thể Làm Sau</h5>
+                    <span class="badge rounded-pill bg-success-subtle text-success" style="font-size: 0.7rem;">{{ thong_ke.co_the_lam_sau|length }} việc</span>
+                </div>
+                <span class="text-muted small">Thời gian thong thả (&gt; 3 ngày)</span>
+            </div>
+
+            <div class="d-flex flex-column gap-2">
+                {% for task in thong_ke.co_the_lam_sau %}
+                <div class="p-3 rounded-3 border d-flex flex-wrap align-items-center justify-content-between gap-3 bg-surface hover-shadow-xs">
+                    <div class="flex-grow-1 overflow-hidden">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <span class="fw-bold" style="font-size: 0.9rem; color: var(--text-main);" id="task-title-{{ task.id }}">{{ task.ten_nhiem_vu }}</span>
+                            <span class="badge-pill-modern badge-course font-mono" style="font-size: 0.68rem;">{{ task.ma_hp }}</span>
+                            <span class="badge-pill-modern badge-priority-low">
+                                Còn {{ task.so_ngay_con }} ngày
+                            </span>
+                            {% if task.subtasks and task.subtasks|length > 0 %}
+                            <span class="badge-pill-modern badge-status-todo font-mono" style="font-size: 0.66rem;">
+                                <i class="bi bi-list-check"></i>{{ task.subtasks|selectattr('hoan_thanh')|list|length }}/{{ task.subtasks|length }} việc con
+                            </span>
+                            {% endif %}
+                        </div>
+                        <div class="text-muted small" style="font-size: 0.74rem;">
+                            <i class="bi bi-calendar3 me-1"></i>Hạn: {{ task.deadline.strftime('%d/%m/%Y %H:%M') }}
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex flex-column align-items-end" style="width: 120px;">
+                            <div class="d-flex justify-content-between w-100 mb-1" style="font-size: 0.72rem; font-weight: 700;">
+                                <span class="text-muted">Tiến độ</span>
+                                <span class="text-primary fw-bold" id="slider-val-{{ task.id }}">{{ task.phan_tram }}%</span>
+                            </div>
+                            <input type="range" class="custom-range-slider task-progress-slider"
+                                   data-task-id="{{ task.id }}" min="0" max="100" step="5" value="{{ task.phan_tram }}">
+                        </div>
+
+                        <div class="d-flex align-items-center gap-1">
+                            <button class="btn btn-sm btn-light rounded-circle p-1.5" title="Sửa nhiệm vụ & việc con" onclick="openEditModal({{ task.id }})">
+                                <i class="bi bi-pencil-square text-primary" style="font-size: 0.85rem;"></i>
+                            </button>
+                            <button class="btn btn-sm btn-light rounded-circle p-1.5 text-danger" title="Xóa nhiệm vụ" onclick="yeuCauXoaNhiemVu({{ task.id }}, '{{ task.ten_nhiem_vu|replace('\'', '\\\'') }}')">
+                                <i class="bi bi-trash" style="font-size: 0.85rem;"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- NHÓM 4: ĐÃ HOÀN THÀNH -->
+        {% if thong_ke.da_hoan_thanh_list %}
+        <div class="bento-card mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                    <h6 class="fw-bold mb-0 text-muted" style="font-size: 0.95rem;">Đã Hoàn Thành ({{ thong_ke.da_hoan_thanh_list|length }})</h6>
+                </div>
+                <span class="badge-pill-modern badge-status-done">100% Xong</span>
+            </div>
+
+            <div class="d-flex flex-column gap-2 mt-2">
+                {% for task in thong_ke.da_hoan_thanh_list[:5] %}
+                <div class="p-2.5 px-3 rounded-3 border d-flex align-items-center justify-content-between gap-3 opacity-75" style="background: var(--bg-surface-subtle);">
+                    <div class="d-flex align-items-center gap-2.5 overflow-hidden">
+                        <i class="bi bi-check2-all text-success fs-5"></i>
+                        <div class="text-truncate">
+                            <span class="fw-semibold text-decoration-line-through text-muted" style="font-size: 0.86rem;">
+                                {{ task.ten_nhiem_vu }}
+                            </span>
+                            <span class="badge-pill-modern badge-course ms-2 font-mono" style="font-size: 0.65rem;">{{ task.ma_hp }}</span>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge-pill-modern badge-status-done font-mono">100%</span>
+                        <button class="btn btn-sm btn-light rounded-circle p-1 text-danger" title="Xóa" onclick="yeuCauXoaNhiemVu({{ task.id }}, '{{ task.ten_nhiem_vu|replace('\'', '\\\'') }}')">
+                            <i class="bi bi-trash" style="font-size: 0.8rem;"></i>
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- EMPTY STATE (MINH HỌA NÉT PHẲNG TỐI GIẢN) -->
+        {% if not thong_ke.can_lam_ngay and not thong_ke.nen_lam_hom_nay and not thong_ke.co_the_lam_sau and not thong_ke.da_hoan_thanh_list %}
+        <div class="bento-card text-center py-5">
+            <img src="/static/img/illustrations/empty-tasks.webp" alt="Chưa có nhiệm vụ" loading="lazy" style="width: 170px; max-width: 80%; margin: 0 auto 1.25rem auto; display: block;">
+            <h5 class="fw-bold mb-1" style="color: var(--text-main);">Chưa có nhiệm vụ nào!</h5>
+            <p class="text-muted small mb-4" style="max-width: 420px; margin: 0 auto; line-height: 1.6;">
+                Hãy thêm bài tập đầu tiên để StudyPlan giúp bạn theo dõi hạn chót và kiểm soát tiến độ học tập thật nhẹ nhàng.
+            </p>
+            <button class="btn-modern-primary" data-bs-toggle="modal" data-bs-target="#addTaskModal">
+                <i class="bi bi-plus-lg"></i> Thêm nhiệm vụ đầu tiên
+            </button>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- CỘT PHẢI: CA HỌC HÔM NAY & THỐNG KÊ TỔNG QUAN (4 CỘT) -->
+    <div class="col-lg-4">
+
+        <!-- Widget 1: Ca Học Hôm Nay -->
+        <div class="bento-card p-3 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0" style="font-size: 0.92rem;">
+                    <i class="bi bi-calendar-day text-primary me-2"></i>Lịch Học Hôm Nay
+                </h6>
+                <a href="/calendar" class="text-primary small text-decoration-none fw-semibold">
+                    Xem tuần <i class="bi bi-chevron-right"></i>
+                </a>
+            </div>
+
+            {% if today_schedules %}
+            <div class="d-flex flex-column gap-2.5">
+                {% for sc in today_schedules %}
+                <div class="p-3 rounded-3 border course-card" style="background: var(--bg-surface-subtle); border-left: 4px solid var(--primary) !important; border-color: var(--border-subtle); border-radius: 12px; overflow: hidden; transition: var(--transition-smooth);">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1.5">
+                        <span class="badge-pill-modern badge-course font-mono" style="font-size: 0.68rem;">{{ sc.ma_hp }}</span>
+                        <span class="badge rounded-pill bg-primary-subtle text-primary font-mono fw-bold" style="font-size: 0.72rem; padding: 4px 8px;">
+                            <i class="bi bi-clock me-1"></i>{{ sc.khung_gio }}
+                        </span>
+                    </div>
+                    <div class="fw-bold mb-1.5" style="font-size: 0.88rem; line-height: 1.38; word-break: break-word;">
+                        {{ sc.hoc_phan.ten_hp if sc.hoc_phan else (sc.noi_dung or sc.ma_hp) }}
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 text-muted small" style="font-size: 0.75rem;">
+                        <span class="d-inline-flex align-items-center bg-surface border rounded px-2 py-0.5">
+                            <i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ sc.phong_hoc or 'Chưa có phòng' }}
+                        </span>
+                        {% if sc.giang_vien %}
+                        <span class="d-inline-flex align-items-center bg-surface border rounded px-2 py-0.5">
+                            <i class="bi bi-person-fill text-success me-1"></i>{{ sc.giang_vien }}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-4 text-muted">
+                <i class="bi bi-cup-hot-fill text-warning fs-3 d-block mb-1"></i>
+                <span class="small fw-semibold">Hôm nay không có ca học nào trên lớp!</span>
+                <div class="small opacity-75">Tranh thủ giải quyết các bài tập còn dở nhé.</div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Widget 2: 4 Thẻ Số Liệu Tổng Quan (Dark-mode Safe CSS Variables) -->
+        <div class="bento-card p-3 mb-4">
+            <h6 class="fw-bold mb-3" style="font-size: 0.92rem;">
+                <i class="bi bi-pie-chart-fill text-primary me-2"></i>Tổng Quan Trạng Thái
+            </h6>
+            <div class="row g-2 text-center mb-3">
+                <div class="col-6">
+                    <div class="p-2.5 rounded-3 border mini-stat-tile" style="background: linear-gradient(145deg, var(--bg-surface) 0%, var(--primary-soft) 100%); border-color: var(--primary-border) !important; border-radius: 12px;">
+                        <div class="small fw-semibold d-flex align-items-center justify-content-center gap-1" style="font-size: 0.72rem; color: var(--primary-text);"><i class="bi bi-lightning-fill"></i> Đang làm</div>
+                        <div class="fw-bold fs-5" id="statCardDoing" style="color: var(--primary); letter-spacing: -0.02em;">{{ thong_ke.cards.dang_lam }}</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-2.5 rounded-3 border mini-stat-tile" style="background: linear-gradient(145deg, var(--bg-surface) 0%, var(--rose-soft) 100%); border-color: var(--rose-border) !important; border-radius: 12px;">
+                        <div class="small fw-semibold d-flex align-items-center justify-content-center gap-1" style="font-size: 0.72rem; color: var(--rose-text);"><i class="bi bi-exclamation-circle-fill"></i> Quá hạn</div>
+                        <div class="fw-bold fs-5" id="statCardOverdue" style="color: var(--rose-text); letter-spacing: -0.02em;">{{ thong_ke.cards.qua_han }}</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-2.5 rounded-3 border mini-stat-tile" style="background: linear-gradient(145deg, var(--bg-surface) 0%, var(--bg-surface-subtle) 100%); border-color: var(--border-subtle) !important; border-radius: 12px;">
+                        <div class="small fw-semibold d-flex align-items-center justify-content-center gap-1" style="font-size: 0.72rem; color: var(--text-muted);"><i class="bi bi-hourglass-split"></i> Chưa làm</div>
+                        <div class="fw-bold fs-5" id="statCardTodo" style="color: var(--text-main); letter-spacing: -0.02em;">{{ thong_ke.cards.chua_bat_dau }}</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-2.5 rounded-3 border mini-stat-tile" style="background: linear-gradient(145deg, var(--bg-surface) 0%, var(--emerald-soft) 100%); border-color: var(--emerald-border) !important; border-radius: 12px;">
+                        <div class="small fw-semibold d-flex align-items-center justify-content-center gap-1" style="font-size: 0.72rem; color: var(--emerald-text);"><i class="bi bi-check-circle-fill"></i> Hoàn thành</div>
+                        <div class="fw-bold fs-5" id="statCardDone" style="color: var(--emerald-text); letter-spacing: -0.02em;">{{ thong_ke.cards.da_hoan_thanh }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Biểu đồ Donut Chart.js + Skeleton -->
+            <div style="height: 180px; position: relative;">
+                <div id="donutChartSkeleton" class="skeleton w-100 h-100 rounded-3 position-absolute top-0 start-0"></div>
+                <canvas id="statusDonutChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Widget 3: Hoạt động 7 ngày qua -->
+        <div class="bento-card p-3">
+            <h6 class="fw-bold mb-3" style="font-size: 0.92rem;">
+                <i class="bi bi-bar-chart-fill text-primary me-2"></i>Hoạt Động 7 Ngày Qua
+            </h6>
+            <div style="height: 160px; position: relative;">
+                <div id="barChartSkeleton" class="skeleton w-100 h-100 rounded-3 position-absolute top-0 start-0"></div>
+                <canvas id="weeklyActivityChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- MODAL THÊM NHIỆM VỤ -->
+<div class="modal fade" id="addTaskModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle-fill text-primary me-2"></i>Thêm Nhiệm Vụ Mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="createTaskForm" onsubmit="xuLyThemNhiemVu(event)">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Tên bài tập / nhiệm vụ <span class="text-danger">*</span></label>
+                        <input type="text" id="add_ten_nhiem_vu" name="ten_nhiem_vu" class="form-control"
+                               placeholder="VD: Làm bài tập lớn, Ôn thi giữa kỳ..." required autofocus>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Học phần</label>
+                            <select id="add_ma_hp" name="ma_hp" class="form-select font-mono">
+                                {% for hp in hoc_phan_list %}
+                                <option value="{{ hp.ma_hp }}">{{ hp.ma_hp }} - {{ hp.ten_hp }}</option>
+                                {% else %}
+                                <option value="">-- Chưa có học phần (Vào mục Học phần để thêm) --</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Mức ưu tiên</label>
+                            <select id="add_muc_uu_tien" name="muc_uu_tien" class="form-select">
+                                <option value="Cao">Ưu tiên Cao (Gấp)</option>
+                                <option value="Trung bình" selected>Trung bình</option>
+                                <option value="Thấp">Ưu tiên Thấp</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold">Hạn hoàn thành (Deadline) <span class="text-danger">*</span></label>
+                        <input type="date" id="add_deadline" name="deadline" class="form-control font-mono" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex flex-wrap gap-1">
+                            <span class="shift-preset-badge" onclick="chonNhanhDeadline(0)">Hôm nay</span>
+                            <span class="shift-preset-badge" onclick="chonNhanhDeadline(1)">Ngày mai</span>
+                            <span class="shift-preset-badge" onclick="chonNhanhDeadline(3)">3 ngày tới</span>
+                            <span class="shift-preset-badge" onclick="chonNhanhDeadline(7)">1 tuần tới</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold">Ghi chú thêm (Tùy chọn)</label>
+                        <textarea id="add_mo_ta" name="mo_ta" class="form-control" rows="2" placeholder="Chi tiết yêu cầu, link bài tập..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-modern-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn-modern-primary" id="btnSubmitAdd"><i class="bi bi-check2"></i> Lưu nhiệm vụ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CHỈNH SỬA NHIỆM VỤ & CHECKLIST VIỆC CON -->
+<div class="modal fade" id="editTaskModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-square text-primary me-2"></i>Chỉnh Sửa Nhiệm Vụ</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="editTaskForm" onsubmit="xuLyCapNhatNhiemVu(event)">
+                <input type="hidden" id="edit_task_id">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Tên bài tập / nhiệm vụ <span class="text-danger">*</span></label>
+                        <input type="text" id="edit_ten_nhiem_vu" class="form-control" required>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Học phần</label>
+                            <select id="edit_ma_hp" class="form-select font-mono">
+                                {% for hp in hoc_phan_list %}
+                                <option value="{{ hp.ma_hp }}">{{ hp.ma_hp }} - {{ hp.ten_hp }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Mức ưu tiên</label>
+                            <select id="edit_muc_uu_tien" class="form-select">
+                                <option value="Cao">Ưu tiên Cao</option>
+                                <option value="Trung bình">Trung bình</option>
+                                <option value="Thấp">Ưu tiên Thấp</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Hạn chót (Deadline) <span class="text-danger">*</span></label>
+                        <input type="date" id="edit_deadline" class="form-control font-mono" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <label class="form-label small fw-bold mb-0">Tiến độ hoàn thành</label>
+                            <span class="text-primary fw-bold" id="edit_slider_val">0%</span>
+                        </div>
+                        <input type="range" id="edit_phan_tram" class="custom-range-slider" min="0" max="100" step="5"
+                               oninput="document.getElementById('edit_slider_val').innerText = this.value + '%'; if(window.updateSliderTrack) window.updateSliderTrack(this);">
+                    </div>
+
+                    <!-- Checklist việc con (Subtasks) -->
+                    <div class="mb-3 p-3 rounded-3 border" style="background: var(--bg-surface-subtle);">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label small fw-bold mb-0"><i class="bi bi-list-check text-primary me-1"></i>Checklist việc con (tự tính %)</label>
+                            <span class="text-muted font-mono" style="font-size: 0.7rem;" id="editSubtaskSummary">0/0</span>
+                        </div>
+                        <div class="d-flex flex-column gap-1.5 mb-2" id="editSubtasksList"></div>
+                        <div class="input-group input-group-sm">
+                            <input type="text" id="newSubtaskTitleInput" class="form-control" placeholder="Thêm đầu việc nhỏ (Enter)..." onkeydown="if(event.key==='Enter'){event.preventDefault(); themSubtaskTrongModal();}">
+                            <button type="button" class="btn btn-primary fw-semibold" onclick="themSubtaskTrongModal()">
+                                <i class="bi bi-plus-lg"></i> Thêm
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold">Ghi chú</label>
+                        <textarea id="edit_mo_ta" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-modern-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn-modern-primary"><i class="bi bi-check2"></i> Cập nhật</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    // Lời chào theo khung giờ trong ngày & nạp ảnh bìa đã lưu
+    (function setTimeGreeting() {
+        const hour = new Date().getHours();
+        const el = document.getElementById('timeGreetingText');
+        if (!el) return;
+        if (hour >= 5 && hour < 12) el.textContent = 'Chào buổi sáng,';
+        else if (hour >= 12 && hour < 18) el.textContent = 'Chào buổi chiều,';
+        else el.textContent = 'Chào buổi tối,';
+
+        try {
+            const saved = localStorage.getItem('studyplan_dashboard_cover');
+            if (saved) {
+                const img = document.getElementById('dashboardCoverImg');
+                if (img) img.src = saved;
+            }
+        } catch(e) {}
+    })();
+
+    function setNgayMacDinhChoAdd() {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const yyyy = tomorrow.getFullYear();
+        const mm = String(tomorrow.getMonth() + 1).padStart(2, '0');
+        const dd = String(tomorrow.getDate()).padStart(2, '0');
+        const el = document.getElementById('add_deadline');
+        if (el && !el.value) el.value = `${yyyy}-${mm}-${dd}`;
+    }
+    setNgayMacDinhChoAdd();
+
+    function chonNhanhDeadline(offsetDays) {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        document.getElementById('add_deadline').value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    // Khởi tạo Chart.js + ẩn skeleton
+    let donutChartInstance = null;
+    let barChartInstance = null;
+
+    const ctxDonut = document.getElementById('statusDonutChart');
+    if (ctxDonut) {
+        donutChartInstance = new Chart(ctxDonut, {
+            type: 'doughnut',
+            data: {
+                labels: ['Hoàn thành', 'Đang làm', 'Chưa làm', 'Quá hạn'],
+                datasets: [{
+                    data: [
+                        {{ thong_ke.cards.da_hoan_thanh }},
+                        {{ thong_ke.cards.dang_lam }},
+                        {{ thong_ke.cards.chua_bat_dau }},
+                        {{ thong_ke.cards.qua_han }}
+                    ],
+                    backgroundColor: ['#10b981', '#6366f1', '#cbd5e1', '#ef4444'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 8, font: { size: 10 } } }
+                },
+                cutout: '72%'
+            }
+        });
+        document.getElementById('donutChartSkeleton')?.remove();
+    }
+
+    const ctxBar = document.getElementById('weeklyActivityChart');
+    if (ctxBar) {
+        barChartInstance = new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: {{ thong_ke.chart_data.labels | tojson }},
+                datasets: [{
+                    label: 'Hoàn thành',
+                    data: {{ thong_ke.chart_data.hoan_thanh | tojson }},
+                    backgroundColor: '#6366f1',
+                    borderRadius: 6,
+                    barThickness: 16
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1, color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.12)' } },
+                    x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } }
+                }
+            }
+        });
+        document.getElementById('barChartSkeleton')?.remove();
+    }
+
+    function renderDashTaskRow(task, groupType) {
+        const titleEsc = window.escapeHtml(task.ten_nhiem_vu);
+        const safeJsTitle = (task.ten_nhiem_vu || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const subtaskBadge = task.subtask_total > 0
+            ? `<span class="badge-pill-modern badge-status-todo font-mono" style="font-size: 0.66rem;"><i class="bi bi-list-check"></i>${task.subtask_done}/${task.subtask_total} việc con</span>`
+            : '';
+
+        if (groupType === 'urgent') {
+            const statusBadge = task.muc_do === 'QUA_HAN'
+                ? `<span class="badge-pill-modern badge-status-overdue"><i class="bi bi-exclamation-octagon-fill me-1"></i>Đã quá hạn ${task.so_ngay_tre} ngày</span>`
+                : `<span class="badge-pill-modern badge-priority-high"><i class="bi bi-alarm-fill me-1"></i>Hạn: Hôm nay, ${window.escapeHtml(task.gio_deadline)}</span>`;
+            const descHtml = task.mo_ta
+                ? `<span class="ms-2 text-truncate d-none d-md-inline" style="max-width: 250px;"><i class="bi bi-chat-left-text me-1"></i>${window.escapeHtml(task.mo_ta)}</span>`
+                : '';
+            return `
+                <div class="p-3 rounded-3 border d-flex flex-wrap align-items-center justify-content-between gap-3"
+                     style="background: var(--rose-soft); border-color: var(--rose-border) !important;">
+                    <div class="flex-grow-1 overflow-hidden">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <span class="fw-bold" style="font-size: 0.92rem; color: var(--text-main);" id="task-title-${task.id}">${titleEsc}</span>
+                            <span class="badge-pill-modern badge-course font-mono" style="font-size: 0.68rem;">${window.escapeHtml(task.ma_hp)}</span>
+                            ${statusBadge}
+                            ${subtaskBadge}
+                        </div>
+                        <div class="text-muted small" style="font-size: 0.76rem;">
+                            <i class="bi bi-mortarboard me-1"></i>${window.escapeHtml(task.ten_hp_full || task.ma_hp)}
+                            ${descHtml}
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex flex-column align-items-end" style="width: 125px;">
+                            <div class="d-flex justify-content-between w-100 mb-1" style="font-size: 0.72rem; font-weight: 700;">
+                                <span class="text-muted">Tiến độ</span>
+                                <span class="text-danger fw-bold" id="slider-val-${task.id}">${task.phan_tram}%</span>
+                            </div>
+                            <input type="range" class="custom-range-slider task-progress-slider" data-task-id="${task.id}" min="0" max="100" step="5" value="${task.phan_tram}">
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            <button class="btn btn-sm btn-light border rounded-circle p-1.5" title="Sửa nhiệm vụ & việc con" onclick="openEditModal(${task.id})"><i class="bi bi-pencil-square text-primary" style="font-size: 0.85rem;"></i></button>
+                            <button class="btn btn-sm btn-light border rounded-circle p-1.5 text-danger" title="Xóa nhiệm vụ" onclick="yeuCauXoaNhiemVu(${task.id}, '${safeJsTitle}')"><i class="bi bi-trash" style="font-size: 0.85rem;"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        if (groupType === 'soon' || groupType === 'later') {
+            const badge = groupType === 'soon'
+                ? `<span class="badge-pill-modern badge-priority-medium"><i class="bi bi-clock me-1"></i>Còn ${task.so_ngay_con} ngày</span>`
+                : `<span class="badge-pill-modern badge-priority-low">Còn ${task.so_ngay_con} ngày</span>`;
+            const extraCourse = groupType === 'soon'
+                ? `<span class="ms-2"><i class="bi bi-mortarboard me-1"></i>${window.escapeHtml(task.ten_hp_full || task.ma_hp)}</span>`
+                : '';
+            return `
+                <div class="p-3 rounded-3 border d-flex flex-wrap align-items-center justify-content-between gap-3 bg-surface hover-shadow-xs">
+                    <div class="flex-grow-1 overflow-hidden">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <span class="fw-bold" style="font-size: 0.92rem; color: var(--text-main);" id="task-title-${task.id}">${titleEsc}</span>
+                            <span class="badge-pill-modern badge-course font-mono" style="font-size: 0.68rem;">${window.escapeHtml(task.ma_hp)}</span>
+                            ${badge}
+                            ${subtaskBadge}
+                        </div>
+                        <div class="text-muted small" style="font-size: 0.76rem;">
+                            <i class="bi bi-calendar3 me-1"></i>Hạn: ${window.escapeHtml(task.deadline_display)}
+                            ${extraCourse}
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex flex-column align-items-end" style="width: 125px;">
+                            <div class="d-flex justify-content-between w-100 mb-1" style="font-size: 0.72rem; font-weight: 700;">
+                                <span class="text-muted">Tiến độ</span>
+                                <span class="text-primary fw-bold" id="slider-val-${task.id}">${task.phan_tram}%</span>
+                            </div>
+                            <input type="range" class="custom-range-slider task-progress-slider" data-task-id="${task.id}" min="0" max="100" step="5" value="${task.phan_tram}">
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            <button class="btn btn-sm btn-light rounded-circle p-1.5" title="Sửa nhiệm vụ & việc con" onclick="openEditModal(${task.id})"><i class="bi bi-pencil-square text-primary" style="font-size: 0.85rem;"></i></button>
+                            <button class="btn btn-sm btn-light rounded-circle p-1.5 text-danger" title="Xóa nhiệm vụ" onclick="yeuCauXoaNhiemVu(${task.id}, '${safeJsTitle}')"><i class="bi bi-trash" style="font-size: 0.85rem;"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        return `
+            <div class="p-2.5 px-3 rounded-3 border d-flex align-items-center justify-content-between gap-3 opacity-75" style="background: var(--bg-surface-subtle);">
+                <div class="d-flex align-items-center gap-2.5 overflow-hidden">
+                    <i class="bi bi-check2-all text-success fs-5"></i>
+                    <div class="text-truncate">
+                        <span class="fw-semibold text-decoration-line-through text-muted" style="font-size: 0.86rem;">${titleEsc}</span>
+                        <span class="badge-pill-modern badge-course ms-2 font-mono" style="font-size: 0.65rem;">${window.escapeHtml(task.ma_hp)}</span>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge-pill-modern badge-status-done font-mono">100%</span>
+                    <button class="btn btn-sm btn-light rounded-circle p-1 text-danger" title="Xóa" onclick="yeuCauXoaNhiemVu(${task.id}, '${safeJsTitle}')"><i class="bi bi-trash" style="font-size: 0.8rem;"></i></button>
+                </div>
+            </div>
+        `;
+    }
+
+    async function refreshDashboardData() {
+        try {
+            const resp = await fetch('/api/dashboard/data');
+            if (!resp.ok) return;
+            const data = await resp.json();
+
+            // Cập nhật KPI & thanh tiến độ tổng
+            const doneEl = document.getElementById('dashDoneCount');
+            const totalEl = document.getElementById('dashTotalCount');
+            const pctBadge = document.getElementById('dashCompletionPctBadge');
+            const barEl = document.getElementById('dashCompletionBar');
+            const bDone = document.getElementById('bannerDoneCount');
+            const bTotal = document.getElementById('bannerTotalCount');
+            const bPct = document.getElementById('bannerCompletionPct');
+
+            if (doneEl) doneEl.textContent = data.cards.da_hoan_thanh;
+            if (totalEl) totalEl.textContent = data.cards.tong;
+            if (pctBadge) pctBadge.textContent = `${data.ty_le_hoan_thanh}% Hoàn tất`;
+            if (barEl) barEl.style.width = `${data.ty_le_hoan_thanh}%`;
+            if (bDone) bDone.textContent = data.cards.da_hoan_thanh;
+            if (bTotal) bTotal.textContent = data.cards.tong;
+            if (bPct) bPct.textContent = `${data.ty_le_hoan_thanh}% Hoàn tất`;
+
+            document.getElementById('statCardDoing').textContent = data.cards.dang_lam;
+            document.getElementById('statCardOverdue').textContent = data.cards.qua_han;
+            document.getElementById('statCardTodo').textContent = data.cards.chua_bat_dau;
+            document.getElementById('statCardDone').textContent = data.cards.da_hoan_thanh;
+
+            // Cập nhật biểu đồ
+            if (donutChartInstance) {
+                donutChartInstance.data.datasets[0].data = [
+                    data.cards.da_hoan_thanh,
+                    data.cards.dang_lam,
+                    data.cards.chua_bat_dau,
+                    data.cards.qua_han
+                ];
+                donutChartInstance.update();
+            }
+            if (barChartInstance && data.chart_data) {
+                barChartInstance.data.labels = data.chart_data.labels;
+                barChartInstance.data.datasets[0].data = data.chart_data.hoan_thanh;
+                barChartInstance.update();
+            }
+
+            // Cập nhật danh sách các nhóm nhiệm vụ
+            const container = document.getElementById('dashboardTaskGroups');
+            if (container) {
+                const blocks = [];
+                if (data.can_lam_ngay.length > 0) {
+                    blocks.push(`
+                        <div class="bento-card mb-4" style="border-left: 4px solid var(--rose) !important;">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <h5 class="fw-bold mb-0 text-danger" style="font-size: 1.02rem;">Cần Làm Ngay</h5>
+                                    <span class="badge rounded-pill bg-danger text-white" style="font-size: 0.7rem;">${data.can_lam_ngay.length} việc</span>
+                                </div>
+                                <span class="text-muted small">Ưu tiên xử lý trước</span>
+                            </div>
+                            <div class="d-flex flex-column gap-2.5">
+                                ${data.can_lam_ngay.map(t => renderDashTaskRow(t, 'urgent')).join('')}
+                            </div>
+                        </div>
+                    `);
+                }
+                if (data.nen_lam_hom_nay.length > 0) {
+                    blocks.push(`
+                        <div class="bento-card mb-4" style="border-left: 4px solid var(--amber) !important;">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <h5 class="fw-bold mb-0" style="font-size: 1.02rem;">Nên Làm Hôm Nay</h5>
+                                    <span class="badge rounded-pill bg-warning text-dark" style="font-size: 0.7rem;">${data.nen_lam_hom_nay.length} việc</span>
+                                </div>
+                                <span class="text-muted small">Hạn trong 1–3 ngày tới</span>
+                            </div>
+                            <div class="d-flex flex-column gap-2.5">
+                                ${data.nen_lam_hom_nay.map(t => renderDashTaskRow(t, 'soon')).join('')}
+                            </div>
+                        </div>
+                    `);
+                }
+                if (data.co_the_lam_sau.length > 0) {
+                    blocks.push(`
+                        <div class="bento-card mb-4" style="border-left: 4px solid var(--emerald) !important;">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <h5 class="fw-bold mb-0" style="font-size: 1.02rem;">Có Thể Làm Sau</h5>
+                                    <span class="badge rounded-pill bg-success-subtle text-success" style="font-size: 0.7rem;">${data.co_the_lam_sau.length} việc</span>
+                                </div>
+                                <span class="text-muted small">Thời gian thong thả (&gt; 3 ngày)</span>
+                            </div>
+                            <div class="d-flex flex-column gap-2">
+                                ${data.co_the_lam_sau.map(t => renderDashTaskRow(t, 'later')).join('')}
+                            </div>
+                        </div>
+                    `);
+                }
+                if (data.da_hoan_thanh_list.length > 0) {
+                    blocks.push(`
+                        <div class="bento-card mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                                    <h6 class="fw-bold mb-0 text-muted" style="font-size: 0.95rem;">Đã Hoàn Thành (${data.cards.da_hoan_thanh})</h6>
+                                </div>
+                                <span class="badge-pill-modern badge-status-done">100% Xong</span>
+                            </div>
+                            <div class="d-flex flex-column gap-2 mt-2">
+                                ${data.da_hoan_thanh_list.map(t => renderDashTaskRow(t, 'done')).join('')}
+                            </div>
+                        </div>
+                    `);
+                }
+                if (blocks.length === 0) {
+                    blocks.push(`
+                        <div class="bento-card text-center py-5">
+                            <img src="/static/img/illustrations/empty-tasks.webp" alt="Chưa có nhiệm vụ" loading="lazy" style="width: 170px; max-width: 80%; margin: 0 auto 1.25rem auto; display: block;">
+                            <h5 class="fw-bold mb-1" style="color: var(--text-main);">Chưa có nhiệm vụ nào!</h5>
+                            <p class="text-muted small mb-4" style="max-width: 420px; margin: 0 auto; line-height: 1.6;">
+                                Hãy thêm bài tập đầu tiên để StudyPlan giúp bạn theo dõi hạn chót và kiểm soát tiến độ học tập thật nhẹ nhàng.
+                            </p>
+                            <button class="btn-modern-primary" data-bs-toggle="modal" data-bs-target="#addTaskModal">
+                                <i class="bi bi-plus-lg"></i> Thêm nhiệm vụ đầu tiên
+                            </button>
+                        </div>
+                    `);
+                }
+                container.innerHTML = blocks.join('');
+                if (typeof window.bindTaskInteractiveHandlers === 'function') {
+                    window.bindTaskInteractiveHandlers(container);
+                }
+            }
+        } catch (err) {
+            console.error('Lỗi đồng bộ dashboard:', err);
+        }
+    }
+
+    window.onTaskProgressUpdated = () => refreshDashboardData();
+    window.onTaskQuickAdded = () => refreshDashboardData();
+
+    async function xuLyThemNhiemVu(e) {
+        e.preventDefault();
+        const title = document.getElementById('add_ten_nhiem_vu').value.trim();
+        const course = document.getElementById('add_ma_hp').value;
+        const priority = document.getElementById('add_muc_uu_tien').value;
+        const deadlineDate = document.getElementById('add_deadline').value;
+        const desc = document.getElementById('add_mo_ta').value.trim();
+        const btn = document.getElementById('btnSubmitAdd');
+
+        if (!title || !deadlineDate) {
+            showToast('Vui lòng điền đầy đủ tên nhiệm vụ và hạn chót!', 'warning');
+            return;
+        }
+
+        const fullDeadline = `${deadlineDate}T23:59:00`;
+
+        try {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang lưu...';
+
+            const resp = await fetch('/api/tasks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ten_nhiem_vu: title,
+                    ma_hp: course,
+                    muc_uu_tien: priority,
+                    deadline: fullDeadline,
+                    mo_ta: desc,
+                    phan_tram: 0
+                })
+            });
+
+            if (resp.ok) {
+                showToast('Đã thêm nhiệm vụ mới thành công.', 'success');
+                const modalEl = document.getElementById('addTaskModal');
+                const modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) modal.hide();
+                document.getElementById('createTaskForm').reset();
+                setNgayMacDinhChoAdd();
+                await refreshDashboardData();
+            } else {
+                const errorMsg = await window.extractApiError(resp, 'Không thể lưu nhiệm vụ');
+                showToast(errorMsg, 'danger');
+            }
+        } catch (error) {
+            showToast('Lỗi kết nối máy chủ', 'danger');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check2"></i> Lưu nhiệm vụ';
+        }
+    }
+
+    function renderEditSubtasks(taskData) {
+        const listEl = document.getElementById('editSubtasksList');
+        const summaryEl = document.getElementById('editSubtaskSummary');
+        const subs = taskData.subtasks || [];
+        const doneCount = subs.filter(s => s.hoan_thanh).length;
+        if (summaryEl) summaryEl.textContent = `${doneCount}/${subs.length}`;
+
+        if (!listEl) return;
+        if (subs.length === 0) {
+            listEl.innerHTML = '<div class="text-muted small fst-italic">Chưa có việc con. Thêm đầu việc để tự tính % tiến độ.</div>';
+        } else {
+            listEl.innerHTML = subs.map(s => `
+                <div class="subtask-row ${s.hoan_thanh ? 'done' : ''}" id="subtask-row-${s.id}">
+                    <input type="checkbox" class="form-check-input mt-0" ${s.hoan_thanh ? 'checked' : ''} onchange="toggleSubtaskTrongModal(${s.id}, this.checked)">
+                    <span class="subtask-label small flex-grow-1">${window.escapeHtml(s.tieu_de)}</span>
+                    <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="xoaSubtaskTrongModal(${s.id})" title="Xóa việc con">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        const slider = document.getElementById('edit_phan_tram');
+        const valDisplay = document.getElementById('edit_slider_val');
+        if (slider && typeof taskData.phan_tram === 'number') {
+            slider.value = taskData.phan_tram;
+            slider.disabled = subs.length > 0;
+            if (window.updateSliderTrack) window.updateSliderTrack(slider);
+        }
+        if (valDisplay && typeof taskData.phan_tram === 'number') {
+            valDisplay.innerText = `${taskData.phan_tram}%`;
+        }
+    }
+
+    async function themSubtaskTrongModal() {
+        const taskId = document.getElementById('edit_task_id').value;
+        const inp = document.getElementById('newSubtaskTitleInput');
+        const title = inp.value.trim();
+        if (!title || !taskId) return;
+
+        try {
+            const resp = await fetch(`/api/tasks/${taskId}/subtasks`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tieu_de: title })
+            });
+            if (resp.ok) {
+                const data = await resp.json();
+                inp.value = '';
+                renderEditSubtasks(data.task);
+                await refreshDashboardData();
+            } else {
+                showToast(await window.extractApiError(resp, 'Không thể thêm việc con'), 'danger');
+            }
+        } catch (_) {
+            showToast('Lỗi kết nối máy chủ', 'danger');
+        }
+    }
+
+    async function toggleSubtaskTrongModal(subId, checked) {
+        try {
+            const resp = await fetch(`/api/subtasks/${subId}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ hoan_thanh: checked })
+            });
+            if (resp.ok) {
+                const data = await resp.json();
+                renderEditSubtasks(data.task);
+                if (data.task.phan_tram === 100) triggerCelebrationConfetti();
+                await refreshDashboardData();
+            }
+        } catch (_) {
+            showToast('Lỗi cập nhật việc con', 'danger');
+        }
+    }
+
+    async function xoaSubtaskTrongModal(subId) {
+        try {
+            const resp = await fetch(`/api/subtasks/${subId}`, { method: 'DELETE' });
+            if (resp.ok) {
+                const data = await resp.json();
+                renderEditSubtasks(data.task);
+                await refreshDashboardData();
+            }
+        } catch (_) {
+            showToast('Lỗi xóa việc con', 'danger');
+        }
+    }
+
+    async function openEditModal(taskId) {
+        try {
+            const resp = await fetch(`/api/tasks/${taskId}`);
+            if (!resp.ok) {
+                showToast('Không tìm thấy thông tin nhiệm vụ', 'danger');
+                return;
+            }
+            const data = await resp.json();
+            document.getElementById('edit_task_id').value = data.id;
+            document.getElementById('edit_ten_nhiem_vu').value = data.ten_nhiem_vu;
+            document.getElementById('edit_ma_hp').value = data.ma_hp;
+            document.getElementById('edit_muc_uu_tien').value = data.muc_uu_tien;
+            document.getElementById('edit_deadline').value = data.deadline.substring(0, 10);
+            document.getElementById('edit_mo_ta').value = data.mo_ta || '';
+            renderEditSubtasks(data);
+
+            const modal = new bootstrap.Modal(document.getElementById('editTaskModal'));
+            modal.show();
+        } catch (err) {
+            showToast('Lỗi khi tải dữ liệu nhiệm vụ', 'danger');
+        }
+    }
+
+    async function xuLyCapNhatNhiemVu(e) {
+        e.preventDefault();
+        const taskId = document.getElementById('edit_task_id').value;
+        const title = document.getElementById('edit_ten_nhiem_vu').value.trim();
+        const course = document.getElementById('edit_ma_hp').value;
+        const priority = document.getElementById('edit_muc_uu_tien').value;
+        const deadlineDate = document.getElementById('edit_deadline').value;
+        const phanTram = parseInt(document.getElementById('edit_phan_tram').value, 10);
+        const desc = document.getElementById('edit_mo_ta').value.trim();
+
+        try {
+            const resp = await fetch(`/api/tasks/${taskId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ten_nhiem_vu: title,
+                    ma_hp: course,
+                    muc_uu_tien: priority,
+                    deadline: `${deadlineDate}T23:59:00`,
+                    phan_tram: phanTram,
+                    mo_ta: desc
+                })
+            });
+
+            if (resp.ok) {
+                showToast('Đã cập nhật nhiệm vụ thành công.', 'success');
+                const modalEl = document.getElementById('editTaskModal');
+                const modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) modal.hide();
+                await refreshDashboardData();
+            } else {
+                const errMsg = await window.extractApiError(resp, 'Lỗi cập nhật');
+                showToast(errMsg, 'danger');
+            }
+        } catch (err) {
+            showToast('Lỗi kết nối máy chủ', 'danger');
+        }
+    }
+
+    function yeuCauXoaNhiemVu(taskId, taskTitle) {
+        window.showConfirmModal({
+            title: 'Xóa nhiệm vụ?',
+            message: `Bạn có chắc muốn xóa "${taskTitle}" không? Hành động này không thể hoàn tác.`,
+            confirmText: 'Xóa ngay',
+            variant: 'danger',
+            onConfirm: () => thucHienXoaNhiemVu(taskId)
+        });
+    }
+
+    async function thucHienXoaNhiemVu(taskId) {
+        try {
+            const resp = await fetch(`/api/tasks/${taskId}`, { method: 'DELETE' });
+            if (resp.ok) {
+                showToast('Đã xóa nhiệm vụ thành công.', 'success');
+                await refreshDashboardData();
+            } else {
+                const err = await window.extractApiError(resp, 'Không thể xóa nhiệm vụ');
+                showToast(err, 'danger');
+            }
+        } catch (err) {
+            showToast('Lỗi kết nối máy chủ', 'danger');
+        }
+    }
+
+    function moModalThemNhiemVuNhanh() {
+        const modalEl = document.getElementById('addTaskModal');
+        if (modalEl) {
+            const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+            modal.show();
+        }
+    }
+</script>
+{% endblock %}

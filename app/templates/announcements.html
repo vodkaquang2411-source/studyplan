@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}Góc Tin Học Vụ - StudyPlan{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Góc Tin Học Vụ & Nhà Trường</h3>
+        <p class="text-muted small mb-0">Cập nhật thông tin lịch thi, quy chế đào tạo, đăng ký tín chỉ và cẩm nang học tập</p>
+    </div>
+    {% if user and user.vai_tro.value == 'Admin' %}
+    <div>
+        <button class="btn-modern-primary" data-bs-toggle="modal" data-bs-target="#modalDangTinHocVu">
+            <i class="bi bi-pencil-square me-1"></i> Đăng bản tin học vụ
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="d-flex flex-column gap-3" id="announcementsListContainer">
+            {% for tin in announcements %}
+            <div class="bento-card p-4" id="announcement-card-{{ tin.id }}">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge-pill-modern badge-course">Thông báo</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small"><i class="bi bi-clock me-1"></i>{{ tin.ngay_dang.strftime('%H:%M - %d/%m/%Y') }}</span>
+                        {% if user and user.vai_tro.value == 'Admin' %}
+                        <button class="btn btn-sm btn-light rounded-circle text-danger p-1" title="Xóa bản tin này" onclick="xoaTinHocVu({{ tin.id }})">
+                            <i class="bi bi-trash" style="font-size: 0.82rem;"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+                <h5 class="fw-bold mb-2" style="font-size: 1.05rem;">{{ tin.tieu_de }}</h5>
+                <p class="text-muted small mb-0" style="white-space: pre-line; line-height: 1.6;">{{ tin.noi_dung }}</p>
+            </div>
+            {% else %}
+            <div class="bento-card p-5 text-center text-muted" id="announcementsEmptyState">
+                <img src="{{ url_for('static', path='img/illustrations/empty-announcements.webp') }}" alt="Chưa có thông báo" class="img-fluid mb-3" style="max-height: 130px; opacity: 0.9;" loading="lazy">
+                <h6 class="fw-bold mb-1">Chưa có thông báo học vụ mới</h6>
+                <p class="small text-muted mb-3">Các thông báo mới từ nhà trường và khoa sẽ hiển thị tại đây khi được phát hành.</p>
+                {% if user and user.vai_tro.value == 'Admin' %}
+                <button class="btn-modern-primary btn-sm py-1.5 px-3" data-bs-toggle="modal" data-bs-target="#modalDangTinHocVu">
+                    <i class="bi bi-plus-lg me-1"></i>Đăng thông báo mới
+                </button>
+                {% else %}
+                <a href="/dashboard" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5">
+                    <i class="bi bi-arrow-left me-1"></i>Về trang tổng quan
+                </a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Widget Mẹo học tập -->
+        <div class="bento-card p-4">
+            <h6 class="fw-bold mb-3" style="font-size: 0.95rem;">
+                <i class="bi bi-lightbulb-fill text-warning me-2"></i>Mẹo Học Tập Hiệu Quả
+            </h6>
+            <div class="small text-muted d-flex flex-column gap-3" style="line-height: 1.5;">
+                <div class="p-3 rounded-3" style="background: var(--bg-surface-subtle); border-left: 3px solid var(--primary);">
+                    <strong class="d-block mb-1">Ôn tập ngắt quãng (Spaced Repetition):</strong>
+                    Xem lại kiến thức sau 1 ngày, 3 ngày và 7 ngày giúp não bộ ghi nhớ lâu hơn gấp 3 lần.
+                </div>
+                <div class="p-3 rounded-3" style="background: var(--bg-surface-subtle); border-left: 3px solid var(--emerald);">
+                    <strong class="d-block mb-1">Kỹ thuật Feynman:</strong>
+                    Thử giải thích một khái niệm phức tạp cho bạn bè bằng ngôn ngữ đơn giản và dễ hiểu nhất.
+                </div>
+                <div class="p-3 rounded-3" style="background: var(--bg-surface-subtle); border-left: 3px solid var(--rose);">
+                    <strong class="d-block mb-1">Chia nhỏ mục tiêu (Chunking):</strong>
+                    Chia nhỏ bài tập lớn thành các bước 30 phút giúp giảm áp lực và tránh trì hoãn hiệu quả.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if user and user.vai_tro.value == 'Admin' %}
+<!-- MODAL ĐĂNG BẢN TIN HỌC VỤ (ADMIN) -->
+<div class="modal fade" id="modalDangTinHocVu" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <h5 class="fw-bold mb-0">
+                    <i class="bi bi-megaphone-fill text-primary me-2"></i>Đăng Bản Tin Học Vụ Mới
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="formDangTinHocVu" onsubmit="xuLyDangTinHocVu(event)">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Tiêu đề bản tin <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control rounded-3" id="tinTieuDe" placeholder="VD: Thông báo lịch thi kết thúc học kỳ 1" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold">Nội dung chi tiết thông báo <span class="text-danger">*</span></label>
+                        <textarea class="form-control rounded-3" id="tinNoiDung" rows="6" placeholder="Nhập đầy đủ nội dung thông báo của phòng Đào tạo / Nhà trường..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                    <button type="button" class="btn btn-light rounded-pill px-3 fw-semibold" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn-modern-primary" id="btnSubmitTin">
+                        <i class="bi bi-send-fill me-1"></i> Xuất bản thông báo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function xuLyDangTinHocVu(e) {
+    e.preventDefault();
+    const tieu_de = document.getElementById('tinTieuDe').value.trim();
+    const noi_dung = document.getElementById('tinNoiDung').value.trim();
+    const btn = document.getElementById('btnSubmitTin');
+    if (!tieu_de || !noi_dung) {
+        showToast('Vui lòng điền đầy đủ tiêu đề và nội dung', 'warning');
+        return;
+    }
+    
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang đăng...';
+
+    try {
+        const resp = await fetch('/api/announcements', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tieu_de, noi_dung })
+        });
+        const data = await resp.json();
+        if (resp.ok) {
+            showToast('Đăng bản tin học vụ thành công.', 'success');
+            const mEl = document.getElementById('modalDangTinHocVu');
+            if (mEl) {
+                const modal = bootstrap.Modal.getInstance(mEl);
+                if (modal) modal.hide();
+            }
+            document.getElementById('formDangTinHocVu').reset();
+            document.getElementById('announcementsEmptyState')?.remove();
+            const listEl = document.getElementById('announcementsListContainer');
+            if (listEl) {
+                const now = new Date();
+                const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} - ${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+                const cardHtml = `
+                    <div class="bento-card p-4" id="announcement-card-${data.id}">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge-pill-modern badge-course">Thông báo</span>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted small"><i class="bi bi-clock me-1"></i>${timeStr}</span>
+                                <button class="btn btn-sm btn-light rounded-circle text-danger p-1" title="Xóa bản tin này" onclick="xoaTinHocVu(${data.id})">
+                                    <i class="bi bi-trash" style="font-size: 0.82rem;"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <h5 class="fw-bold mb-2" style="font-size: 1.05rem;">${window.escapeHtml(tieu_de)}</h5>
+                        <p class="text-muted small mb-0" style="white-space: pre-line; line-height: 1.6;">${window.escapeHtml(noi_dung)}</p>
+                    </div>
+                `;
+                listEl.insertAdjacentHTML('afterbegin', cardHtml);
+            }
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-send-fill me-1"></i> Xuất bản thông báo';
+        } else {
+            showToast(data.detail || 'Lỗi khi đăng tin', 'danger');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-send-fill me-1"></i> Xuất bản thông báo';
+        }
+    } catch (err) {
+        console.error(err);
+        showToast('Lỗi kết nối máy chủ', 'danger');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-send-fill me-1"></i> Xuất bản thông báo';
+    }
+}
+
+function xoaTinHocVu(id) {
+    window.showConfirmModal({
+        title: 'Xóa bản tin học vụ?',
+        message: 'Bạn có chắc chắn muốn xóa bản tin này khỏi hệ thống không?',
+        confirmText: 'Xóa ngay',
+        variant: 'danger',
+        onConfirm: async () => {
+            try {
+                const resp = await fetch(`/api/announcements/${id}`, { method: 'DELETE' });
+                const data = await resp.json();
+                if (resp.ok) {
+                    document.getElementById(`announcement-card-${id}`)?.remove();
+                    const listEl = document.getElementById('announcementsListContainer');
+                    if (listEl && listEl.children.length === 0) {
+                        listEl.innerHTML = `
+                            <div class="bento-card p-5 text-center text-muted" id="announcementsEmptyState">
+                                <img src="/static/img/illustrations/empty-announcements.webp" alt="Chưa có thông báo" class="img-fluid mb-3" style="max-height: 130px; opacity: 0.9;" loading="lazy">
+                                <h6 class="fw-bold mb-1">Chưa có thông báo học vụ mới</h6>
+                                <p class="small text-muted mb-3">Các thông báo mới từ nhà trường và khoa sẽ hiển thị tại đây khi được phát hành.</p>
+                                <button class="btn-modern-primary btn-sm py-1.5 px-3" data-bs-toggle="modal" data-bs-target="#modalDangTinHocVu">
+                                    <i class="bi bi-plus-lg me-1"></i>Đăng thông báo mới
+                                </button>
+                            </div>
+                        `;
+                    }
+                    showToast('Đã xóa bản tin thành công.', 'info');
+                } else {
+                    showToast(data.detail || 'Lỗi khi xóa', 'danger');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi kết nối máy chủ', 'danger');
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

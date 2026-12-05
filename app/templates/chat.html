@@ -1,0 +1,1297 @@
+{% extends "base.html" %}
+
+{% block title %}Nhóm Chat Chung - StudyPlan{% endblock %}
+
+{% block content %}
+{% set name_parts = user.ho_ten.strip().split() %}
+{% set user_initial = name_parts[-1][:1] | upper if name_parts else 'U' %}
+
+<style>
+.ios-emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+.ios-emoji-grid-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    font-size: 1.35rem;
+    cursor: pointer;
+    border-radius: 8px;
+    user-select: none;
+    transition: transform 0.12s ease, background 0.12s ease;
+}
+.ios-emoji-grid-btn:hover {
+    transform: scale(1.3);
+    background: rgba(0, 0, 0, 0.07);
+}
+.btn-send-modern {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0084ff 0%, #0055ff 100%);
+    border: none;
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(0, 100, 255, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+}
+.btn-send-modern:hover {
+    transform: scale(1.08) translateY(-1px);
+    box-shadow: 0 6px 18px rgba(0, 100, 255, 0.45);
+    color: #fff;
+}
+.btn-send-modern:active {
+    transform: scale(0.95);
+}
+.btn-emoji-trigger {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--bg-surface-subtle);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.btn-emoji-trigger:hover {
+    background: var(--bg-surface);
+    transform: scale(1.06);
+    box-shadow: var(--shadow-soft);
+}
+.avatar-camera-btn {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #4f46e5;
+    color: #fff;
+    border: 2.5px solid var(--bg-surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+.avatar-camera-btn:hover {
+    transform: scale(1.15);
+    background: #4338ca;
+}
+.emoji-tab-btn {
+    background: transparent;
+    border: none;
+    font-size: 1.15rem;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: all 0.15s ease;
+}
+.emoji-tab-btn:hover, .emoji-tab-btn.active {
+    opacity: 1;
+    background: rgba(0,0,0,0.06);
+    transform: scale(1.1);
+}
+.chat-msg-row {
+    width: 100% !important;
+    margin-bottom: 0.65rem;
+    transition: transform 0.15s ease;
+    position: relative;
+}
+.chat-msg-row:last-child {
+    margin-bottom: 0.25rem;
+}
+.chat-sender-info {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+.chat-time-tag {
+    font-size: 0.62rem;
+    color: #94a3b8;
+    margin-top: 2px;
+    font-weight: 500;
+}
+.chat-bubble-me {
+    background: linear-gradient(135deg, #0084ff 0%, #0066ff 100%);
+    color: #ffffff;
+    border-radius: 18px 18px 4px 18px;
+    padding: 8px 14px;
+    font-size: 0.895rem;
+    line-height: 1.45;
+    word-break: break-word;
+    white-space: pre-wrap;
+    width: fit-content;
+    max-width: 100%;
+    box-shadow: 0 1px 2px rgba(0, 100, 255, 0.25);
+    position: relative;
+}
+.chat-bubble-other {
+    background: var(--bg-surface-subtle);
+    color: var(--text-main);
+    border-radius: 18px 18px 18px 4px;
+    padding: 8px 14px;
+    font-size: 0.895rem;
+    line-height: 1.45;
+    word-break: break-word;
+    white-space: pre-wrap;
+    width: fit-content;
+    max-width: 100%;
+    border: 1px solid var(--border-subtle);
+    position: relative;
+}
+.chat-reply-quote {
+    border-left: 3px solid;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 0.73rem;
+    margin-bottom: 4px;
+    line-height: 1.35;
+    max-width: 100%;
+    word-break: break-word;
+}
+.chat-hover-actions {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    padding: 0 4px;
+}
+.chat-msg-row:hover .chat-hover-actions {
+    display: flex;
+}
+.btn-hover-action {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.76rem;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    transition: all 0.15s ease;
+    padding: 0;
+    line-height: 1;
+}
+.btn-hover-action:hover {
+    transform: scale(1.15);
+    background: var(--bg-surface-subtle);
+    color: var(--primary);
+    border-color: var(--primary-border);
+}
+.has-reactions {
+    margin-bottom: 14px !important;
+}
+.reaction-badge-pinned {
+    position: absolute;
+    bottom: -10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    z-index: 3;
+}
+.reaction-pinned-right {
+    right: 2px;
+}
+.reaction-pinned-left {
+    left: 2px;
+}
+.reaction-pill {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-main);
+    border-radius: 12px;
+    padding: 1px 6px;
+    font-size: 0.78rem;
+    box-shadow: 0 1.5px 5px rgba(0,0,0,0.14);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    user-select: none;
+    transition: transform 0.12s ease;
+}
+.reaction-pill:hover {
+    transform: scale(1.18);
+}
+.reaction-pill.reacted {
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
+}
+.reaction-pill .count {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--primary-text);
+}
+</style>
+
+<!-- Tiêu đề trang -->
+<div class="mb-4">
+    <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge rounded-pill bg-success-subtle text-success px-2.5 py-1 fw-semibold small d-inline-flex align-items-center gap-1.5">
+            <span class="spinner-grow spinner-grow-sm text-success" style="width: 7px; height: 7px;" role="status"></span>
+            Trực tuyến
+        </span>
+        <span class="text-muted small">• Kênh cộng đồng toàn trường</span>
+    </div>
+    <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Nhóm Chat Cộng Đồng Học Tập</h3>
+    <p class="text-muted small mb-0">Không gian trao đổi đồ án, hỏi đáp học phần và kết nối giữa tất cả sinh viên & quản trị viên</p>
+</div>
+
+<div class="row g-3 g-lg-4">
+    <!-- KHUNG CHAT CHÍNH (Chiếm diện tích chủ đạo, không bị trống trải) -->
+    <div class="col-lg-8 col-xl-9">
+        <div class="bento-card p-0 d-flex flex-column shadow-sm" style="height: calc(100vh - 210px); min-height: 540px;">
+            <!-- Chat Card Header - Bắt mắt và sát hoàn toàn sang lề trái -->
+            <div class="px-4 py-3 border-bottom d-flex align-items-center justify-content-between" style="background: var(--bg-surface); border-top-left-radius: inherit; border-top-right-radius: inherit;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="position-relative flex-shrink-0">
+                        <div class="d-flex align-items-center justify-content-center text-white shadow-sm" 
+                             style="width: 44px; height: 44px; background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%); border-radius: 12px;">
+                            <i class="bi bi-hash fs-4 fw-bold"></i>
+                        </div>
+                        <span class="position-absolute bottom-0 end-0 p-1 bg-success border border-2 border-white rounded-circle" style="width: 12px; height: 12px;" title="Đang trực tuyến"></span>
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <h5 class="fw-bold mb-0" style="font-size: 1.05rem; letter-spacing: -0.01em;">
+                                <span class="text-primary fw-bolder">#</span>trao-doi-hoc-tap
+                            </h5>
+                            <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-0.5 fw-semibold" style="font-size: 0.72rem;">
+                                <i class="bi bi-globe2 me-1"></i>Chung
+                            </span>
+                        </div>
+                        <div class="text-muted d-flex align-items-center gap-1.5 mt-0.5" style="font-size: 0.78rem;">
+                            <i class="bi bi-people-fill text-muted opacity-75"></i>
+                            <span>Phòng trò chuyện tự do dành cho tất cả tài khoản</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages Stream Area - Bong bóng chat Messenger chuẩn mực, không bị trống trải -->
+            <div class="p-3 flex-grow-1 overflow-y-auto" id="chatMessagesContainer" style="background: var(--bg-body);">
+                <div class="chat-thread-container d-flex flex-column py-1 px-1 px-md-2" id="chatThread" style="width: 100%;">
+                    {% if initial_messages and initial_messages|length > 0 %}
+                    <div class="d-flex justify-content-center mb-3">
+                        <span class="badge bg-surface text-muted border rounded-pill px-3 py-1 shadow-xs" style="font-size: 0.72rem; font-weight: 500;">
+                            <i class="bi bi-shield-lock-fill text-primary me-1"></i> Kênh thảo luận học tập chung
+                        </span>
+                    </div>
+                    {% for msg in initial_messages %}
+                    {% set sender_parts = (msg.sender_name or 'U').strip().split() %}
+                    {% set initial_char = sender_parts[-1][:1] | upper if sender_parts else 'U' %}
+                    {% if msg.is_me %}
+                    <div class="chat-msg-row w-100 d-flex flex-column align-items-end" data-msg-id="{{ msg.id }}">
+                        <div class="d-flex align-items-center gap-1.5 flex-row-reverse" style="max-width: 65%;">
+                            <div class="position-relative d-flex flex-column align-items-end {% if msg.reactions and msg.reactions|length > 0 %}has-reactions{% endif %}">
+                                {% if msg.reply_to %}
+                                <div class="chat-reply-quote" style="background: var(--primary-soft); border-left: 3px solid var(--primary); color: var(--text-main);"><i class="bi bi-reply-fill text-primary me-1"></i><strong class="text-primary">{{ msg.reply_to.sender_name }}:</strong> {{ msg.reply_to.noi_dung.strip() }}</div>
+                                {% endif %}
+                                <div class="chat-bubble-me" title="{{ msg.thoi_gian }}">{{ msg.noi_dung.strip() }}</div>
+                                {% if msg.reactions and msg.reactions|length > 0 %}
+                                <div class="reaction-badge-pinned reaction-pinned-left">
+                                    {% for emoji, rx in msg.reactions.items() %}
+                                    <span class="reaction-pill {% if rx.reacted_by_me %}reacted{% endif %}" onclick="xuLyReact({{ msg.id }}, '{{ emoji }}', event)" title="{{ rx.reactors|join(', ') if rx.reactors else 'Ai đó' }} đã thả {{ emoji }}">{{ emoji }}{% if rx.count > 1 %}<span class="count ms-0.5">{{ rx.count }}</span>{% endif %}</span>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="chat-hover-actions">
+                                <button type="button" class="btn-hover-action" onclick="batDauTraLoi({{ msg.id }})" title="Trả lời">
+                                    <i class="bi bi-reply-fill"></i>
+                                </button>
+                                <button type="button" class="btn-hover-action" onclick="moReactPicker({{ msg.id }}, this, event)" title="Thả cảm xúc">
+                                    😊
+                                </button>
+                            </div>
+                        </div>
+                        <span class="chat-time-tag pe-1">{{ msg.thoi_gian }}</span>
+                    </div>
+                    {% else %}
+                    <div class="chat-msg-row w-100 d-flex align-self-start align-items-end gap-2" data-msg-id="{{ msg.id }}">
+                        {% if msg.sender_avatar %}
+                        <img src="{{ msg.sender_avatar }}" class="flex-shrink-0 rounded-circle shadow-xs" style="width: 34px; height: 34px; object-fit: cover; border: 1.5px solid var(--border-subtle); margin-top: 2px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="display: none; width: 34px; height: 34px; font-size: 0.85rem; font-weight: 700; align-items: center; justify-content: center; margin-top: 2px; {% if msg.is_admin %}background: #dc2626; color: #fff;{% else %}background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;{% endif %}">{{ initial_char }}</div>
+                        {% else %}
+                        <div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="width: 34px; height: 34px; font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 2px; {% if msg.is_admin %}background: #dc2626; color: #fff;{% else %}background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;{% endif %}">{{ initial_char }}</div>
+                        {% endif %}
+                        <div class="d-flex flex-column align-items-start" style="max-width: calc(65% - 42px);">
+                            <div class="d-flex align-items-center gap-1.5 mb-0.5 px-1 flex-wrap">
+                                <span class="chat-sender-info fw-semibold">{{ msg.sender_name }}</span>
+                                {% if msg.is_admin %}
+                                <span class="badge bg-danger text-white rounded-pill px-1.5 py-0.2" style="font-size: 0.6rem;">Admin</span>
+                                {% else %}
+                                <span class="badge bg-secondary-subtle text-secondary rounded-pill px-1.5 py-0.2" style="font-size: 0.6rem;">Sinh viên</span>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex align-items-center gap-1.5">
+                                <div class="position-relative d-flex flex-column align-items-start {% if msg.reactions and msg.reactions|length > 0 %}has-reactions{% endif %}">
+                                    {% if msg.reply_to %}
+                                    <div class="chat-reply-quote" style="background: var(--primary-soft); border-left: 3px solid var(--primary); color: var(--text-main);"><i class="bi bi-reply-fill text-primary me-1"></i><strong class="text-primary">{{ msg.reply_to.sender_name }}:</strong> {{ msg.reply_to.noi_dung.strip() }}</div>
+                                    {% endif %}
+                                    <div class="chat-bubble-other" title="{{ msg.thoi_gian }}">{{ msg.noi_dung.strip() }}</div>
+                                    {% if msg.reactions and msg.reactions|length > 0 %}
+                                    <div class="reaction-badge-pinned reaction-pinned-right">
+                                        {% for emoji, rx in msg.reactions.items() %}
+                                        <span class="reaction-pill {% if rx.reacted_by_me %}reacted{% endif %}" onclick="xuLyReact({{ msg.id }}, '{{ emoji }}', event)" title="{{ rx.reactors|join(', ') if rx.reactors else 'Ai đó' }} đã thả {{ emoji }}">{{ emoji }}{% if rx.count > 1 %}<span class="count ms-0.5">{{ rx.count }}</span>{% endif %}</span>
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div class="chat-hover-actions">
+                                    <button type="button" class="btn-hover-action" onclick="batDauTraLoi({{ msg.id }})" title="Trả lời">
+                                        <i class="bi bi-reply-fill"></i>
+                                    </button>
+                                    <button type="button" class="btn-hover-action" onclick="moReactPicker({{ msg.id }}, this, event)" title="Thả cảm xúc">
+                                        😊
+                                    </button>
+                                </div>
+                            </div>
+                            <span class="chat-time-tag ps-1">{{ msg.thoi_gian }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                    {% else %}
+                    <div class="text-center text-muted py-5" id="chatEmptyState">
+                        <i class="bi bi-chat-dots fs-1 d-block mb-2 text-primary opacity-50"></i>
+                        <div>Chưa có tin nhắn nào trong phòng. Hãy là người đầu tiên gửi lời chào! 👋</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <!-- Cuộn tức thì xuống tin nhắn mới nhất ngay khi khung chat vừa tạo xong trong DOM -->
+            <script>
+                (function() {
+                    var c = document.getElementById('chatMessagesContainer');
+                    if (c) {
+                        c.scrollTop = c.scrollHeight;
+                    }
+                })();
+            </script>
+
+            <!-- Bottom Chat Input Area -->
+            <div class="p-3 border-top" style="background: var(--bg-surface);">
+                <div class="position-relative w-100">
+                    <!-- Thanh xem trước đang trả lời tin nhắn -->
+                    <div id="replyPreviewBar" class="d-none py-1.5 px-3 mb-2 rounded-3 d-flex align-items-center justify-content-between border shadow-xs" style="background: var(--bg-surface-subtle); border-left: 3.5px solid #4f46e5 !important;">
+                        <div class="d-flex align-items-center gap-2 overflow-hidden text-truncate" style="font-size: 0.8rem;">
+                            <i class="bi bi-reply-fill text-primary fs-6"></i>
+                            <span class="text-muted">Đang trả lời <strong id="replySenderName" class="text-primary"></strong>:</span>
+                            <span id="replySnippet" class="text-secondary text-truncate" style="max-width: 450px;"></span>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-link text-muted p-0 text-decoration-none" onclick="huyTraLoi()" title="Hủy trả lời">
+                            <i class="bi bi-x-circle-fill fs-6 text-danger opacity-75"></i>
+                        </button>
+                    </div>
+
+                    <form id="chatForm" onsubmit="xuLyGuiTinNhan(event)" class="d-flex gap-2 align-items-center">
+                        <input 
+                            type="text" 
+                            id="chatInput" 
+                            class="form-control" 
+                            style="border-radius: 26px; padding: 0.65rem 1.25rem; background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle); font-size: 0.9rem;"
+                            placeholder="Nhập tin nhắn..." 
+                            autocomplete="off" 
+                            maxlength="1000"
+                            required
+                        />
+
+                        <!-- Nút Emoji phong cách iPhone đặt NGAY CẠNH nút gửi -->
+                        <div class="position-relative">
+                            <button type="button" 
+                                    class="btn-emoji-trigger" 
+                                    id="btnToggleEmoji" 
+                                    onclick="toggleIosEmoji()" 
+                                    title="Chọn biểu tượng cảm xúc">
+                                😊
+                            </button>
+
+                            <!-- Bảng tất cả Icon phong phú phân loại hiện ra ngay góc nút gửi -->
+                            <div id="iosEmojiDrawer" class="shadow-lg border p-3 rounded-4 d-none" 
+                                 style="position: absolute; bottom: calc(100% + 14px); right: 0; background: var(--bg-surface); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); z-index: 1050; width: 345px; max-width: 90vw; border-color: var(--border-subtle) !important;">
+                                <!-- Thanh Tabs phân loại Emoji -->
+                                <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom">
+                                    <div class="d-flex gap-1">
+                                        <button type="button" class="emoji-tab-btn active" onclick="chuyenTabEmoji('emotions', this)" title="Mặt cười & Cảm xúc">😀</button>
+                                        <button type="button" class="emoji-tab-btn" onclick="chuyenTabEmoji('gestures', this)" title="Cử chỉ & Bàn tay">👍</button>
+                                        <button type="button" class="emoji-tab-btn" onclick="chuyenTabEmoji('hearts', this)" title="Trái tim & Tình cảm">❤️</button>
+                                        <button type="button" class="emoji-tab-btn" onclick="chuyenTabEmoji('study', this)" title="Học tập & Sinh viên">📚</button>
+                                        <button type="button" class="emoji-tab-btn" onclick="chuyenTabEmoji('spark', this)" title="Động lực & Thành tích">🔥</button>
+                                    </div>
+                                    <button type="button" class="btn-close small" style="font-size: 0.65rem;" onclick="toggleIosEmoji()"></button>
+                                </div>
+
+                                <!-- Bảng chứa các icon phong phú -->
+                                <div style="max-height: 240px; overflow-y: auto; scrollbar-width: thin;" id="emojiTabContent">
+                                    <!-- Nhóm Mặt cười & Cảm xúc -->
+                                    <div id="tab-emotions" class="emoji-section">
+                                        <div class="text-muted fw-semibold mb-1" style="font-size: 0.68rem;">MẶT CƯỜI & CẢM XÚC</div>
+                                        <div class="ios-emoji-grid mb-2">
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😀')">😀</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😃')">😃</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😄')">😄</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😁')">😁</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😆')">😆</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😅')">😅</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤣')">🤣</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😂')">😂</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🙂')">🙂</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🙃')">🙃</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😉')">😉</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😊')">😊</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😇')">😇</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🥰')">🥰</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😍')">😍</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤩')">🤩</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😘')">😘</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😋')">😋</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😛')">😛</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😜')">😜</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤪')">🤪</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😝')">😝</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤑')">🤑</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤗')">🤗</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤔')">🤔</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤐')">🤐</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤫')">🤫</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🥱')">🥱</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😴')">😴</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😷')">😷</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤒')">🤒</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤠')">🤠</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🥳')">🥳</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😎')">😎</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤓')">🤓</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🥺')">🥺</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😭')">😭</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😱')">😱</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('😡')">😡</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤬')">🤬</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💀')">💀</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤖')">🤖</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Nhóm Cử chỉ & Bàn tay -->
+                                    <div id="tab-gestures" class="emoji-section">
+                                        <div class="text-muted fw-semibold mb-1" style="font-size: 0.68rem;">CỬ CHỈ & BÀN TAY</div>
+                                        <div class="ios-emoji-grid mb-2">
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('👍')">👍</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('👎')">👎</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('👏')">👏</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🙌')">🙌</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('👐')">👐</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤲')">🤲</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤝')">🤝</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('👊')">👊</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('✊')">✊</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤛')">🤛</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤜')">🤜</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤞')">🤞</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('✌️')">✌️</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤟')">🤟</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤘')">🤘</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('👌')">👌</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤌')">🤌</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤏')">🤏</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('👈')">👈</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('👉')">👉</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('👆')">👆</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('👇')">👇</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('☝️')">☝️</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('✋')">✋</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('👋')">👋</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤙')">🤙</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💪')">💪</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🙏')">🙏</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Nhóm Trái tim & Tình cảm -->
+                                    <div id="tab-hearts" class="emoji-section">
+                                        <div class="text-muted fw-semibold mb-1" style="font-size: 0.68rem;">TRÁI TIM & CẢM XÚC</div>
+                                        <div class="ios-emoji-grid mb-2">
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('❤️')">❤️</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🧡')">🧡</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💛')">💛</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💚')">💚</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💙')">💙</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💜')">💜</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🖤')">🖤</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤍')">🤍</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🤎')">🤎</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💔')">💔</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('❣️')">❣️</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💕')">💕</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💞')">💞</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💓')">💓</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💗')">💗</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💖')">💖</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💘')">💘</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💝')">💝</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💟')">💟</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💌')">💌</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💋')">💋</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💯')">💯</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('✨')">✨</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🌟')">🌟</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('⭐')">⭐</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('⚡')">⚡</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💥')">💥</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💬')">💬</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Nhóm Học tập & Sinh viên -->
+                                    <div id="tab-study" class="emoji-section">
+                                        <div class="text-muted fw-semibold mb-1" style="font-size: 0.68rem;">HỌC TẬP & NHÀ TRƯỜNG</div>
+                                        <div class="ios-emoji-grid mb-2">
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📚')">📚</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📖')">📖</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📕')">📕</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📗')">📗</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📘')">📘</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📙')">📙</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📓')">📓</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📔')">📔</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📒')">📒</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📃')">📃</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📜')">📜</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📄')">📄</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📑')">📑</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🔖')">🔖</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🎓')">🎓</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🎒')">🎒</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💻')">💻</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🖥️')">🖥️</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🖨️')">🖨️</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💡')">💡</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📐')">📐</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📏')">📏</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📎')">📎</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('✂️')">✂️</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📌')">📌</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📍')">📍</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🖊️')">🖊️</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📝')">📝</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('✏️')">✏️</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🔍')">🔍</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🔬')">🔬</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('📊')">📊</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('⏰')">⏰</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('⏱️')">⏱️</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🔔')">🔔</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Nhóm Động lực & Thành tích -->
+                                    <div id="tab-spark" class="emoji-section">
+                                        <div class="text-muted fw-semibold mb-1" style="font-size: 0.68rem;">ĐỘNG LỰC & THÀNH TÍCH</div>
+                                        <div class="ios-emoji-grid">
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🔥')">🔥</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🚀')">🚀</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🎯')">🎯</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🏆')">🏆</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🥇')">🥇</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🥈')">🥈</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🥉')">🥉</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🏅')">🏅</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🎖️')">🎖️</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('👑')">👑</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('💎')">💎</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🍀')">🍀</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🌈')">🌈</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('☀️')">☀️</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('☕')">☕</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🍕')">🍕</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🍔')">🍔</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🍟')">🍟</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🍦')">🍦</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🧁')">🧁</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🍻')">🍻</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🥂')">🥂</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🎁')">🎁</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🎈')">🎈</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🎉')">🎉</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🎊')">🎊</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('⚡')">⚡</span>
+                                            <span class="ios-emoji-grid-btn" onclick="chenEmoji('🌟')">🌟</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Nút Gửi Tin Nhắn thiết kế mới siêu đẹp (Gradient Blue + Biểu tượng Phi cơ giấy) -->
+                        <button type="submit" 
+                                class="btn-send-modern flex-shrink-0" 
+                                id="btnSendChat" 
+                                title="Gửi tin nhắn">
+                            <i class="bi bi-send-fill" style="font-size: 1rem; margin-left: 2px;"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CỘT THÔNG TIN CÁ NHÂN (THIẾT KẾ MỚI BẮT MẮT & TÍCH HỢP ĐỔI ẢNH ĐẠI DIỆN) -->
+    <div class="col-lg-4 col-xl-3">
+        <div class="d-flex flex-column gap-3">
+            <!-- Thẻ hồ sơ cá nhân cao cấp -->
+            <div class="bento-card p-0 overflow-hidden shadow-sm" style="border-radius: 20px;">
+                <!-- Banner gradient sinh động -->
+                <div style="height: 80px; background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%); position: relative;">
+                    <div class="position-absolute top-0 end-0 p-2.5">
+                        <span class="badge rounded-pill text-white px-2.5 py-1 small fw-semibold" style="background: rgba(255, 255, 255, 0.22); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 0.68rem;">
+                            <i class="bi bi-circle-fill text-success me-1" style="font-size: 0.55rem;"></i> Trực tuyến
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Thân thẻ cá nhân -->
+                <div class="p-3 pt-0 text-center" style="margin-top: -40px;">
+                    <!-- Ảnh đại diện lớn + Nút Camera đổi ảnh -->
+                    <div class="position-relative d-inline-block mb-2">
+                        <div id="userProfileAvatarWrapper" class="shadow-sm position-relative" style="width: 80px; height: 80px; border-radius: 50%; border: 3.5px solid var(--bg-surface); overflow: hidden; background: linear-gradient(135deg, #6366f1, #8b5cf6); margin: 0 auto; display: flex; align-items: center; justify-content: center;">
+                            {% if user.anh_dai_dien %}
+                            <img id="userCurrentAvatarImg" src="{{ user.anh_dai_dien }}" alt="{{ user.ho_ten }}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; document.getElementById('userDefaultAvatarInitial').style.display='flex';">
+                            <div id="userDefaultAvatarInitial" class="avatar-initials w-100 h-100" style="display: none; font-size: 2rem; color: #fff; align-items: center; justify-content: center; font-weight: 700; user-select: none;">
+                                {{ user_initial }}
+                            </div>
+                            {% else %}
+                            <div id="userDefaultAvatarInitial" class="avatar-initials w-100 h-100" style="font-size: 2rem; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; user-select: none;">
+                                {{ user_initial }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Nút Camera bấm đổi ảnh đại diện nhanh -->
+                        <label for="avatarUploadInput" class="avatar-camera-btn" title="Đổi ảnh đại diện">
+                            <i class="bi bi-camera-fill"></i>
+                        </label>
+                    </div>
+
+                    <!-- Tên người dùng & Email & Vai trò bắt mắt -->
+                    <h5 class="fw-bold mb-1" style="font-size: 1.1rem; letter-spacing: -0.01em;">{{ user.ho_ten }}</h5>
+                    <div class="text-muted small mb-2 d-flex align-items-center justify-content-center gap-1.5" style="font-size: 0.8rem;">
+                        <i class="bi bi-envelope-at text-primary"></i> <span>{{ user.email }}</span>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-center gap-1.5 mb-3">
+                        {% if user.vai_tro.value == 'Admin' %}
+                        <span class="badge bg-danger text-white rounded-pill px-3 py-1 fw-semibold shadow-xs" style="font-size: 0.72rem;">
+                            <i class="bi bi-shield-fill-check me-1"></i>Quản trị viên hệ thống
+                        </span>
+                        {% else %}
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.72rem;">
+                            <i class="bi bi-mortarboard-fill me-1"></i>Sinh viên chính quy
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Nút Thao Tác Đổi Ảnh Đại Diện -->
+                    <div class="d-flex flex-column gap-2 pt-2 border-top">
+                        <input type="file" id="avatarUploadInput" accept="image/png, image/jpeg, image/jpg, image/webp" class="d-none" onchange="xuLyUploadAvatar(this)">
+                        <button type="button" class="btn btn-sm btn-modern-primary w-100 rounded-pill py-2 d-flex align-items-center justify-content-center gap-2 fw-semibold" 
+                                onclick="moModalChonAvatar()">
+                            <i class="bi bi-person-bounding-box fs-6"></i>
+                            <span>Chọn avatar sinh viên</span>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-modern-outline w-100 rounded-pill py-2 d-flex align-items-center justify-content-center gap-2 fw-semibold" 
+                                onclick="document.getElementById('avatarUploadInput').click()">
+                            <i class="bi bi-upload text-primary fs-6"></i>
+                            <span>Tải ảnh từ máy tính</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nội quy cộng đồng -->
+            <div class="bento-card p-3">
+                <h6 class="fw-bold mb-2.5 d-flex align-items-center gap-2" style="font-size: 0.88rem;">
+                    <i class="bi bi-shield-check text-primary"></i> Nội Quy Thảo Luận
+                </h6>
+                <ul class="text-muted small ps-3 mb-0 d-flex flex-column gap-2" style="font-size: 0.8rem; line-height: 1.5;">
+                    <li>Giữ thái độ văn minh, tôn trọng bạn bè và thầy cô.</li>
+                    <li>Khuyến khích trao đổi phương pháp học, giải đề thi và chia sẻ tài liệu.</li>
+                    <li>Không spam, không gửi liên kết độc hại hoặc quảng cáo.</li>
+                    <li>Tin nhắn được đồng bộ theo thời gian thực cho tất cả tài khoản.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let lastMessageId = 0;
+let isPolling = false;
+let shouldScrollToBottom = true;
+
+const container = document.getElementById('chatMessagesContainer');
+const threadEl = document.getElementById('chatThread');
+const chatInput = document.getElementById('chatInput');
+const btnSendChat = document.getElementById('btnSendChat');
+
+// Kiểm tra vị trí scroll xem người dùng có đang ở cuối không
+if (container) {
+    container.addEventListener('scroll', () => {
+        const threshold = 80;
+        const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < threshold;
+        shouldScrollToBottom = isNearBottom;
+    });
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    return text.toString().trim()
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+function cuonXuongCuoi(force = false, smooth = false) {
+    if (!container) return;
+    if (force || shouldScrollToBottom) {
+        if (smooth) {
+            container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+        } else {
+            container.scrollTop = container.scrollHeight;
+        }
+    }
+}
+
+// Chèn emoji vào ô nhập liệu
+function chenEmoji(emoji) {
+    if (!chatInput) return;
+    const start = chatInput.selectionStart || chatInput.value.length;
+    const end = chatInput.selectionEnd || chatInput.value.length;
+    const val = chatInput.value;
+    chatInput.value = val.substring(0, start) + emoji + val.substring(end);
+    chatInput.focus();
+    const newPos = start + emoji.length;
+    chatInput.setSelectionRange(newPos, newPos);
+}
+
+// Đóng mở bảng emoji góc phải
+function toggleIosEmoji() {
+    const drawer = document.getElementById('iosEmojiDrawer');
+    if (drawer) {
+        drawer.classList.toggle('d-none');
+    }
+}
+
+// Chuyển tab danh mục emoji
+function chuyenTabEmoji(tabName, btnEl) {
+    const sections = document.querySelectorAll('.emoji-section');
+    sections.forEach(sec => sec.classList.add('d-none'));
+    const target = document.getElementById('tab-' + tabName);
+    if (target) {
+        target.classList.remove('d-none');
+    }
+    const btns = document.querySelectorAll('.emoji-tab-btn');
+    btns.forEach(b => b.classList.remove('active'));
+    if (btnEl) {
+        btnEl.classList.add('active');
+    } else {
+        const firstBtn = document.querySelector('.emoji-tab-btn');
+        if (firstBtn) firstBtn.classList.add('active');
+    }
+}
+
+// Bấm bên ngoài bảng emoji để đóng lại
+document.addEventListener('click', (e) => {
+    const drawer = document.getElementById('iosEmojiDrawer');
+    const btn = document.getElementById('btnToggleEmoji');
+    if (drawer && !drawer.classList.contains('d-none')) {
+        if (!drawer.contains(e.target) && (!btn || !btn.contains(e.target))) {
+            drawer.classList.add('d-none');
+        }
+    }
+});
+
+// Xử lý upload ảnh đại diện mới
+async function xuLyUploadAvatar(input) {
+    if (!input.files || input.files.length === 0) return;
+    const file = input.files[0];
+
+    if (file.size > 5 * 1024 * 1024) {
+        showToast("Dung lượng ảnh tối đa cho phép là 5MB.", "warning");
+        input.value = "";
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+        const res = await fetch("/api/user/avatar", {
+            method: "POST",
+            body: formData
+        });
+
+        if (res.ok) {
+            const data = await res.json();
+            const wrapper = document.getElementById("userProfileAvatarWrapper");
+            if (wrapper) {
+                wrapper.innerHTML = `
+                    <img id="userCurrentAvatarImg" src="${data.avatar_url}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
+                `;
+            }
+            document.querySelectorAll('.user-mini-badge .position-relative').forEach(badge => {
+                let img = badge.querySelector('img');
+                const initial = badge.querySelector('.avatar-initials:not(img)');
+                if (!img) {
+                    img = document.createElement('img');
+                    img.className = 'avatar-initials flex-shrink-0';
+                    img.style.cssText = 'width: 38px; height: 38px; object-fit: cover; border-radius: 12px; border: 2px solid var(--bg-surface); box-shadow: 0 2px 6px rgba(0,0,0,0.08);';
+                    img.alt = 'Avatar';
+                    badge.prepend(img);
+                }
+                img.src = data.avatar_url;
+                img.style.display = 'block';
+                if (initial) initial.style.display = 'none';
+            });
+            showToast("Đã cập nhật ảnh đại diện mới thành công.", "success");
+            taiTinNhan(true);
+        } else {
+            const err = await res.json();
+            showToast(err.detail || "Không thể tải ảnh lên. Vui lòng thử lại.", "danger");
+        }
+    } catch (e) {
+        console.error("Lỗi khi tải ảnh lên:", e);
+        showToast("Lỗi kết nối khi tải ảnh lên.", "danger");
+    } finally {
+        input.value = "";
+    }
+}
+
+let replyingToId = null;
+let currentReactPicker = null;
+let lastMessagesJson = '';
+const messagesMap = {};
+
+// Lưu danh sách tin nhắn server render vào map
+{% if initial_messages %}
+{% for msg in initial_messages %}
+messagesMap[{{ msg.id }}] = {
+    id: {{ msg.id }},
+    sender_name: {{ (msg.sender_name or 'Người dùng') | tojson }},
+    noi_dung: {{ (msg.noi_dung or '') | tojson }}
+};
+{% endfor %}
+{% endif %}
+
+// === Quản lý Trả lời tin nhắn (Reply) ===
+function batDauTraLoi(msgId) {
+    const msg = messagesMap[msgId];
+    if (!msg) return;
+
+    replyingToId = msgId;
+    const bar = document.getElementById('replyPreviewBar');
+    const senderEl = document.getElementById('replySenderName');
+    const snippetEl = document.getElementById('replySnippet');
+    if (bar && senderEl && snippetEl) {
+        senderEl.textContent = msg.sender_name || 'Người dùng';
+        snippetEl.textContent = (msg.noi_dung || '').substring(0, 60);
+        bar.classList.remove('d-none');
+    }
+    chatInput.focus();
+}
+
+function huyTraLoi() {
+    replyingToId = null;
+    const bar = document.getElementById('replyPreviewBar');
+    if (bar) {
+        bar.classList.add('d-none');
+    }
+}
+
+// === Quản lý Thả cảm xúc (Reactions) ===
+function moReactPicker(msgId, btnEl, event) {
+    if (event) {
+        event.stopPropagation();
+        event.preventDefault();
+    }
+
+    if (currentReactPicker) {
+        const prevId = currentReactPicker.dataset.msgId;
+        currentReactPicker.remove();
+        currentReactPicker = null;
+        if (prevId == msgId) return;
+    }
+
+    const emojis = ['❤️', '👍', '😂', '😮', '😢', '😡', '🔥'];
+    const picker = document.createElement('div');
+    picker.id = 'floatingReactPicker';
+    picker.dataset.msgId = msgId;
+    picker.className = 'shadow-lg border d-flex gap-1 align-items-center p-1 rounded-pill';
+    picker.style.cssText = `
+        position: fixed;
+        background: var(--bg-surface);
+        z-index: 2000;
+        border-color: var(--border-subtle) !important;
+        box-shadow: var(--shadow-float) !important;
+        user-select: none;
+    `;
+
+    emojis.forEach(em => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.innerHTML = em;
+        btn.className = 'border-0 bg-transparent p-0 rounded-circle';
+        btn.style.cssText = 'font-size: 1.35rem; line-height: 1; cursor: pointer; transition: transform 0.12s ease; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;';
+        btn.onmouseenter = () => { btn.style.transform = 'scale(1.35)'; btn.style.background = 'rgba(0,0,0,0.06)'; };
+        btn.onmouseleave = () => { btn.style.transform = 'scale(1)'; btn.style.background = 'transparent'; };
+        btn.onclick = (e) => {
+            e.stopPropagation();
+            xuLyReact(msgId, em, e);
+            picker.remove();
+            currentReactPicker = null;
+        };
+        picker.appendChild(btn);
+    });
+
+    document.body.appendChild(picker);
+    currentReactPicker = picker;
+
+    // Định vị picker ngay phía trên nút bấm
+    const rect = btnEl.getBoundingClientRect();
+    const pickerWidth = 270;
+    let left = rect.left + rect.width / 2 - pickerWidth / 2;
+    if (left < 10) left = 10;
+    if (left + pickerWidth > window.innerWidth - 10) left = window.innerWidth - pickerWidth - 10;
+    let top = rect.top - 46;
+    if (top < 10) top = rect.bottom + 8;
+
+    picker.style.left = left + 'px';
+    picker.style.top = top + 'px';
+}
+
+document.addEventListener('click', (e) => {
+    if (currentReactPicker && !currentReactPicker.contains(e.target) && !e.target.closest('.btn-hover-action')) {
+        currentReactPicker.remove();
+        currentReactPicker = null;
+    }
+});
+
+function applyOptimisticReaction(msgId, emoji) {
+    const row = document.querySelector(`.chat-msg-row[data-msg-id="${msgId}"]`);
+    if (!row) return;
+    const bubbleWrap = row.querySelector('.position-relative');
+    if (!bubbleWrap) return;
+
+    let badgePin = bubbleWrap.querySelector('.reaction-badge-pinned');
+    if (!badgePin) {
+        badgePin = document.createElement('div');
+        const isMe = row.classList.contains('align-items-end');
+        badgePin.className = `reaction-badge-pinned ${isMe ? 'reaction-pinned-left' : 'reaction-pinned-right'}`;
+        bubbleWrap.classList.add('has-reactions');
+        bubbleWrap.appendChild(badgePin);
+    }
+
+    const pills = Array.from(badgePin.querySelectorAll('.reaction-pill'));
+    const existing = pills.find(p => p.textContent.trim().startsWith(emoji));
+    if (existing) {
+        const countEl = existing.querySelector('.count');
+        const curCount = countEl ? parseInt(countEl.textContent, 10) : 1;
+        if (existing.classList.contains('reacted')) {
+            if (curCount <= 1) {
+                existing.remove();
+                if (badgePin.children.length === 0) {
+                    badgePin.remove();
+                    bubbleWrap.classList.remove('has-reactions');
+                }
+            } else {
+                existing.classList.remove('reacted');
+                if (curCount - 1 <= 1) countEl.remove();
+                else countEl.textContent = String(curCount - 1);
+            }
+        } else {
+            existing.classList.add('reacted');
+            const nextCount = curCount + 1;
+            if (countEl) countEl.textContent = String(nextCount);
+            else existing.insertAdjacentHTML('beforeend', `<span class="count ms-0.5">${nextCount}</span>`);
+        }
+    } else {
+        const pill = document.createElement('span');
+        pill.className = 'reaction-pill reacted';
+        pill.textContent = emoji;
+        pill.onclick = (ev) => xuLyReact(msgId, emoji, ev);
+        badgePin.appendChild(pill);
+    }
+}
+
+async function xuLyReact(msgId, emoji, event) {
+    if (event) {
+        event.stopPropagation();
+    }
+    // Optimistic UI ngay lập tức
+    applyOptimisticReaction(msgId, emoji);
+    try {
+        const res = await fetch(`/api/chat/messages/${msgId}/react`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ emoji })
+        });
+        if (res.ok) {
+            taiTinNhan(false, true);
+        }
+    } catch (err) {
+        console.error('Lỗi khi thả cảm xúc:', err);
+        taiTinNhan(false, true);
+    }
+}
+
+function buildReplyHtml(replyTo, isMe) {
+    if (!replyTo) return '';
+    const safeSender = escapeHtml(replyTo.sender_name || 'Người dùng');
+    const safeContent = escapeHtml((replyTo.noi_dung || '').trim());
+    return `<div class="chat-reply-quote" style="background: var(--primary-soft); border-left: 3px solid var(--primary); color: var(--text-main);"><i class="bi bi-reply-fill text-primary me-1"></i><strong class="text-primary">${safeSender}:</strong> ${safeContent}</div>`;
+}
+
+function buildReactionsHtml(reactions, msgId, isMe) {
+    if (!reactions || Object.keys(reactions).length === 0) return '';
+    // isMe (bên phải): Ghim ở góc dưới bên ngoài tin (bên trái) -> reaction-pinned-left
+    // other (bên trái): Ghim ở góc dưới bên ngoài tin (bên phải) -> reaction-pinned-right
+    const pinClass = isMe ? 'reaction-pinned-left' : 'reaction-pinned-right';
+    let pills = `<div class="reaction-badge-pinned ${pinClass}">`;
+    for (const [emoji, info] of Object.entries(reactions)) {
+        const activeCls = info.reacted_by_me ? 'reacted' : '';
+        const names = (info.reactors && info.reactors.length > 0) ? info.reactors.join(', ') : 'Ai đó';
+        const titleText = `${names} đã thả ${emoji}`;
+        const countHtml = info.count > 1 ? `<span class="count ms-0.5">${info.count}</span>` : '';
+        pills += `<span class="reaction-pill ${activeCls}" onclick="xuLyReact(${msgId}, '${emoji}', event)" title="${titleText}">${emoji}${countHtml}</span>`;
+    }
+    pills += `</div>`;
+    return pills;
+}
+
+function renderDanhSachTinNhan(messages) {
+    if (!threadEl) return;
+    if (messages.length === 0) {
+        threadEl.innerHTML = `
+            <div class="text-center text-muted py-5" id="chatEmptyState">
+                <i class="bi bi-chat-dots fs-1 d-block mb-2 text-primary opacity-50"></i>
+                <div>Chưa có tin nhắn nào trong phòng. Hãy là người đầu tiên gửi lời chào! 👋</div>
+            </div>
+        `;
+        return;
+    }
+
+    // Cập nhật messagesMap
+    messages.forEach(m => {
+        messagesMap[m.id] = m;
+    });
+
+    let html = `
+        <div class="d-flex justify-content-center mb-3">
+            <span class="badge bg-surface text-muted border rounded-pill px-3 py-1 shadow-xs" style="font-size: 0.72rem; font-weight: 500;">
+                <i class="bi bi-shield-lock-fill text-primary me-1"></i> Kênh thảo luận học tập chung
+            </span>
+        </div>
+    `;
+
+    messages.forEach(msg => {
+        const safeContent = escapeHtml((msg.noi_dung || '').trim());
+        const nameParts = (msg.sender_name || 'U').trim().split(/\s+/);
+        const initial = nameParts[nameParts.length - 1].charAt(0).toUpperCase();
+        const replyHtml = buildReplyHtml(msg.reply_to, msg.is_me);
+        const reactionsHtml = buildReactionsHtml(msg.reactions, msg.id, msg.is_me);
+        const hasReactions = msg.reactions && Object.keys(msg.reactions).length > 0;
+        const rxWrapClass = hasReactions ? 'has-reactions' : '';
+
+        if (msg.is_me) {
+            html += `
+                <div class="chat-msg-row w-100 d-flex flex-column align-items-end" data-msg-id="${msg.id}">
+                    <div class="d-flex align-items-center gap-1.5 flex-row-reverse" style="max-width: 65%;">
+                        <div class="position-relative d-flex flex-column align-items-end ${rxWrapClass}">
+                            ${replyHtml}
+                            <div class="chat-bubble-me" title="${msg.thoi_gian}">${safeContent}</div>
+                            ${reactionsHtml}
+                        </div>
+                        <div class="chat-hover-actions">
+                            <button type="button" class="btn-hover-action" onclick="batDauTraLoi(${msg.id})" title="Trả lời">
+                                <i class="bi bi-reply-fill"></i>
+                            </button>
+                            <button type="button" class="btn-hover-action" onclick="moReactPicker(${msg.id}, this, event)" title="Thả cảm xúc">
+                                😊
+                            </button>
+                        </div>
+                    </div>
+                    <span class="chat-time-tag pe-1">${msg.thoi_gian}</span>
+                </div>
+            `;
+        } else {
+            const badgeRole = msg.is_admin 
+                ? `<span class="badge bg-danger text-white rounded-pill px-1.5 py-0.2" style="font-size: 0.6rem;">Admin</span>`
+                : `<span class="badge bg-secondary-subtle text-secondary rounded-pill px-1.5 py-0.2" style="font-size: 0.6rem;">Sinh viên</span>`;
+            
+            const avatarBg = msg.is_admin 
+                ? 'background: #dc2626; color: #fff;' 
+                : 'background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;';
+
+            let avatarEl = '';
+            if (msg.sender_avatar) {
+                avatarEl = `<img src="${escapeHtml(msg.sender_avatar)}" class="flex-shrink-0 rounded-circle shadow-xs" style="width: 34px; height: 34px; object-fit: cover; border: 1.5px solid var(--border-subtle); margin-top: 2px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="display: none; width: 34px; height: 34px; font-size: 0.85rem; font-weight: 700; align-items: center; justify-content: center; margin-top: 2px; ${avatarBg}">${initial}</div>`;
+            } else {
+                avatarEl = `<div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="width: 34px; height: 34px; font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 2px; ${avatarBg}">${initial}</div>`;
+            }
+
+            html += `
+                <div class="chat-msg-row w-100 d-flex align-self-start align-items-end gap-2" data-msg-id="${msg.id}">
+                    ${avatarEl}
+                    <div class="d-flex flex-column align-items-start" style="max-width: calc(65% - 42px);">
+                        <div class="d-flex align-items-center gap-1.5 mb-0.5 px-1 flex-wrap">
+                            <span class="chat-sender-info fw-semibold">${escapeHtml(msg.sender_name)}</span>
+                            ${badgeRole}
+                        </div>
+                        <div class="d-flex align-items-center gap-1.5">
+                            <div class="position-relative d-flex flex-column align-items-start ${rxWrapClass}">
+                                ${replyHtml}
+                                <div class="chat-bubble-other" title="${msg.thoi_gian}">${safeContent}</div>
+                                ${reactionsHtml}
+                            </div>
+                            <div class="chat-hover-actions">
+                                <button type="button" class="btn-hover-action" onclick="batDauTraLoi(${msg.id})" title="Trả lời">
+                                    <i class="bi bi-reply-fill"></i>
+                                </button>
+                                <button type="button" class="btn-hover-action" onclick="moReactPicker(${msg.id}, this, event)" title="Thả cảm xúc">
+                                    😊
+                                </button>
+                            </div>
+                        </div>
+                        <span class="chat-time-tag ps-1">${msg.thoi_gian}</span>
+                    </div>
+                </div>
+            `;
+        }
+    });
+
+    threadEl.innerHTML = html;
+}
+
+async function taiTinNhan(forceScroll = false, forceRender = false, smooth = false) {
+    if (isPolling) return;
+    isPolling = true;
+
+    try {
+        const res = await fetch('/api/chat/messages?limit=100');
+        if (!res.ok) {
+            console.error("Lỗi khi tải tin nhắn chat:", res.statusText);
+            return;
+        }
+
+        const messages = await res.json();
+        const loadingEl = document.getElementById('chatLoadingState');
+        if (loadingEl) loadingEl.remove();
+
+        const currentJson = JSON.stringify(messages);
+        if (currentJson === lastMessagesJson && !forceRender && !forceScroll) {
+            return; // Dữ liệu không thay đổi
+        }
+        lastMessagesJson = currentJson;
+
+        const maxId = messages.reduce((max, m) => Math.max(max, m.id), 0);
+        lastMessageId = maxId;
+
+        renderDanhSachTinNhan(messages);
+        setTimeout(() => cuonXuongCuoi(forceScroll, smooth), 50);
+
+    } catch (e) {
+        console.error("Lỗi khi kết nối API chat:", e);
+    } finally {
+        isPolling = false;
+    }
+}
+
+async function xuLyGuiTinNhan(e) {
+    if (e) e.preventDefault();
+    const noiDung = chatInput.value.trim();
+    if (!noiDung) return;
+
+    chatInput.disabled = true;
+    btnSendChat.disabled = true;
+
+    const payload = { noi_dung: noiDung };
+    if (replyingToId) {
+        payload.reply_to_id = replyingToId;
+    }
+
+    try {
+        const res = await fetch('/api/chat/messages', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (res.ok) {
+            chatInput.value = '';
+            huyTraLoi();
+            await taiTinNhan(true, true, true);
+        } else {
+            const err = await res.json();
+            showToast(err.detail || "Không thể gửi tin nhắn. Vui lòng thử lại.", "danger");
+        }
+    } catch (err) {
+        console.error("Lỗi khi gửi tin nhắn:", err);
+        showToast("Lỗi kết nối khi gửi tin nhắn.", "danger");
+    } finally {
+        chatInput.disabled = false;
+        btnSendChat.disabled = false;
+        chatInput.focus();
+    }
+}
+
+// Khởi chạy khi load trang
+document.addEventListener('DOMContentLoaded', () => {
+    // Khởi tạo tab emotions
+    chuyenTabEmoji('emotions');
+
+    // Khởi tạo lastMessageId từ dữ liệu render server-side (nếu có)
+    {% if initial_messages and initial_messages|length > 0 %}
+    lastMessageId = {{ initial_messages[-1].id }};
+    cuonXuongCuoi(true, false);
+    // Đồng bộ trạng thái client với server
+    setTimeout(() => {
+        taiTinNhan(true, true, false);
+    }, 600);
+    {% else %}
+    taiTinNhan(true, false, false);
+    {% endif %}
+
+    // Cuộn tức thì xuống tin nhắn mới nhất không gây hiệu ứng lăn từ trên xuống
+    cuonXuongCuoi(true, false);
+    requestAnimationFrame(() => cuonXuongCuoi(true, false));
+
+    // Polling tự động mỗi 3 giây để nhận tin nhắn mới
+    setInterval(() => {
+        taiTinNhan(false, false, false);
+    }, 3000);
+});
+
+// Đảm bảo khi tất cả tài nguyên/ảnh đã tải xong vẫn ở vị trí tin nhắn mới nhất
+window.addEventListener('load', () => {
+    cuonXuongCuoi(true, false);
+});
+</script>
+{% endblock %}

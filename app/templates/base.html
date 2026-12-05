@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}StudyPlan - Không Gian Học Tập Trẻ Trung & Thông Minh{% endblock %}</title>
+    <link rel="icon" type="image/png" href="/static/img/logo-grad.png">
+    <link rel="apple-touch-icon" href="/static/img/logo-grad.png">
+    <script>
+        window.applyTheme = function(theme) {
+            var targetTheme = (theme === 'dark') ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', targetTheme);
+            document.documentElement.setAttribute('data-bs-theme', targetTheme);
+            var icon = document.getElementById('themeToggleIcon');
+            if (icon) {
+                if (targetTheme === 'dark') {
+                    icon.className = 'bi bi-sun-fill text-warning';
+                } else {
+                    icon.className = 'bi bi-moon-stars-fill text-muted';
+                }
+            }
+        };
+        window.toggleAppTheme = function(e) {
+            if (e && e.stopPropagation) e.stopPropagation();
+            if (e && e.preventDefault) e.preventDefault();
+            var current = document.documentElement.getAttribute('data-theme') || 'light';
+            var next = current === 'dark' ? 'light' : 'dark';
+            window.applyTheme(next);
+            try { localStorage.setItem('studyplan-theme', next); } catch(err){}
+        };
+
+        (function() {
+            var savedTheme = 'light';
+            try { savedTheme = localStorage.getItem('studyplan-theme') || 'light'; } catch(e){}
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            document.documentElement.setAttribute('data-bs-theme', savedTheme);
+
+            try { 
+                localStorage.removeItem('studyplan-accent'); 
+                document.documentElement.removeAttribute('data-accent');
+                localStorage.removeItem('studyplan-wallpaper');
+                document.documentElement.removeAttribute('data-wallpaper');
+                document.documentElement.style.removeProperty('--app-wallpaper');
+            } catch(e){}
+
+            document.addEventListener('DOMContentLoaded', function() {
+                var cur = document.documentElement.getAttribute('data-theme') || 'light';
+                window.applyTheme(cur);
+            });
+        })();
+    </script>
+    <!-- Google Fonts Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Custom Minimalist App CSS -->
+    <link rel="stylesheet" href="/static/css/style.css?v=5.6.0">
+    {% block styles %}{% endblock %}
+</head>
+<body>
+    <div class="app-wrapper">
+        {% if user %}
+        <!-- MINIMALIST SIDEBAR CHO HỌC SINH / SINH VIÊN -->
+        <aside class="app-sidebar" id="appSidebar">
+            <!-- Brand Header -->
+            <a href="{% if user and user.vai_tro.value == 'Admin' %}/admin{% else %}/dashboard{% endif %}" class="sidebar-brand">
+                <div class="brand-logo-wrap">
+                    <img src="/static/img/logo-grad.webp" alt="Logo Đại học Hải Phòng" class="brand-logo-img">
+                </div>
+                <div class="d-flex flex-column">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="brand-title">StudyPlan</span>
+                        <span class="brand-tag">v2.0</span>
+                    </div>
+                    <span class="brand-subtitle">{% if user and user.vai_tro.value == 'Admin' %}Hệ thống Quản trị viên{% else %}Kế hoạch học tập cá nhân{% endif %}</span>
+                </div>
+            </a>
+
+            <!-- Navigation Links -->
+            <ul class="sidebar-nav">
+                {% if user and user.vai_tro.value == 'Admin' %}
+                <!-- MENU DÀNH RIÊNG CHO QUẢN TRỊ VIÊN (CHỈ CỘNG ĐỒNG VÀ QUẢN TRỊ) -->
+                <div class="nav-section-title text-danger">Quản Trị</div>
+                <li>
+                    <a href="/admin" class="nav-item-link text-danger {% if active_page == 'admin' %}active{% endif %}">
+                        <i class="bi bi-shield-check text-danger"></i>
+                        <span class="fw-bold">Quản trị hệ thống</span>
+                    </a>
+                </li>
+
+                <div class="nav-section-title mt-3">Cộng Đồng</div>
+                <li>
+                    <a href="/announcements" class="nav-item-link {% if active_page == 'announcements' %}active{% endif %}">
+                        <i class="bi bi-bell-fill"></i>
+                        <span>Tin Học Vụ</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/chat" class="nav-item-link {% if active_page == 'chat' %}active{% endif %}">
+                        <i class="bi bi-chat-dots-fill"></i>
+                        <span>Nhóm Chat Chung</span>
+                    </a>
+                </li>
+
+                <div class="nav-section-title mt-3">Cá Nhân</div>
+                <li>
+                    <a href="/profile" class="nav-item-link {% if active_page == 'profile' %}active{% endif %}">
+                        <i class="bi bi-person-gear"></i>
+                        <span>Tài khoản của tôi</span>
+                    </a>
+                </li>
+                {% else %}
+                <!-- MENU DÀNH CHO HỌC SINH / SINH VIÊN -->
+                <!-- 1. Hôm Nay (Trang chủ chính) -->
+                <li>
+                    <a href="/dashboard" class="nav-item-link {% if active_page == 'dashboard' %}active{% endif %}">
+                        <i class="bi bi-house-door-fill text-primary"></i>
+                        <span class="fw-bold">Hôm nay</span>
+                    </a>
+                </li>
+
+                <!-- 2. Học Tập -->
+                <div class="nav-section-title mt-2">Học Tập</div>
+                <li>
+                    <a href="/tasks" class="nav-item-link {% if active_page == 'tasks' %}active{% endif %}">
+                        <i class="bi bi-check2-circle"></i>
+                        <span>Nhiệm vụ & Bài tập</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/courses" class="nav-item-link {% if active_page == 'courses' %}active{% endif %}">
+                        <i class="bi bi-book-half"></i>
+                        <span>Học phần & Mục tiêu</span>
+                    </a>
+                </li>
+
+                <!-- 3. Lịch Biểu -->
+                <div class="nav-section-title mt-2">Lịch Biểu</div>
+                <li>
+                    <a href="/calendar" class="nav-item-link {% if active_page == 'calendar' %}active{% endif %}">
+                        <i class="bi bi-calendar3"></i>
+                        <span>Thời khóa biểu & Ôn tập</span>
+                    </a>
+                </li>
+
+                <!-- 4. Hiệu Suất -->
+                <div class="nav-section-title mt-2">Hiệu Suất</div>
+                <li>
+                    <a href="/weekly-report" class="nav-item-link {% if active_page == 'weekly_report' %}active{% endif %}">
+                        <i class="bi bi-bar-chart-line-fill"></i>
+                        <span>Báo cáo tuần</span>
+                    </a>
+                </li>
+
+                <!-- 5. Cộng Đồng -->
+                <div class="nav-section-title mt-2">Cộng Đồng</div>
+                <li>
+                    <a href="/announcements" class="nav-item-link {% if active_page == 'announcements' %}active{% endif %}">
+                        <i class="bi bi-bell-fill"></i>
+                        <span>Tin Học Vụ</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/chat" class="nav-item-link {% if active_page == 'chat' %}active{% endif %}">
+                        <i class="bi bi-chat-dots-fill"></i>
+                        <span>Nhóm Chat Chung</span>
+                    </a>
+                </li>
+
+                <!-- 6. Cá Nhân -->
+                <div class="nav-section-title mt-2">Cá Nhân</div>
+                <li>
+                    <a href="/profile" class="nav-item-link {% if active_page == 'profile' %}active{% endif %}">
+                        <i class="bi bi-person-gear"></i>
+                        <span>Tài khoản của tôi</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+
+            <!-- Sidebar Footer - User Profile -->
+            <div class="sidebar-footer">
+                <div class="user-mini-badge">
+                    <div class="position-relative" style="cursor: pointer;" onclick="moModalChonAvatar()" title="Đổi ảnh đại diện sinh viên">
+                        {% if user.anh_dai_dien %}
+                        <img src="{{ user.anh_dai_dien }}" class="avatar-initials flex-shrink-0" style="width: 38px; height: 38px; object-fit: cover; border-radius: 12px; border: 2px solid var(--bg-surface); box-shadow: 0 2px 6px rgba(0,0,0,0.08);" alt="{{ user.ho_ten }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <div class="avatar-initials" style="display: none; border-radius: 12px;">
+                            {{ user.ho_ten[:1] | upper }}
+                        </div>
+                        {% else %}
+                        <div class="avatar-initials" style="border-radius: 12px;">
+                            {{ user.ho_ten[:1] | upper }}
+                        </div>
+                        {% endif %}
+                        <span class="position-absolute bottom-0 end-0 bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 14px; height: 14px; font-size: 8px; border: 1.5px solid var(--bg-surface);">
+                            <i class="bi bi-pencil-fill"></i>
+                        </span>
+                    </div>
+                    <a href="/profile" class="overflow-hidden flex-grow-1 text-decoration-none" title="Mở trang Tài khoản cá nhân">
+                        <div class="fw-bold text-truncate" id="sidebarUserName" style="font-size: 0.85rem; color: var(--text-main);">{{ user.ho_ten }}</div>
+                        <div class="text-muted text-truncate" style="font-size: 0.72rem;">{{ user.email }}</div>
+                    </a>
+                    <button class="btn btn-link text-muted p-1 border-0" title="Đăng xuất" style="font-size: 1.05rem; padding: 0;" onclick="xacNhanDangXuat()"><i class="bi bi-box-arrow-right"></i></button>
+                </div>
+            </div>
+        </aside>
+        <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleMobileSidebar(false)"></div>
+        {% endif %}
+
+        <!-- MAIN CONTENT CONTAINER -->
+        <main class="app-main">
+            {% if user %}
+            <!-- Topbar Sticky Header -->
+            <header class="app-topbar">
+                <div class="d-flex align-items-center gap-2 gap-md-3">
+                    <button class="icon-btn d-lg-none" id="mobileMenuBtn" onclick="toggleMobileSidebar()" aria-label="Mở menu">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <div class="d-none d-md-flex align-items-center text-muted px-3 py-1 rounded-pill" style="font-size: 0.82rem; font-weight: 600; background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle);">
+                        <i class="bi bi-calendar2-week me-2 text-primary"></i>
+                        <span id="currentDateStr"></span>
+                    </div>
+                    {% if user.vai_tro.value != 'Admin' %}
+                    <button type="button" class="topbar-search-trigger d-none d-sm-inline-flex" id="btnOpenCmdK" onclick="openQuickSearchModal()" title="Tìm nhanh môn học, bài tập, lịch (Ctrl+K)">
+                        <i class="bi bi-search"></i>
+                        <span>Tìm nhanh...</span>
+                        <span class="kbd-shortcut">Ctrl+K</span>
+                    </button>
+                    <button type="button" class="icon-btn d-inline-flex d-sm-none" onclick="openQuickSearchModal()" title="Tìm nhanh (Ctrl+K)">
+                        <i class="bi bi-search"></i>
+                    </button>
+                    {% endif %}
+                </div>
+
+                <div class="topbar-actions">
+                    {% if user.vai_tro.value != 'Admin' %}
+                    <!-- Pomodoro Focus Timer (25m Học / 5m Nghỉ) -->
+                    <div class="dropdown">
+                        <button type="button" class="pomodoro-pill" id="pomodoroTopbarBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Đồng hồ tập trung Pomodoro (25p học / 5p nghỉ)">
+                            <i class="bi bi-stopwatch text-primary" id="pomodoroTopbarIcon"></i>
+                            <span class="font-mono" id="pomodoroDisplay">25:00</span>
+                            <span class="badge rounded-pill bg-primary-subtle text-primary font-mono d-none d-md-inline" id="pomodoroTodayBadge" style="font-size: 0.68rem;">0 phiên</span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end shadow-lg border p-3" style="width: 310px; border-radius: 18px;">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-bold small"><i class="bi bi-stopwatch-fill text-primary me-1"></i> Tập trung Pomodoro</span>
+                                <span class="badge-pill-modern badge-course font-mono" id="pomodoroDropdownCount">Hôm nay: 0 phiên</span>
+                            </div>
+
+                            <div class="btn-group w-100 mb-3 p-1 rounded-pill" style="background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle);">
+                                <button type="button" class="btn btn-sm rounded-pill fw-semibold view-switch-btn active" id="pomoModeFocusBtn" onclick="setPomodoroMode('FOCUS')">25p Học</button>
+                                <button type="button" class="btn btn-sm rounded-pill fw-semibold view-switch-btn" id="pomoModeBreakBtn" onclick="setPomodoroMode('BREAK')">5p Nghỉ</button>
+                            </div>
+
+                            <div class="text-center py-2 mb-2 rounded-3" style="background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle);">
+                                <div class="fw-bold font-mono" id="pomodoroLargeDisplay" style="font-size: 2rem; letter-spacing: 0.03em; color: var(--text-main);">25:00</div>
+                                <div class="text-muted" id="pomodoroModeLabel" style="font-size: 0.72rem;">Phiên học tập trung (25 phút)</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label text-muted mb-1" style="font-size: 0.72rem; font-weight: 600;">Gắn với nhiệm vụ đang làm</label>
+                                <select id="pomodoroTaskSelect" class="form-select form-select-sm">
+                                    <option value="">-- Không gắn nhiệm vụ cụ thể --</option>
+                                </select>
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-primary btn-sm rounded-pill flex-grow-1 fw-bold" id="pomoToggleBtn" onclick="togglePomodoroTimer()">
+                                    <i class="bi bi-play-fill me-1"></i>Bắt đầu
+                                </button>
+                                <button type="button" class="btn btn-light btn-sm rounded-pill px-3 border" onclick="resetPomodoroTimer()" title="Đặt lại">
+                                    <i class="bi bi-arrow-counterclockwise"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Theme Toggle Button -->
+                    <button class="icon-btn" id="themeToggleBtn" onclick="toggleAppTheme(event)" title="Chuyển chế độ Sáng / Tối" style="position: relative; z-index: 1060;">
+                        <i class="bi bi-moon-stars-fill text-muted" id="themeToggleIcon" style="pointer-events: none;"></i>
+                    </button>
+
+                    <!-- Onboarding Help Button -->
+                    <button class="icon-btn" onclick="moLaiOnboarding()" title="Hướng dẫn & Thiết lập (Onboarding)">
+                        <i class="bi bi-question-circle text-muted"></i>
+                    </button>
+
+                    <!-- Notifications Dropdown -->
+                    <div class="dropdown">
+                        <button class="icon-btn position-relative" data-bs-toggle="dropdown" aria-expanded="false" title="Thông báo">
+                            <i class="bi bi-bell {% if notifications %}anim-bell-ring text-danger{% endif %}"></i>
+                            {% if notifications %}
+                            <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" id="notifUnreadBadge" style="width: 10px; height: 10px;">
+                                <span class="visually-hidden">New alerts</span>
+                            </span>
+                            <script>
+                                // Rung thiết bị (vibrate API) khi có thông báo sắp đến hạn
+                                document.addEventListener("DOMContentLoaded", function() {
+                                    const isMuted = localStorage.getItem('muteNotifications') === 'true';
+                                    const toggleEl = document.getElementById('toggleMuteNotifications');
+                                    if (toggleEl) {
+                                        toggleEl.checked = !isMuted;
+                                    }
+
+                                    const hasDeadline = {% set ns = namespace(found=false) %}{% for n in notifications %}{% if n.loai == 'canh_bao_do' or n.loai == 'chuong_thong_bao' %}{% set ns.found = true %}{% endif %}{% endfor %}{{ 'true' if ns.found else 'false' }};
+                                    if (!isMuted && hasDeadline) {
+                                        if (navigator.vibrate) {
+                                            // Rung nhịp điệu: 200ms rung, 100ms nghỉ, 200ms rung
+                                            navigator.vibrate([200, 100, 200, 100, 400]);
+                                        }
+                                    } else if (isMuted) {
+                                        // Tắt hiệu ứng rung chuông trực quan nếu người dùng đã tắt
+                                        const bellIcon = document.querySelector('.bi-bell');
+                                        if (bellIcon) {
+                                            bellIcon.classList.remove('anim-bell-ring');
+                                            bellIcon.classList.remove('text-danger');
+                                        }
+                                    }
+                                });
+
+                                function toggleMuteState(el) {
+                                    localStorage.setItem('muteNotifications', !el.checked);
+                                    const bellIcon = document.querySelector('.bi-bell');
+                                    if (bellIcon) {
+                                        if (!el.checked) {
+                                            bellIcon.classList.remove('anim-bell-ring', 'text-danger');
+                                        } else {
+                                            bellIcon.classList.add('anim-bell-ring', 'text-danger');
+                                        }
+                                    }
+                                }
+                            </script>
+                            {% endif %}
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-0" style="width: 320px; border-radius: 18px; overflow: hidden;">
+                            <div class="p-3 border-bottom d-flex flex-column gap-2" style="background: var(--bg-surface-subtle);">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold fs-6"><i class="bi bi-bell me-1 text-primary"></i> Nhắc việc tự động</span>
+                                    {% if notifications %}
+                                    <button class="btn btn-sm text-primary p-0 fw-semibold" id="btnMarkNotificationsRead" style="font-size: 0.75rem;">Đánh dấu đã đọc</button>
+                                    {% endif %}
+                                </div>
+                                <div class="form-check form-switch m-0 d-flex justify-content-between align-items-center p-0">
+                                    <label class="form-check-label small text-muted" for="toggleMuteNotifications">Cho phép chuông & rung</label>
+                                    <input class="form-check-input ms-0" type="checkbox" role="switch" id="toggleMuteNotifications" checked onchange="toggleMuteState(this)">
+                                </div>
+                            </div>
+                            <div class="list-group list-group-flush" style="max-height: 320px; overflow-y: auto;">
+                                {% if notifications %}
+                                    {% for notif in notifications %}
+                                    <a href="/tasks" class="list-group-item list-group-item-action p-3 border-0 border-bottom text-decoration-none {% if notif.loai == 'CANH_BAO_DO' or notif.loai == 'canh_bao_do' %}notif-item-urgent{% else %}notif-item-default{% endif %} {% if notif.loai == 'canh_bao_do' or notif.loai == 'chuong_thong_bao' or notif.loai == 'CANH_BAO_DO' %}anim-vibrate{% endif %}">
+                                        <div class="d-flex align-items-start gap-2">
+                                            {% if notif.loai == 'canh_bao_do' or notif.loai == 'CANH_BAO_DO' %}
+                                            <i class="bi bi-exclamation-circle-fill text-danger fs-5 mt-1"></i>
+                                            {% else %}
+                                            <i class="bi bi-bell-fill text-warning fs-5 mt-1"></i>
+                                            {% endif %}
+                                            <div>
+                                                <p class="mb-1 fw-semibold text-wrap" style="font-size: 0.84rem; line-height: 1.3; color: var(--text-main);">{{ notif.noi_dung }}</p>
+                                                <small class="text-muted" style="font-size: 0.72rem;">{{ notif.thoi_gian.strftime('%d/%m/%Y %H:%M') }}</small>
+                                            </div>
+                                        </div>
+                                    </a>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="p-4 text-center text-muted">
+                                        <i class="bi bi-check2-all text-success fs-3 d-block mb-1"></i>
+                                        <span class="small">Không có lời nhắc nào chưa đọc!</span>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+            {% endif %}
+
+            <!-- Dynamic Body Page Content -->
+            <div class="main-content">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    {% if user %}
+    <!-- MOBILE BOTTOM NAVIGATION -->
+    <nav class="mobile-bottom-nav">
+        {% if user.vai_tro.value == 'Admin' %}
+        <a href="/admin" class="mobile-nav-item {% if active_page == 'admin' %}active{% endif %}">
+            <i class="bi bi-shield-check"></i>
+            <span>Quản trị</span>
+        </a>
+        <a href="/announcements" class="mobile-nav-item {% if active_page == 'announcements' %}active{% endif %}">
+            <i class="bi bi-bell-fill"></i>
+            <span>Tin học vụ</span>
+        </a>
+        <a href="/chat" class="mobile-nav-item {% if active_page == 'chat' %}active{% endif %}">
+            <i class="bi bi-chat-dots-fill"></i>
+            <span>Chat</span>
+        </a>
+        {% else %}
+        <a href="/dashboard" class="mobile-nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+            <i class="bi bi-house-door-fill"></i>
+            <span>Hôm nay</span>
+        </a>
+        <a href="/tasks" class="mobile-nav-item {% if active_page == 'tasks' %}active{% endif %}">
+            <i class="bi bi-check2-circle"></i>
+            <span>Nhiệm vụ</span>
+        </a>
+        <a href="javascript:void(0)" onclick="moModalThemNhiemVuNhanh()" class="mobile-nav-item" title="Thêm nhiệm vụ">
+            <div style="width: 44px; height: 44px; background: linear-gradient(135deg, #4f46e5, #6366f1); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4); margin-top: -16px;">
+                <i class="bi bi-plus-lg fs-5"></i>
+            </div>
+            <span>Thêm</span>
+        </a>
+        <a href="/calendar" class="mobile-nav-item {% if active_page == 'calendar' %}active{% endif %}">
+            <i class="bi bi-calendar3"></i>
+            <span>Lịch</span>
+        </a>
+        <a href="/chat" class="mobile-nav-item {% if active_page == 'chat' %}active{% endif %}">
+            <i class="bi bi-chat-dots-fill"></i>
+            <span>Chat</span>
+        </a>
+        {% endif %}
+    </nav>
+
+    <!-- Modal Tìm Kiếm Nhanh (Ctrl + K) -->
+    <div class="modal fade" id="modalQuickSearch" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 580px;">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+                <div class="p-3 border-bottom d-flex align-items-center gap-2" style="background: var(--bg-surface);">
+                    <i class="bi bi-search text-primary fs-5 ms-1"></i>
+                    <input type="text" id="quickSearchInput" class="form-control border-0 shadow-none" placeholder="Tìm học phần, bài tập, lịch học..." autocomplete="off" style="background: transparent !important;">
+                    <span class="kbd-shortcut">ESC</span>
+                </div>
+                <div class="p-3" id="quickSearchResults" style="max-height: 380px; overflow-y: auto; background: var(--bg-surface);">
+                    <div class="text-center text-muted small py-4">Nhập từ khóa để tìm nhanh môn học, bài tập hoặc lịch học...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Xác Nhận Chung (Confirm Modal) -->
+    <div class="modal fade" id="modalXacNhanXoa" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content text-center p-3 border-0 shadow-lg" style="border-radius: 20px;">
+                <div class="modal-body p-3">
+                    <div id="xacNhanIconWrap" class="d-inline-flex align-items-center justify-content-center bg-danger-subtle text-danger rounded-circle mb-3" style="width: 54px; height: 54px;">
+                        <i id="xacNhanIcon" class="bi bi-trash3-fill fs-4"></i>
+                    </div>
+                    <h6 class="fw-bold mb-1 fs-6" id="xacNhanXoaTieuDe">Xác nhận xóa?</h6>
+                    <p class="text-muted small mb-3" id="xacNhanXoaMoTa" style="font-size: 0.78rem;">Bạn có chắc chắn muốn thực hiện thao tác này không?</p>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-light rounded-pill w-50 fw-semibold" data-bs-dismiss="modal">Hủy</button>
+                        <button type="button" class="btn btn-sm btn-danger rounded-pill w-50 fw-semibold" id="btnDongYXoa">Xác nhận</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+        
+    <!-- MODAL ADMIN WELCOME -->
+    <div class="modal fade" id="modalAdminWelcome" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden;">
+                <div class="modal-body p-5 text-center">
+                    <div class="mb-4 text-primary">
+                        <i class="bi bi-shield-lock-fill" style="font-size: 4rem;"></i>
+                    </div>
+                    <h3 class="fw-bold mb-3">Xin chào Quản Trị Viên!</h3>
+                    <p class="text-muted mb-4">Chào mừng bạn quay trở lại hệ thống quản trị StudyPlan. Bạn có thể quản lý người dùng, học phần và theo dõi trạng thái hệ thống ngay bây giờ.</p>
+                    <button type="button" class="btn-modern-primary px-5 py-2" data-bs-dismiss="modal">
+                        <i class="bi bi-arrow-right-circle-fill me-2"></i> Bắt đầu làm việc
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CHỌN AVATAR SINH VIÊN (8 AVATAR CÓ SẴN + TẢI LÊN) -->
+    <div class="modal fade" id="modalChonAvatar" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden; background: var(--bg-surface);">
+                <div class="modal-header border-0 pb-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0" style="color: var(--text-main); font-size: 1.1rem;">
+                        <i class="bi bi-person-circle text-primary me-2"></i>Chọn Ảnh Đại Diện
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="text-muted small mb-3">Chọn 1 click avatar phong cách sinh viên bên dưới hoặc tải ảnh cá nhân từ máy tính:</p>
+
+                    <!-- Lưới 8 Avatar sinh viên -->
+                    <div class="d-flex flex-wrap justify-content-center gap-3 mb-4">
+                        {% for i in range(1, 9) %}
+                        <img src="/static/img/avatars/avatar{{ i }}.webp"
+                             alt="Avatar {{ i }}"
+                             loading="lazy"
+                             data-url="/static/img/avatars/avatar{{ i }}.webp"
+                             class="avatar-choice-item {% if user and user.anh_dai_dien == '/static/img/avatars/avatar' ~ i ~ '.webp' %}active{% endif %}"
+                             title="Chọn Avatar {{ i }}"
+                             onclick="chonAvatarNhanh('/static/img/avatars/avatar{{ i }}.webp')">
+                        {% endfor %}
+                    </div>
+
+                    <!-- Tùy chọn Tải ảnh lên -->
+                    <div class="p-3 rounded-3 border text-center" style="background: var(--bg-surface-subtle); border-color: var(--border-subtle) !important;">
+                        <input type="file" id="modalUploadAvatarInput" accept="image/png, image/jpeg, image/jpg, image/webp" class="d-none" onchange="xuLyUploadAvatarTuModal(this)">
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5"
+                                onclick="document.getElementById('modalUploadAvatarInput').click()">
+                            <i class="bi bi-cloud-arrow-up-fill"></i> Tải ảnh từ máy tính
+                        </button>
+                        <div class="text-muted mt-1" style="font-size: 0.7rem;">Hỗ trợ JPG, PNG, WebP tối đa 5MB</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ĐĂNG XUẤT -->
+    <div class="modal fade" id="logoutConfirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow" style="border-radius: 16px;">
+                <div class="modal-body text-center p-4">
+                    <div class="mb-3 text-warning">
+                        <i class="bi bi-box-arrow-right" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="fw-bold mb-3">Xác nhận đăng xuất</h5>
+                    <p class="text-muted small mb-4">Bạn có chắc chắn muốn đăng xuất khỏi tài khoản này không?</p>
+                    <div class="d-flex gap-2 justify-content-center">
+                        <button type="button" class="btn btn-light rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Trở lại</button>
+                        <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold" onclick="thucHienDangXuat()">Đăng xuất</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- MODAL ONBOARDING LẦN ĐẦU SỬ DỤNG (3 BƯỚC THIẾT LẬP NHANH) -->
+    <div class="modal fade" id="modalOnboarding" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 530px; margin: 1.75rem auto;">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 28px; overflow: hidden;">
+                <!-- Header with step badge and close -->
+                <div class="modal-header border-0 pb-0 px-4 pt-4 px-sm-5 pt-sm-4 d-flex justify-content-between align-items-center">
+                    <span class="badge-pill-modern badge-course font-mono" id="onboardingStepBadge" style="font-size: 0.75rem;">Bước 1/3</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="ketThucOnboarding()"></button>
+                </div>
+
+                <div class="modal-body px-4 pb-4 px-sm-5 pb-sm-5 pt-2">
+                    <!-- BƯỚC 1: Thông tin cá nhân -->
+                    <div id="onboardingStep1" class="onboarding-step-content">
+                        <div class="text-center mb-4">
+                            <h4 class="fw-bold mb-2" style="letter-spacing: -0.02em;">Chào mừng đến StudyPlan!</h4>
+                            <p class="text-muted small mb-0">Chúng ta sẽ thiết lập thông tin cá nhân của bạn trong 1 phút.</p>
+                        </div>
+
+                        <div class="p-3.5 p-sm-4 rounded-4 bg-surface-subtle border mb-4" style="border-radius: 18px !important;">
+                            <label class="form-label fw-bold small mb-2 d-block">
+                                Bước 1: Vui lòng điền thông tin của bạn
+                            </label>
+                            <div class="mb-3 text-start">
+                                <label class="form-label text-muted small mb-1 fw-semibold">Họ và tên</label>
+                                <input type="text" class="form-control border-primary-subtle shadow-xs py-2 px-3" id="onboardingNameInput" value="{{ user.ho_ten if user else '' }}" placeholder="Nhập họ và tên..." style="font-weight: 600; font-size: 0.92rem; border-radius: 10px;">
+                            </div>
+                            <div class="mb-3 text-start">
+                                <label class="form-label text-muted small mb-1 fw-semibold">Lớp</label>
+                                <input type="text" class="form-control border-primary-subtle shadow-xs py-2 px-3" id="onboardingClassInput" value="{{ user.lop or '' if user else '' }}" placeholder="Nhập lớp của bạn..." style="font-weight: 600; font-size: 0.92rem; border-radius: 10px;">
+                            </div>
+                            <div class="mb-2 text-start">
+                                <label class="form-label text-muted small mb-1 fw-semibold">Khoa</label>
+                                <input type="text" class="form-control border-primary-subtle shadow-xs py-2 px-3" id="onboardingMajorInput" value="{{ user.khoa or '' if user else '' }}" placeholder="Nhập khoa của bạn..." style="font-weight: 600; font-size: 0.92rem; border-radius: 10px;">
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn btn-primary w-100 py-2.5 rounded-pill fw-bold shadow-sm" onclick="validateAndNextStep(2)">
+                            Tiếp tục <i class="bi bi-arrow-right ms-1"></i>
+                        </button>
+                    </div>
+
+                    <!-- BƯỚC 2: Bạn muốn quản lý gì? -->
+                    <div id="onboardingStep2" class="onboarding-step-content d-none">
+                        <div class="text-center mb-4">
+                            <h4 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Bước 2: Bạn muốn quản lý gì?</h4>
+                            <p class="text-muted small mb-0">Chọn các mục bạn muốn StudyPlan hỗ trợ tự động:</p>
+                        </div>
+
+                        <div class="d-flex flex-column gap-2.5 mb-4 text-start">
+                            <label class="p-3 px-3.5 rounded-3 border d-flex align-items-center gap-3 bg-surface hover-shadow-xs" style="cursor: pointer; border-radius: 14px;">
+                                <input class="form-check-input mt-0 fs-5 flex-shrink-0" type="checkbox" id="obManageTasks" checked>
+                                <div>
+                                    <strong class="d-block small" style="font-size: 0.92rem;">Bài tập</strong>
+                                    <span class="text-muted" style="font-size: 0.76rem;">Theo dõi bài tập về nhà, tiểu luận, thực hành</span>
+                                </div>
+                            </label>
+                            <label class="p-3 px-3.5 rounded-3 border d-flex align-items-center gap-3 bg-surface hover-shadow-xs" style="cursor: pointer; border-radius: 14px;">
+                                <input class="form-check-input mt-0 fs-5 flex-shrink-0" type="checkbox" id="obManageSchedule" checked>
+                                <div>
+                                    <strong class="d-block small" style="font-size: 0.92rem;">Lịch học</strong>
+                                    <span class="text-muted" style="font-size: 0.76rem;">Thời khóa biểu cố định sáng & chiều cả tuần</span>
+                                </div>
+                            </label>
+                            <label class="p-3 px-3.5 rounded-3 border d-flex align-items-center gap-3 bg-surface hover-shadow-xs" style="cursor: pointer; border-radius: 14px;">
+                                <input class="form-check-input mt-0 fs-5 flex-shrink-0" type="checkbox" id="obManageDeadlines" checked>
+                                <div>
+                                    <strong class="d-block small" style="font-size: 0.92rem;">Deadline</strong>
+                                    <span class="text-muted" style="font-size: 0.76rem;">Nhắc nhở Cần làm ngay, Nên làm hôm nay</span>
+                                </div>
+                            </label>
+                            <label class="p-3 px-3.5 rounded-3 border d-flex align-items-center gap-3 bg-surface hover-shadow-xs" style="cursor: pointer; border-radius: 14px;">
+                                <input class="form-check-input mt-0 fs-5 flex-shrink-0" type="checkbox" id="obManageGoals" checked>
+                                <div>
+                                    <strong class="d-block small" style="font-size: 0.92rem;">Mục tiêu</strong>
+                                    <span class="text-muted" style="font-size: 0.76rem;">Tiến độ hoàn thành tín chỉ và điểm số GPA</span>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-light rounded-pill w-40 fw-semibold" onclick="chuyenBuocOnboarding(1)">
+                                <i class="bi bi-arrow-left me-1"></i> Quay lại
+                            </button>
+                            <button type="button" class="btn btn-primary rounded-pill w-60 fw-bold shadow-sm" onclick="chuyenBuocOnboarding(3)">
+                                Tiếp tục <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- BƯỚC 3: Hoàn tất! -->
+                    <div id="onboardingStep3" class="onboarding-step-content d-none text-center">
+                        <div class="py-3 px-2">
+                            <div class="d-inline-flex align-items-center justify-content-center bg-success-subtle text-success rounded-circle mb-3" style="width: 68px; height: 68px;">
+                                <i class="bi bi-check-lg fs-1"></i>
+                            </div>
+                            <h3 class="fw-bold mb-2" style="letter-spacing: -0.02em;">Hoàn tất!</h3>
+                            <h5 class="text-primary fw-bold mb-3">StudyPlan đã sẵn sàng.</h5>
+                            <p class="text-muted small px-2 mb-4" style="line-height: 1.6; max-width: 400px; margin: 0 auto;">
+                                Kế hoạch rõ ràng là khởi đầu của thành công. Chúc bạn có một học kỳ thật hứng khởi và chinh phục mọi mục tiêu học tập!
+                            </p>
+                            <button type="button" class="btn btn-success btn-lg w-100 py-2.5 rounded-pill fw-bold shadow-md" onclick="hoanTatOnboarding()">
+                                Bắt đầu sử dụng <i class="bi bi-arrow-right-short fs-4 align-middle"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Canvas Confetti Effect -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        window.currentUserId = "{{ user.id if user else '' }}";
+
+        // Chuyển đổi các bước Onboarding
+        function chuyenBuocOnboarding(step) {
+            document.querySelectorAll('.onboarding-step-content').forEach(function(el) {
+                el.classList.add('d-none');
+            });
+            var target = document.getElementById('onboardingStep' + step);
+            if (target) target.classList.remove('d-none');
+
+            var badge = document.getElementById('onboardingStepBadge');
+            if (badge) badge.textContent = 'Bước ' + step + '/3';
+
+            if (step === 3) {
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+                }
+                if (typeof playDingSound === 'function') {
+                    playDingSound();
+                }
+            }
+        }
+
+        function ketThucOnboarding() {
+            var userId = window.currentUserId;
+            if (userId) {
+                try { localStorage.setItem('studyplan_onboarded_' + userId, 'true'); } catch(e) {}
+                fetch('/api/onboarding/dismiss', { method: 'POST' }).catch(function(){});
+            }
+        }
+
+        function validateAndNextStep(step) {
+            const name = document.getElementById('onboardingNameInput').value.trim();
+            const lop = document.getElementById('onboardingClassInput').value.trim();
+            const major = document.getElementById('onboardingMajorInput').value.trim();
+            if (!name) {
+                if (typeof showToast === 'function') showToast('Vui lòng nhập họ và tên của bạn.', 'warning');
+                return;
+            }
+            if (!lop) {
+                if (typeof showToast === 'function') showToast('Vui lòng nhập lớp của bạn.', 'warning');
+                return;
+            }
+            if (!major) {
+                if (typeof showToast === 'function') showToast('Vui lòng nhập khoa của bạn.', 'warning');
+                return;
+            }
+            chuyenBuocOnboarding(step);
+        }
+
+        async function hoanTatOnboarding() {
+            var userId = window.currentUserId;
+            
+            var ho_ten = document.getElementById('onboardingNameInput') ? document.getElementById('onboardingNameInput').value.trim() : '';
+            var lop = document.getElementById('onboardingClassInput') ? document.getElementById('onboardingClassInput').value.trim() : '';
+            var majorInput = document.getElementById('onboardingMajorInput');
+            var major = majorInput ? majorInput.value.trim() : '';
+            
+            if (userId) {
+                localStorage.setItem('studyplan_onboarded_' + userId, 'true');
+                localStorage.setItem('studyplan_major_' + userId, major);
+
+                try {
+                    await fetch('/api/onboarding/init-data', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            ho_ten: ho_ten,
+                            lop: lop,
+                            khoa: major,
+                            chuyen_nganh: major,
+                            quan_ly_bai_tap: document.getElementById('obManageTasks') ? document.getElementById('obManageTasks').checked : true,
+                            quan_ly_lich_hoc: document.getElementById('obManageSchedule') ? document.getElementById('obManageSchedule').checked : true,
+                            quan_ly_deadline: document.getElementById('obManageDeadlines') ? document.getElementById('obManageDeadlines').checked : true,
+                            quan_ly_muc_tieu: document.getElementById('obManageGoals') ? document.getElementById('obManageGoals').checked : true
+                        })
+                    });
+                } catch (e) {
+                    console.error('Lỗi khởi tạo dữ liệu onboarding:', e);
+                }
+            }
+
+            var modalEl = document.getElementById('modalOnboarding');
+            if (modalEl && typeof bootstrap !== 'undefined') {
+                var modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) modal.hide();
+            }
+
+            setTimeout(function() {
+                document.querySelectorAll('.modal-backdrop').forEach(function(b) { b.remove(); });
+                document.body.classList.remove('modal-open');
+                document.body.style.removeProperty('overflow');
+                document.body.style.removeProperty('padding-right');
+            }, 100);
+
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 90, spread: 80, origin: { y: 0.5 } });
+            }
+            if (typeof showToast === 'function') {
+                showToast('Chào mừng bạn đến với StudyPlan! Kế hoạch học tập đã sẵn sàng.', 'success');
+            }
+            setTimeout(function() {
+                window.location.reload();
+            }, 500);
+        }
+
+        function moLaiOnboarding() {
+            chuyenBuocOnboarding(1);
+            var modalEl = document.getElementById('modalOnboarding');
+            if (modalEl && typeof bootstrap !== 'undefined') {
+                var modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+                modal.show();
+            }
+        }
+
+        // Đảm bảo khi đóng modal Onboarding qua bất kỳ hình thức nào, backdrop đều được dọn sạch
+        document.addEventListener('DOMContentLoaded', function() {
+            var modalEl = document.getElementById('modalOnboarding');
+            if (modalEl) {
+                modalEl.addEventListener('hidden.bs.modal', function() {
+                    document.querySelectorAll('.modal-backdrop').forEach(function(b) { b.remove(); });
+                    document.body.classList.remove('modal-open');
+                    document.body.style.removeProperty('overflow');
+                    document.body.style.removeProperty('padding-right');
+                });
+            }
+        });
+
+        // Tự động kích hoạt Onboarding cho tài khoản mới lần đầu đăng nhập (chỉ dựa vào trạng thái thật trong CSDL)
+        function tuDongMoOnboarding() {
+            var userId = window.currentUserId;
+            if (!userId) return;
+
+            var serverOnboarded = {{ 'true' if (user and user.da_thiet_lap) else 'false' }};
+
+            {% if user and user.vai_tro.value == 'Admin' %}
+            // Chào mừng riêng cho Admin (Bảng Modal)
+            var adminKey = 'studyplan_admin_welcome_' + userId;
+            var adminDaXem = sessionStorage.getItem(adminKey);
+
+            if (!adminDaXem) {
+                sessionStorage.setItem(adminKey, 'true');
+                setTimeout(function() {
+                    var mEl = document.getElementById('modalAdminWelcome');
+                    if (mEl && typeof bootstrap !== 'undefined') {
+                        var m = new bootstrap.Modal(mEl);
+                        m.show();
+                    }
+                }, 300);
+            }
+            return; // Bỏ qua Onboarding sinh viên cho Admin
+            {% endif %}
+
+            if (serverOnboarded) {
+                return;
+            }
+
+            var shown = false;
+            var retryCount = 0;
+            var checkAndShow = function() {
+                if (shown) return;
+                retryCount++;
+                var modalEl = document.getElementById('modalOnboarding');
+                if (modalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                    shown = true;
+                    // Đảm bảo modal nằm trực tiếp trong body trước khi show
+                    if (modalEl.parentElement !== document.body) {
+                        document.body.appendChild(modalEl);
+                    }
+                    modalEl.addEventListener('shown.bs.modal', function onShownOnce() {
+                        modalEl.removeEventListener('shown.bs.modal', onShownOnce);
+                        fetch('/api/onboarding/dismiss', { method: 'POST' }).catch(function(){});
+                    });
+                    chuyenBuocOnboarding(1);
+                    var modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+                    modal.show();
+                } else if (retryCount < 25) {
+                    setTimeout(checkAndShow, 150);
+                }
+            };
+            setTimeout(checkAndShow, 200);
+        }
+    </script>
+    <!-- Core App JS with Cache Busting -->
+    <script src="/static/js/main.js?v=5.6.0"></script>
+
+    <script>
+        // Move all modals to body first, then trigger onboarding if account is brand new
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.modal').forEach(function(modal) {
+                document.body.appendChild(modal);
+            });
+            if (typeof tuDongMoOnboarding === 'function') {
+                tuDongMoOnboarding();
+            }
+        });
+
+        // Update formatted current date on topbar
+        const d = new Date();
+        const options = { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' };
+        const el = document.getElementById('currentDateStr');
+        if (el) el.innerText = d.toLocaleDateString('vi-VN', options);
+        function moModalChonAvatar() {
+            var mEl = document.getElementById('modalChonAvatar');
+            if (mEl && typeof bootstrap !== 'undefined') {
+                var modal = bootstrap.Modal.getInstance(mEl) || new bootstrap.Modal(mEl);
+                modal.show();
+            }
+        }
+
+        async function xuLyUploadAvatarTuModal(input) {
+            if (!input.files || input.files.length === 0) return;
+            var file = input.files[0];
+            var formData = new FormData();
+            formData.append("file", file);
+
+            try {
+                var res = await fetch("/api/user/avatar", {
+                    method: "POST",
+                    body: formData
+                });
+                if (res.ok) {
+                    var data = await res.json();
+                    if (typeof showToast === 'function') showToast("Tải ảnh đại diện thành công!", "success");
+                    document.querySelectorAll("#userCurrentAvatarImg, .user-mini-badge img").forEach(function(el) {
+                        if (el.tagName === "IMG") {
+                            el.src = data.avatar_url;
+                            el.style.display = "block";
+                        }
+                    });
+                    document.querySelectorAll('.user-mini-badge .position-relative').forEach(function(badge) {
+                        var img = badge.querySelector('img');
+                        var initial = badge.querySelector('.avatar-initials:not(img)');
+                        if (!img) {
+                            img = document.createElement('img');
+                            img.className = 'avatar-initials flex-shrink-0';
+                            img.style.cssText = 'width: 38px; height: 38px; object-fit: cover; border-radius: 12px; border: 2px solid var(--bg-surface); box-shadow: 0 2px 6px rgba(0,0,0,0.08);';
+                            img.alt = 'Avatar';
+                            badge.prepend(img);
+                        }
+                        img.src = data.avatar_url;
+                        img.style.display = 'block';
+                        if (initial) initial.style.display = 'none';
+                    });
+                    var chatWrapper = document.getElementById('userProfileAvatarWrapper');
+                    if (chatWrapper) {
+                        var cImg = chatWrapper.querySelector('img');
+                        var cInit = document.getElementById('userDefaultAvatarInitial');
+                        if (!cImg) {
+                            cImg = document.createElement('img');
+                            cImg.id = 'userCurrentAvatarImg';
+                            cImg.style.cssText = 'width: 100%; height: 100%; object-fit: cover;';
+                            chatWrapper.prepend(cImg);
+                        }
+                        cImg.src = data.avatar_url;
+                        cImg.style.display = 'block';
+                        if (cInit) cInit.style.display = 'none';
+                    }
+                    var mEl = document.getElementById("modalChonAvatar");
+                    if (mEl && typeof bootstrap !== "undefined") {
+                        var m = bootstrap.Modal.getInstance(mEl);
+                        if (m) m.hide();
+                    }
+                } else {
+                    var err = await window.extractApiError(res, "Không thể tải ảnh đại diện");
+                    if (typeof showToast === 'function') showToast(err, "danger");
+                }
+            } catch(e) {
+                if (typeof showToast === 'function') showToast("Lỗi kết nối máy chủ", "danger");
+            }
+        }
+
+        window.uploadCustomThemeMedia = async function(input, kind, onSuccess) {
+            if (!input || !input.files || !input.files[0]) return;
+            var file = input.files[0];
+            if (file.size > 8 * 1024 * 1024) {
+                if (typeof showToast === 'function') showToast('Ảnh tối đa 8MB', 'warning');
+                input.value = '';
+                return;
+            }
+            var formData = new FormData();
+            formData.append('file', file);
+            formData.append('kind', kind || 'cover');
+            try {
+                var res = await fetch('/api/user/media', { method: 'POST', body: formData });
+                var data = await res.json();
+                if (res.ok && data.url) {
+                    if (kind === 'cover') {
+                        if (typeof window.setDashboardCover === 'function') window.setDashboardCover(data.url);
+                    } else if (typeof onSuccess === 'function') {
+                        onSuccess(data.url);
+                    }
+                } else {
+                    if (typeof showToast === 'function') showToast(data.detail || 'Không thể tải ảnh lên', 'danger');
+                }
+            } catch (err) {
+                if (typeof showToast === 'function') showToast('Lỗi kết nối máy chủ khi tải ảnh', 'danger');
+            } finally {
+                input.value = '';
+            }
+        };
+
+        function xacNhanDangXuat() {
+            var m = new bootstrap.Modal(document.getElementById('logoutConfirmModal'));
+            m.show();
+        }
+
+        function thucHienDangXuat() {
+            var modalEl = document.getElementById('logoutConfirmModal');
+            var m = bootstrap.Modal.getInstance(modalEl);
+            if (m) m.hide();
+            if (typeof showToast === 'function') {
+                showToast('Đăng xuất thành công! Hẹn gặp lại.', 'success');
+            }
+            setTimeout(function() {
+                window.location.href = '/logout';
+            }, 600);
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
+
+
+
+
+
+
