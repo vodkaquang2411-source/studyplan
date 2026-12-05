@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block title %}Thống Kê Hệ Thống - Quản Trị StudyPlan{% endblock %}
+
+{% block styles %}
+<style>
+    .main-content { max-width: 1520px; }
+    .kpi-grid-5 {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.9rem;
+    }
+    @media (max-width: 1200px) {
+        .kpi-grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 767.98px) {
+        .kpi-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Thống Kê Toàn Hệ Thống</h3>
+        <p class="text-muted small mb-0">
+            Theo dõi hiệu suất học tập, mức độ hoạt động theo tuần/tháng/học kỳ và xuất báo cáo (UC19)
+        </p>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a id="btnExportExcel" href="/admin/stats/export/excel?period={{ stats.period }}&start_date={{ stats.range_start }}&end_date={{ stats.range_end }}"
+           class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold">
+            <i class="bi bi-file-earmark-excel-fill me-1"></i>Xuất Excel (.xlsx)
+        </a>
+        <a id="btnExportPdf" href="/admin/stats/export/pdf?period={{ stats.period }}&start_date={{ stats.range_start }}&end_date={{ stats.range_end }}"
+           target="_blank" rel="noopener noreferrer"
+           class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold">
+            <i class="bi bi-file-earmark-pdf-fill me-1"></i>Xuất PDF
+        </a>
+    </div>
+</div>
+
+<!-- Bộ lọc thời gian -->
+<div class="bento-card p-3 px-4 mb-4">
+    <form method="GET" action="/admin/stats" class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="small fw-bold text-muted me-1"><i class="bi bi-calendar-range me-1"></i>Chu kỳ:</span>
+            <a href="/admin/stats?period=week" class="btn btn-sm rounded-pill px-3 fw-semibold {% if stats.period == 'week' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                Theo Tuần (7 ngày)
+            </a>
+            <a href="/admin/stats?period=month" class="btn btn-sm rounded-pill px-3 fw-semibold {% if stats.period == 'month' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                Theo Tháng (30 ngày)
+            </a>
+            <a href="/admin/stats?period=semester" class="btn btn-sm rounded-pill px-3 fw-semibold {% if stats.period == 'semester' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                Theo Học kỳ (120 ngày)
+            </a>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <input type="hidden" name="period" value="custom">
+            <input type="date" name="start_date" value="{{ stats.range_start }}" class="form-control form-control-sm font-mono" style="width: 145px;">
+            <span class="text-muted small">đến</span>
+            <input type="date" name="end_date" value="{{ stats.range_end }}" class="form-control form-control-sm font-mono" style="width: 145px;">
+            <button type="submit" class="btn-modern-primary btn-sm px-3">Áp dụng</button>
+        </div>
+    </form>
+    <div class="small text-muted mt-2">
+        Khoảng thống kê đang xem: <strong class="font-mono text-primary">{{ stats.range_start_display }} – {{ stats.range_end_display }}</strong>
+    </div>
+</div>
+
+<!-- 5 Thẻ KPI -->
+<div class="kpi-grid-5 mb-4">
+    <div class="stat-pill-card stat-primary h-100">
+        <div class="stat-icon-circle"><i class="bi bi-people-fill"></i></div>
+        <div class="overflow-hidden">
+            <div class="stat-val font-mono">{{ stats.kpi.total_users }}</div>
+            <div class="stat-lbl text-truncate">Tổng số tài khoản</div>
+        </div>
+    </div>
+    <div class="stat-pill-card stat-emerald h-100">
+        <div class="stat-icon-circle"><i class="bi bi-person-check-fill"></i></div>
+        <div class="overflow-hidden">
+            <div class="stat-val font-mono">{{ stats.kpi.active_users }}</div>
+            <div class="stat-lbl text-truncate">Tài khoản đang hoạt động</div>
+        </div>
+    </div>
+    <div class="stat-pill-card stat-amber h-100">
+        <div class="stat-icon-circle"><i class="bi bi-list-check"></i></div>
+        <div class="overflow-hidden">
+            <div class="stat-val font-mono">{{ stats.kpi.total_tasks }}</div>
+            <div class="stat-lbl text-truncate">Tổng số nhiệm vụ</div>
+        </div>
+    </div>
+    <div class="stat-pill-card stat-sky h-100">
+        <div class="stat-icon-circle"><i class="bi bi-journal-bookmark-fill"></i></div>
+        <div class="overflow-hidden">
+            <div class="stat-val font-mono">{{ stats.kpi.total_system_courses }}</div>
+            <div class="stat-lbl text-truncate">Tổng số học phần ({{ stats.kpi.total_registrations }} ĐK)</div>
+        </div>
+    </div>
+    <div class="stat-pill-card stat-primary h-100">
+        <div class="stat-icon-circle"><i class="bi bi-percent"></i></div>
+        <div class="overflow-hidden">
+            <div class="stat-val font-mono text-success">{{ stats.kpi.avg_completion_rate }}%</div>
+            <div class="stat-lbl text-truncate">Hoàn thành nhiệm vụ TB</div>
+        </div>
+    </div>
+</div>
+
+<!-- Biểu đồ chính & Phân bổ trạng thái -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="bento-card p-4 h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart-fill text-primary me-2"></i>Biểu Đồ Hoạt Động Hệ Thống</h6>
+                    <div class="text-muted" style="font-size: 0.76rem;">
+                        Lịch học/ôn tập ({{ stats.kpi.total_schedules_range }} buổi), phiên tập trung ({{ stats.kpi.total_focus_range }} phiên) và nhiệm vụ theo kỳ
+                    </div>
+                </div>
+            </div>
+            <div style="height: 320px; position: relative;">
+                <canvas id="adminActivityChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="bento-card p-4 h-100">
+            <h6 class="fw-bold mb-1"><i class="bi bi-pie-chart-fill text-emerald me-2"></i>Tỷ Lệ Trạng Thái Nhiệm Vụ</h6>
+            <div class="text-muted mb-3" style="font-size: 0.76rem;">
+                Đã hoàn thành {{ stats.kpi.completed_tasks }} / {{ stats.kpi.total_tasks }} nhiệm vụ toàn hệ thống
+            </div>
+            <div style="height: 240px; position: relative;">
+                <canvas id="adminStatusChart"></canvas>
+            </div>
+            <div class="row g-2 mt-2 small text-center font-mono">
+                <div class="col-6"><span class="badge bg-success-subtle text-success w-100 py-1.5">Hoàn thành: {{ stats.status_counts.DA_HOAN_THANH }}</span></div>
+                <div class="col-6"><span class="badge bg-primary-subtle text-primary w-100 py-1.5">Đang làm: {{ stats.status_counts.DANG_THUC_HIEN }}</span></div>
+                <div class="col-6"><span class="badge bg-secondary-subtle text-secondary w-100 py-1.5">Chưa bắt đầu: {{ stats.status_counts.CHUA_BAT_DAU }}</span></div>
+                <div class="col-6"><span class="badge bg-danger-subtle text-danger w-100 py-1.5">Quá hạn: {{ stats.status_counts.QUA_HAN }}</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top học phần đăng ký nhiều nhất -->
+<div class="bento-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-trophy-fill text-warning me-2"></i>Top Học Phần Được Sinh Viên Đăng Ký Nhiều Nhất</h6>
+        <span class="badge-pill-modern badge-course font-mono">Tổng lượt ĐK: {{ stats.kpi.total_registrations }}</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead>
+                <tr class="text-muted border-bottom">
+                    <th class="py-2" style="width: 120px;">Mã học phần</th>
+                    <th class="py-2">Tên học phần</th>
+                    <th class="py-2 text-center" style="width: 110px;">Số tín chỉ</th>
+                    <th class="py-2 text-end" style="width: 170px;">Số sinh viên ĐK</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in stats.top_courses %}
+                <tr>
+                    <td class="font-mono"><span class="badge-pill-modern badge-course">{{ c.ma_hp }}</span></td>
+                    <td class="fw-bold">{{ c.ten_hp }}</td>
+                    <td class="text-center font-mono">{{ c.so_tin_chi }} TC</td>
+                    <td class="text-end font-mono fw-bold text-primary">{{ c.so_sv }} SV</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-center py-4 text-muted">Chưa có dữ liệu đăng ký học phần.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const statsData = {{ stats | tojson }};
+document.addEventListener('DOMContentLoaded', () => {
+    const actCtx = document.getElementById('adminActivityChart');
+    if (actCtx) {
+        new Chart(actCtx, {
+            type: 'bar',
+            data: {
+                labels: statsData.activity_chart.labels,
+                datasets: [
+                    {
+                        label: 'Lịch học & Ôn tập',
+                        data: statsData.activity_chart.schedules,
+                        backgroundColor: 'rgba(99, 102, 241, 0.72)',
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'Phiên tập trung',
+                        data: statsData.activity_chart.focus_sessions,
+                        backgroundColor: 'rgba(14, 165, 233, 0.72)',
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'Nhiệm vụ đến hạn',
+                        data: statsData.activity_chart.tasks_due,
+                        backgroundColor: 'rgba(245, 158, 11, 0.75)',
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'Nhiệm vụ hoàn thành',
+                        data: statsData.activity_chart.tasks_done,
+                        backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                        borderRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    }
+
+    const statusCtx = document.getElementById('adminStatusChart');
+    if (statusCtx) {
+        const sc = statsData.status_counts;
+        new Chart(statusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Hoàn thành', 'Đang làm', 'Chưa bắt đầu', 'Quá hạn'],
+                datasets: [{
+                    data: [sc.DA_HOAN_THANH, sc.DANG_THUC_HIEN, sc.CHUA_BAT_DAU, sc.QUA_HAN],
+                    backgroundColor: ['#10b981', '#6366f1', '#94a3b8', '#ef4444'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '66%',
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

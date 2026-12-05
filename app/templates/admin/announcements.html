@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+
+{% block title %}Quản Lý Bảng Tin Học Vụ - Quản Trị StudyPlan{% endblock %}
+
+{% block styles %}
+<style>
+    .main-content { max-width: 1480px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Quản Lý Bảng Tin Học Vụ</h3>
+        <p class="text-muted small mb-0">Soạn thảo, lưu nháp, xuất bản, chỉnh sửa, ẩn hoặc xóa thông báo hiển thị tới sinh viên (UC18)</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="/announcements" class="btn-modern-secondary btn-sm">
+            <i class="bi bi-eye"></i> Xem trang sinh viên
+        </a>
+        <button type="button" class="btn-modern-primary" onclick="moModalSoanTin()">
+            <i class="bi bi-plus-lg"></i> Thêm thông báo mới
+        </button>
+    </div>
+</div>
+
+<!-- Bộ lọc trạng thái & tìm kiếm -->
+<div class="bento-card p-3 px-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex flex-wrap gap-2">
+            <a href="/admin/announcements?status_filter=all&q={{ q|urlencode }}"
+               class="btn btn-sm rounded-pill px-3 fw-semibold {% if status_filter == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                Tất cả ({{ counts.all }})
+            </a>
+            <a href="/admin/announcements?status_filter=XUAT_BAN&q={{ q|urlencode }}"
+               class="btn btn-sm rounded-pill px-3 fw-semibold {% if status_filter == 'XUAT_BAN' %}btn-success{% else %}btn-outline-success{% endif %}">
+                Đã xuất bản ({{ counts.XUAT_BAN }})
+            </a>
+            <a href="/admin/announcements?status_filter=NHAP&q={{ q|urlencode }}"
+               class="btn btn-sm rounded-pill px-3 fw-semibold {% if status_filter == 'NHAP' %}btn-warning text-dark{% else %}btn-outline-warning{% endif %}">
+                Bản nháp ({{ counts.NHAP }})
+            </a>
+            <a href="/admin/announcements?status_filter=DA_AN&q={{ q|urlencode }}"
+               class="btn btn-sm rounded-pill px-3 fw-semibold {% if status_filter == 'DA_AN' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">
+                Đã ẩn ({{ counts.DA_AN }})
+            </a>
+        </div>
+
+        <form method="GET" action="/admin/announcements" class="d-flex gap-2">
+            <input type="hidden" name="status_filter" value="{{ status_filter }}">
+            <div class="input-group input-group-sm" style="width: 260px;">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Tìm tiêu đề, nội dung...">
+            </div>
+            <button type="submit" class="btn-modern-secondary btn-sm">Lọc</button>
+        </form>
+    </div>
+</div>
+
+<!-- Danh sách thông báo -->
+<div class="bento-card p-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead>
+                <tr class="text-muted border-bottom text-nowrap">
+                    <th class="py-2.5">Tiêu đề &amp; Nội dung</th>
+                    <th class="py-2.5 text-center" style="width: 130px;">Trạng thái</th>
+                    <th class="py-2.5 text-center" style="width: 150px;">Ngày cập nhật</th>
+                    <th class="py-2.5 text-end" style="width: 1%; white-space: nowrap;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tin in announcements %}
+                <tr id="ann-row-{{ tin.id }}">
+                    <td>
+                        <div class="fw-bold mb-1" style="font-size: 0.92rem;">{{ tin.tieu_de }}</div>
+                        <div class="text-muted text-truncate" style="max-width: 620px; font-size: 0.78rem;">{{ tin.noi_dung }}</div>
+                    </td>
+                    <td class="text-center text-nowrap">
+                        {% if tin.trang_thai.value == 'XUAT_BAN' %}
+                        <span class="badge-pill-modern badge-status-done">Đã xuất bản</span>
+                        {% elif tin.trang_thai.value == 'NHAP' %}
+                        <span class="badge-pill-modern badge-status-pending">Bản nháp</span>
+                        {% else %}
+                        <span class="badge-pill-modern" style="background: rgba(100,116,139,0.14); color: var(--text-muted);">Đã ẩn</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center font-mono text-muted text-nowrap" style="font-size: 0.76rem;">
+                        {{ tin.ngay_dang.strftime('%H:%M - %d/%m/%Y') }}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <div class="d-flex align-items-center justify-content-end gap-1 flex-nowrap">
+                            {% if tin.trang_thai.value == 'XUAT_BAN' %}
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1"
+                                    onclick="doiTrangThaiTin({{ tin.id }}, 'DA_AN')" style="font-size: 0.73rem; font-weight: 600;">
+                                <i class="bi bi-eye-slash me-1"></i>Ẩn tin
+                            </button>
+                            {% else %}
+                            <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1"
+                                    onclick="doiTrangThaiTin({{ tin.id }}, 'XUAT_BAN')" style="font-size: 0.73rem; font-weight: 600;">
+                                <i class="bi bi-send-check me-1"></i>Xuất bản
+                            </button>
+                            {% endif %}
+
+                            {% if tin.trang_thai.value != 'NHAP' %}
+                            <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-2.5 py-1"
+                                    onclick="doiTrangThaiTin({{ tin.id }}, 'NHAP')" style="font-size: 0.73rem; font-weight: 600;">
+                                <i class="bi bi-file-earmark-text me-1"></i>Lưu nháp
+                            </button>
+                            {% endif %}
+
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1"
+                                    onclick="moModalSuaTin(this)"
+                                    data-id="{{ tin.id }}"
+                                    data-title="{{ tin.tieu_de }}"
+                                    data-content="{{ tin.noi_dung }}"
+                                    data-status="{{ tin.trang_thai.value }}"
+                                    style="font-size: 0.73rem; font-weight: 600;">
+                                <i class="bi bi-pencil-square me-1"></i>Sửa
+                            </button>
+
+                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-1"
+                                    onclick="xoaTin({{ tin.id }})" style="font-size: 0.73rem; font-weight: 600;">
+                                <i class="bi bi-trash3 me-1"></i>Xóa
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="text-center py-5 text-muted">
+                        <i class="bi bi-megaphone fs-2 d-block mb-2"></i>
+                        Chưa có bản tin học vụ nào trong mục này.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Thêm / Chỉnh sửa thông báo -->
+<div class="modal fade" id="modalTinHocVu" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <h5 class="fw-bold mb-0" id="modalTinTitle">
+                    <i class="bi bi-megaphone-fill text-primary me-2"></i>Soạn Bản Tin Học Vụ
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" id="tinIdInput" value="">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Tiêu đề thông báo <span class="text-danger">*</span></label>
+                    <input type="text" id="tinTieuDeInput" class="form-control" placeholder="VD: Thông báo ôn chuẩn đầu ra Tiếng Anh..." required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Nội dung chi tiết <span class="text-danger">*</span></label>
+                    <textarea id="tinNoiDungInput" class="form-control" rows="6" placeholder="Nhập nội dung đầy đủ gửi tới sinh viên..." required></textarea>
+                </div>
+                <div class="mb-1">
+                    <label class="form-label small fw-bold">Trạng thái phát hành</label>
+                    <select id="tinTrangThaiSelect" class="form-select form-select-sm" style="max-width: 240px;">
+                        <option value="XUAT_BAN">Xuất bản (Hiển thị với sinh viên)</option>
+                        <option value="NHAP">Lưu nháp (Chưa hiển thị)</option>
+                        <option value="DA_AN">Đã ẩn (Tạm ẩn khỏi sinh viên)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0 pb-4 px-4 d-flex flex-wrap justify-content-between gap-2">
+                <button type="button" class="btn-modern-secondary" data-bs-dismiss="modal">Đóng</button>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-warning rounded-pill px-3 fw-bold btn-sm" onclick="luuTinHocVu('NHAP')">
+                        <i class="bi bi-file-earmark-text me-1"></i>Lưu nháp
+                    </button>
+                    <button type="button" class="btn-modern-primary" onclick="luuTinHocVu('XUAT_BAN')">
+                        <i class="bi bi-send-check-fill me-1"></i>Xuất bản
+                    </button>
+                    <button type="button" id="btnLuuTheoTrangThai" class="btn btn-outline-primary rounded-pill px-3 fw-bold btn-sm d-none" onclick="luuTinHocVu(null)">
+                        Lưu thay đổi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let modalTinObj = null;
+
+function moModalSoanTin() {
+    document.getElementById('tinIdInput').value = '';
+    document.getElementById('tinTieuDeInput').value = '';
+    document.getElementById('tinNoiDungInput').value = '';
+    document.getElementById('tinTrangThaiSelect').value = 'XUAT_BAN';
+    document.getElementById('modalTinTitle').innerHTML = '<i class="bi bi-megaphone-fill text-primary me-2"></i>Thêm Thông Báo Học Vụ Mới';
+    document.getElementById('btnLuuTheoTrangThai').classList.add('d-none');
+    if (!modalTinObj) modalTinObj = new bootstrap.Modal(document.getElementById('modalTinHocVu'));
+    modalTinObj.show();
+}
+
+function moModalSuaTin(btn) {
+    document.getElementById('tinIdInput').value = btn.dataset.id;
+    document.getElementById('tinTieuDeInput').value = btn.dataset.title || '';
+    document.getElementById('tinNoiDungInput').value = btn.dataset.content || '';
+    document.getElementById('tinTrangThaiSelect').value = btn.dataset.status || 'XUAT_BAN';
+    document.getElementById('modalTinTitle').innerHTML = '<i class="bi bi-pencil-square text-primary me-2"></i>Chỉnh Sửa Thông Báo Học Vụ';
+    document.getElementById('btnLuuTheoTrangThai').classList.remove('d-none');
+    if (!modalTinObj) modalTinObj = new bootstrap.Modal(document.getElementById('modalTinHocVu'));
+    modalTinObj.show();
+}
+
+async function luuTinHocVu(forcedStatus) {
+    const id = document.getElementById('tinIdInput').value.trim();
+    const tieu_de = document.getElementById('tinTieuDeInput').value.trim();
+    const noi_dung = document.getElementById('tinNoiDungInput').value.trim();
+    const trang_thai = forcedStatus || document.getElementById('tinTrangThaiSelect').value;
+
+    if (!tieu_de || !noi_dung) {
+        showToast('Vui lòng nhập đầy đủ tiêu đề và nội dung thông báo', 'warning');
+        return;
+    }
+
+    const url = id ? `/api/announcements/${id}` : '/api/announcements';
+    const method = id ? 'PUT' : 'POST';
+
+    try {
+        const resp = await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tieu_de, noi_dung, trang_thai })
+        });
+        const data = await resp.json();
+        if (resp.ok) {
+            if (modalTinObj) modalTinObj.hide();
+            showToast(data.message || 'Đã lưu bản tin!', 'success');
+            setTimeout(() => window.location.reload(), 450);
+        } else {
+            showToast(data.detail || 'Không thể lưu bản tin', 'danger');
+        }
+    } catch (e) {
+        showToast('Lỗi kết nối máy chủ', 'danger');
+    }
+}
+
+async function doiTrangThaiTin(tinId, trangThai) {
+    try {
+        const resp = await fetch(`/api/announcements/${tinId}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ trang_thai: trangThai })
+        });
+        const data = await resp.json();
+        if (resp.ok) {
+            showToast(data.message || 'Đã cập nhật trạng thái', 'success');
+            setTimeout(() => window.location.reload(), 400);
+        } else {
+            showToast(data.detail || 'Lỗi cập nhật trạng thái', 'danger');
+        }
+    } catch (e) {
+        showToast('Lỗi kết nối máy chủ', 'danger');
+    }
+}
+
+function xoaTin(tinId) {
+    window.showConfirmModal({
+        title: 'Xóa bản tin học vụ?',
+        message: 'Bản tin này sẽ bị xóa vĩnh viễn khỏi hệ thống.',
+        confirmText: 'Xóa ngay',
+        variant: 'danger',
+        onConfirm: async () => {
+            const resp = await fetch(`/api/announcements/${tinId}`, { method: 'DELETE' });
+            const data = await resp.json();
+            if (resp.ok) {
+                showToast(data.message || 'Đã xóa bản tin', 'info');
+                document.getElementById(`ann-row-${tinId}`)?.remove();
+            } else {
+                showToast(data.detail || 'Lỗi khi xóa bản tin', 'danger');
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

@@ -39,6 +39,8 @@ def ensure_sqlite_schema():
                 conn.execute(text('ALTER TABLE "TaiKhoan" ADD COLUMN IF NOT EXISTS ma_sinh_vien VARCHAR(32)'))
                 conn.execute(text('CREATE UNIQUE INDEX IF NOT EXISTS "ix_TaiKhoan_ma_sinh_vien" ON "TaiKhoan" (ma_sinh_vien)'))
                 conn.commit()
+            with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+                conn.execute(text("ALTER TYPE trangthaitinhocvuenum ADD VALUE IF NOT EXISTS 'DA_AN'"))
         except Exception as e:
             print(f"[DB Migration Postgres] Error: {e}")
         return

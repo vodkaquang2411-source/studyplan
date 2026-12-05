@@ -9,9 +9,12 @@
         <p class="text-muted small mb-0">Cập nhật thông tin lịch thi, quy chế đào tạo, đăng ký tín chỉ và cẩm nang học tập</p>
     </div>
     {% if user and user.vai_tro.value == 'Admin' %}
-    <div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="/admin/announcements" class="btn-modern-secondary">
+            <i class="bi bi-sliders me-1"></i> Quản lý &amp; Lưu nháp
+        </a>
         <button class="btn-modern-primary" data-bs-toggle="modal" data-bs-target="#modalDangTinHocVu">
-            <i class="bi bi-pencil-square me-1"></i> Đăng bản tin học vụ
+            <i class="bi bi-pencil-square me-1"></i> Đăng nhanh
         </button>
     </div>
     {% endif %}

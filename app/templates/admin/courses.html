@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}Quản Lý Danh Mục Học Phần - Quản Trị StudyPlan{% endblock %}
+
+{% block styles %}
+<style>
+    .main-content { max-width: 1500px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Quản Lý Danh Mục Học Phần Hệ Thống</h3>
+        <p class="text-muted small mb-0">
+            Thêm, sửa, xóa và tìm kiếm học phần mẫu (UC20). Mọi học phần tại đây sẽ hiển thị ngay trong danh sách gợi ý khi sinh viên thêm môn.
+        </p>
+    </div>
+    <span class="badge-pill-modern badge-course font-mono" id="systemCourseCountBadge">{{ total_system_courses }} Học phần mẫu</span>
+</div>
+
+<div class="row g-4">
+    <!-- Cột trái: Thêm học phần mẫu -->
+    <div class="col-lg-4">
+        <div class="bento-card p-4">
+            <h5 class="fw-bold mb-3" style="font-size: 1.05rem;">
+                <i class="bi bi-journal-plus text-emerald me-2"></i>Thêm Học Phần Mới
+            </h5>
+            <form id="formAddCourse" onsubmit="themMonMau(event)">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Mã học phần <span class="text-danger">*</span></label>
+                    <input type="text" id="ma_hp_mau" class="form-control text-uppercase font-mono" placeholder="VD: CS101, IT3020" required oninput="kiemTraTrungMa('ma_hp_mau', 'addDupFeedback', '')">
+                    <div id="addDupFeedback" class="small mt-1"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Tên học phần <span class="text-danger">*</span></label>
+                    <input type="text" id="ten_hp_mau" class="form-control" placeholder="VD: Lập trình Python căn bản" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Số tín chỉ <span class="text-danger">*</span></label>
+                    <input type="number" id="so_tin_chi_mau" class="form-control font-mono" value="3" min="1" max="15" required>
+                </div>
+                <button type="submit" id="btnSubmitAddCourse" class="btn-modern-primary w-100 justify-content-center">
+                    <i class="bi bi-check2-circle"></i> Thêm học phần vào danh mục
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Cột phải: Tìm kiếm & Danh sách học phần -->
+    <div class="col-lg-8">
+        <div class="bento-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h5 class="fw-bold mb-0" style="font-size: 1.05rem;">
+                    <i class="bi bi-collection me-2 text-primary"></i>Danh Sách Học Phần Mẫu
+                </h5>
+                <form method="GET" action="/admin/courses" class="d-flex gap-2">
+                    <div class="input-group input-group-sm" style="width: 260px;">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Tìm mã hoặc tên học phần...">
+                    </div>
+                    <button type="submit" class="btn-modern-secondary btn-sm">Tìm</button>
+                    {% if q %}
+                    <a href="/admin/courses" class="btn-modern-secondary btn-sm">Xóa lọc</a>
+                    {% endif %}
+                </form>
+            </div>
+
+            <div class="table-responsive" style="max-height: 540px; overflow-y: auto;">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead>
+                        <tr class="text-muted border-bottom text-nowrap">
+                            <th class="py-2.5" style="width: 130px;">Mã học phần</th>
+                            <th class="py-2.5">Tên học phần</th>
+                            <th class="py-2.5 text-center" style="width: 100px;">Số tín chỉ</th>
+                            <th class="py-2.5 text-center" style="width: 120px;">SV đăng ký</th>
+                            <th class="py-2.5 text-end" style="width: 1%; white-space: nowrap;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="systemCoursesTbody">
+                        {% for hp in mon_mau_list %}
+                        <tr id="course-row-{{ hp.ma_hp }}">
+                            <td class="font-mono"><span class="badge-pill-modern badge-course">{{ hp.ma_hp }}</span></td>
+                            <td class="fw-bold">{{ hp.ten_hp }}</td>
+                            <td class="text-center font-mono">{{ hp.so_tin_chi }} TC</td>
+                            <td class="text-center font-mono text-muted">{{ reg_counts.get(hp.ma_hp, 0) }} SV</td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1 me-1"
+                                        onclick="moModalSuaMon(this)"
+                                        data-code="{{ hp.ma_hp }}"
+                                        data-name="{{ hp.ten_hp }}"
+                                        data-credits="{{ hp.so_tin_chi }}"
+                                        style="font-size: 0.73rem; font-weight: 600;">
+                                    <i class="bi bi-pencil-square me-1"></i>Sửa
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-1"
+                                        onclick="xoaMonMau('{{ hp.ma_hp }}', '{{ hp.ten_hp|replace('\'', '\\\'') }}')"
+                                        style="font-size: 0.73rem; font-weight: 600;">
+                                    <i class="bi bi-trash3-fill me-1"></i>Xóa
+                                </button>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">Không có học phần mẫu nào phù hợp.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Sửa học phần -->
+<div class="modal fade" id="modalSuaMon" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 18px;">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <h5 class="fw-bold mb-0"><i class="bi bi-pencil-square text-primary me-2"></i>Chỉnh Sửa Học Phần Mẫu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form onsubmit="luuSuaMon(event)">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="editOldCode">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Mã học phần <span class="text-danger">*</span></label>
+                        <input type="text" id="editNewCode" class="form-control text-uppercase font-mono" required
+                               oninput="kiemTraTrungMa('editNewCode', 'editDupFeedback', document.getElementById('editOldCode').value)">
+                        <div id="editDupFeedback" class="small mt-1"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Tên học phần <span class="text-danger">*</span></label>
+                        <input type="text" id="editNameInput" class="form-control" required>
+                    </div>
+                    <div class="mb-1">
+                        <label class="form-label small fw-bold">Số tín chỉ <span class="text-danger">*</span></label>
+                        <input type="number" id="editCreditsInput" class="form-control font-mono" min="1" max="15" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 pb-4 px-4">
+                    <button type="button" class="btn-modern-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn-modern-primary">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const existingCodesSet = new Set({{ existing_codes | tojson }});
+let editCourseModal = null;
+
+function kiemTraTrungMa(inputId, feedbackId, excludeCode) {
+    const val = (document.getElementById(inputId).value || '').trim().toUpperCase();
+    const fb = document.getElementById(feedbackId);
+    if (!val) { fb.innerHTML = ''; return false; }
+    const ex = (excludeCode || '').trim().toUpperCase();
+    if (val !== ex && existingCodesSet.has(val)) {
+        fb.innerHTML = '<span class="text-danger fw-semibold"><i class="bi bi-exclamation-circle me-1"></i>Mã học phần đã tồn tại trong hệ thống</span>';
+        return true;
+    }
+    fb.innerHTML = '<span class="text-success"><i class="bi bi-check-circle me-1"></i>Mã học phần hợp lệ</span>';
+    return false;
+}
+
+async function themMonMau(event) {
+    event.preventDefault();
+    const ma_hp = document.getElementById('ma_hp_mau').value.trim().toUpperCase();
+    const ten_hp = document.getElementById('ten_hp_mau').value.trim();
+    const so_tin_chi = parseInt(document.getElementById('so_tin_chi_mau').value, 10);
+
+    if (existingCodesSet.has(ma_hp)) {
+        showToast(`Mã học phần '${ma_hp}' đã tồn tại, vui lòng nhập mã khác.`, 'warning');
+        return;
+    }
+
+    try {
+        const resp = await fetch('/api/admin/system-courses', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ma_hp, ten_hp, so_tin_chi })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            showToast(data.detail || 'Lỗi thêm học phần', 'danger');
+            return;
+        }
+        showToast(`Đã thêm học phần ${data.ma_hp} vào danh mục gợi ý!`, 'success');
+        setTimeout(() => window.location.reload(), 450);
+    } catch (e) {
+        showToast('Lỗi kết nối máy chủ', 'danger');
+    }
+}
+
+function moModalSuaMon(btn) {
+    document.getElementById('editOldCode').value = btn.dataset.code;
+    document.getElementById('editNewCode').value = btn.dataset.code;
+    document.getElementById('editNameInput').value = btn.dataset.name;
+    document.getElementById('editCreditsInput').value = btn.dataset.credits;
+    document.getElementById('editDupFeedback').innerHTML = '';
+    if (!editCourseModal) editCourseModal = new bootstrap.Modal(document.getElementById('modalSuaMon'));
+    editCourseModal.show();
+}
+
+async function luuSuaMon(event) {
+    event.preventDefault();
+    const oldCode = document.getElementById('editOldCode').value.trim().toUpperCase();
+    const newCode = document.getElementById('editNewCode').value.trim().toUpperCase();
+    const ten_hp = document.getElementById('editNameInput').value.trim();
+    const so_tin_chi = parseInt(document.getElementById('editCreditsInput').value, 10);
+
+    if (newCode !== oldCode && existingCodesSet.has(newCode)) {
+        showToast(`Mã học phần '${newCode}' đã tồn tại.`, 'warning');
+        return;
+    }
+
+    try {
+        const resp = await fetch(`/api/admin/system-courses/${encodeURIComponent(oldCode)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ma_hp: newCode, ten_hp, so_tin_chi })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            showToast(data.detail || 'Lỗi cập nhật học phần', 'danger');
+            return;
+        }
+        if (editCourseModal) editCourseModal.hide();
+        showToast(data.message || 'Đã cập nhật học phần!', 'success');
+        setTimeout(() => window.location.reload(), 450);
+    } catch (e) {
+        showToast('Lỗi kết nối máy chủ', 'danger');
+    }
+}
+
+function xoaMonMau(maHp, tenHp) {
+    window.showConfirmModal({
+        title: `Xóa môn mẫu ${maHp}?`,
+        message: `Xóa "${maHp} - ${tenHp}" khỏi danh mục hệ thống?`,
+        confirmText: 'Xóa ngay',
+        variant: 'danger',
+        onConfirm: async () => {
+            const resp = await fetch(`/api/admin/system-courses/${encodeURIComponent(maHp)}`, { method: 'DELETE' });
+            const data = await resp.json();
+            if (resp.ok) {
+                showToast(data.message || 'Đã xóa học phần mẫu', 'success');
+                setTimeout(() => window.location.reload(), 400);
+            } else {
+                showToast(data.detail || 'Lỗi khi xóa học phần', 'danger');
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

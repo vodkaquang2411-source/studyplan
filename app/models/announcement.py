@@ -7,6 +7,7 @@ from app.database import Base
 class TrangThaiTinHocVuEnum(str, enum.Enum):
     NHAP = "NHAP"
     XUAT_BAN = "XUAT_BAN"
+    DA_AN = "DA_AN"
 
 
 class TinHocVu(Base):

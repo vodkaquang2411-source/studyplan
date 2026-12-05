@@ -83,35 +83,57 @@
             <!-- Navigation Links -->
             <ul class="sidebar-nav">
                 {% if user and user.vai_tro.value == 'Admin' %}
-                <!-- MENU DÀNH RIÊNG CHO QUẢN TRỊ VIÊN (CHỈ CỘNG ĐỒNG VÀ QUẢN TRỊ) -->
-                <div class="nav-section-title text-danger">Quản Trị</div>
+                <!-- MENU DÀNH RIÊNG CHO QUẢN TRỊ VIÊN -->
+                <div class="nav-section-title text-danger">Quản Trị Hệ Thống</div>
                 <li>
-                    <a href="/admin" class="nav-item-link text-danger {% if active_page == 'admin' %}active{% endif %}">
-                        <i class="bi bi-shield-check text-danger"></i>
-                        <span class="fw-bold">Quản trị hệ thống</span>
+                    <a href="/admin" class="nav-item-link {% if active_page == 'admin' %}active{% endif %}">
+                        <i class="bi bi-grid-1x2-fill"></i>
+                        <span>Tổng quan hệ thống</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/users" class="nav-item-link {% if active_page == 'admin_users' %}active{% endif %}">
+                        <i class="bi bi-people-fill"></i>
+                        <span>Quản lý tài khoản</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/announcements" class="nav-item-link {% if active_page == 'admin_announcements' %}active{% endif %}">
+                        <i class="bi bi-megaphone-fill"></i>
+                        <span>Quản lý bảng tin học vụ</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/stats" class="nav-item-link {% if active_page == 'admin_stats' %}active{% endif %}">
+                        <i class="bi bi-bar-chart-line-fill"></i>
+                        <span>Thống kê hệ thống</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/courses" class="nav-item-link {% if active_page == 'admin_courses' %}active{% endif %}">
+                        <i class="bi bi-journal-bookmark-fill"></i>
+                        <span>Quản lý danh mục học phần</span>
                     </a>
                 </li>
 
-                <div class="nav-section-title mt-3">Cộng Đồng</div>
-                <li>
-                    <a href="/announcements" class="nav-item-link {% if active_page == 'announcements' %}active{% endif %}">
-                        <i class="bi bi-bell-fill"></i>
-                        <span>Tin Học Vụ</span>
-                    </a>
-                </li>
+                <div class="nav-section-title mt-3">Cộng Đồng &amp; Cá Nhân</div>
                 <li>
                     <a href="/chat" class="nav-item-link {% if active_page == 'chat' %}active{% endif %}">
                         <i class="bi bi-chat-dots-fill"></i>
                         <span>Nhóm Chat Chung</span>
                     </a>
                 </li>
-
-                <div class="nav-section-title mt-3">Cá Nhân</div>
                 <li>
                     <a href="/profile" class="nav-item-link {% if active_page == 'profile' %}active{% endif %}">
                         <i class="bi bi-person-gear"></i>
                         <span>Tài khoản của tôi</span>
                     </a>
+                </li>
+                <li>
+                    <button type="button" onclick="xacNhanDangXuat()" class="nav-item-link text-danger w-100 border-0 bg-transparent text-start">
+                        <i class="bi bi-box-arrow-right text-danger"></i>
+                        <span>Đăng xuất</span>
+                    </button>
                 </li>
                 {% else %}
                 <!-- MENU DÀNH CHO HỌC SINH / SINH VIÊN -->

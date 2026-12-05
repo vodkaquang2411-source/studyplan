@@ -19,6 +19,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import Base, engine, get_db, SessionLocal, ensure_sqlite_schema
@@ -65,8 +66,12 @@ from app.controllers.admin_controller import (
     xu_ly_khoa_tai_khoan,
     xu_ly_them_mon_mau,
     xu_ly_xoa_mon_mau,
+    xu_ly_cap_nhat_mon_mau,
+    xu_ly_dat_lai_mat_khau,
     lay_danh_sach_tai_khoan,
-    lay_danh_sach_mon_mau
+    lay_danh_sach_mon_mau,
+    lay_thong_ke_he_thong_chi_tiet,
+    xuat_bao_cao_thong_ke_xlsx
 )
 from app.controllers.dashboard_controller import lay_thong_ke_dashboard, lay_bao_cao_tuan
 from app.services.cron_service import khoi_tao_scheduler, dung_scheduler, quet_dinh_ky
@@ -690,7 +695,10 @@ def announcements_page(request: Request, db: Session = Depends(get_db)):
     if not user:
         return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
 
-    announcements = db.query(TinHocVu).order_by(TinHocVu.ngay_dang.desc()).all()
+    # Sinh viên chỉ nhìn thấy các thông báo đã Xuất bản (không hiện Bản nháp hoặc Đã ẩn)
+    announcements = db.query(TinHocVu).filter(
+        TinHocVu.trang_thai == TrangThaiTinHocVuEnum.XUAT_BAN
+    ).order_by(TinHocVu.ngay_dang.desc()).all()
     notifications = lay_thong_bao_sinh_vien(user.id)
 
     return templates.TemplateResponse(
@@ -706,9 +714,32 @@ def announcements_page(request: Request, db: Session = Depends(get_db)):
     )
 
 
+def _parse_announcement_status(raw_status: Optional[str]) -> TrangThaiTinHocVuEnum:
+    val = (raw_status or "XUAT_BAN").strip().upper()
+    mapping = {
+        "NHAP": TrangThaiTinHocVuEnum.NHAP,
+        "XUAT_BAN": TrangThaiTinHocVuEnum.XUAT_BAN,
+        "DA_AN": TrangThaiTinHocVuEnum.DA_AN,
+    }
+    if val not in mapping:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Trạng thái bản tin không hợp lệ")
+    return mapping[val]
+
+
 class AnnouncementCreateSchema(BaseModel):
     tieu_de: str
     noi_dung: str
+    trang_thai: Optional[str] = "XUAT_BAN"
+
+
+class AnnouncementUpdateSchema(BaseModel):
+    tieu_de: Optional[str] = None
+    noi_dung: Optional[str] = None
+    trang_thai: Optional[str] = None
+
+
+class AnnouncementStatusSchema(BaseModel):
+    trang_thai: str
 
 
 @app.post("/api/announcements", status_code=status.HTTP_201_CREATED)
@@ -728,16 +759,90 @@ def api_create_announcement(
     if not payload.noi_dung or not payload.noi_dung.strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Nội dung không được để trống")
 
+    status_enum = _parse_announcement_status(payload.trang_thai)
     tin_moi = TinHocVu(
         tieu_de=payload.tieu_de.strip(),
         noi_dung=payload.noi_dung.strip(),
-        trang_thai=TrangThaiTinHocVuEnum.XUAT_BAN,
+        trang_thai=status_enum,
         ngay_dang=datetime.now()
     )
     db.add(tin_moi)
     db.commit()
     db.refresh(tin_moi)
-    return {"message": "Đăng bản tin học vụ thành công!", "id": tin_moi.id}
+    return {
+        "message": "Đã lưu bản tin nháp!" if status_enum == TrangThaiTinHocVuEnum.NHAP else "Đăng bản tin học vụ thành công!",
+        "id": tin_moi.id,
+        "tieu_de": tin_moi.tieu_de,
+        "noi_dung": tin_moi.noi_dung,
+        "trang_thai": tin_moi.trang_thai.value,
+        "ngay_dang": tin_moi.ngay_dang.strftime("%H:%M - %d/%m/%Y")
+    }
+
+
+@app.put("/api/announcements/{tin_id}")
+def api_update_announcement(
+    tin_id: int,
+    payload: AnnouncementUpdateSchema,
+    user: TaiKhoan = Depends(get_current_user_required),
+    db: Session = Depends(get_db)
+):
+    xac_thuc_admin(user)
+    tin = db.query(TinHocVu).filter(TinHocVu.id == tin_id).first()
+    if not tin:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy bản tin học vụ")
+
+    if payload.tieu_de is not None:
+        clean_title = payload.tieu_de.strip()
+        if not clean_title:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tiêu đề không được để trống")
+        tin.tieu_de = clean_title
+    if payload.noi_dung is not None:
+        clean_body = payload.noi_dung.strip()
+        if not clean_body:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Nội dung không được để trống")
+        tin.noi_dung = clean_body
+    if payload.trang_thai is not None:
+        tin.trang_thai = _parse_announcement_status(payload.trang_thai)
+
+    db.commit()
+    db.refresh(tin)
+    return {
+        "message": "Cập nhật bản tin học vụ thành công!",
+        "id": tin.id,
+        "tieu_de": tin.tieu_de,
+        "noi_dung": tin.noi_dung,
+        "trang_thai": tin.trang_thai.value,
+        "ngay_dang": tin.ngay_dang.strftime("%H:%M - %d/%m/%Y")
+    }
+
+
+@app.patch("/api/announcements/{tin_id}/status")
+def api_change_announcement_status(
+    tin_id: int,
+    payload: AnnouncementStatusSchema,
+    user: TaiKhoan = Depends(get_current_user_required),
+    db: Session = Depends(get_db)
+):
+    xac_thuc_admin(user)
+    tin = db.query(TinHocVu).filter(TinHocVu.id == tin_id).first()
+    if not tin:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy bản tin học vụ")
+    tin.trang_thai = _parse_announcement_status(payload.trang_thai)
+    if tin.trang_thai == TrangThaiTinHocVuEnum.XUAT_BAN:
+        tin.ngay_dang = datetime.now()
+    db.commit()
+    db.refresh(tin)
+    labels = {
+        TrangThaiTinHocVuEnum.XUAT_BAN: "Đã xuất bản thông báo!",
+        TrangThaiTinHocVuEnum.NHAP: "Đã chuyển thông báo về bản nháp.",
+        TrangThaiTinHocVuEnum.DA_AN: "Đã ẩn thông báo khỏi trang sinh viên.",
+    }
+    return {
+        "message": labels.get(tin.trang_thai, "Đã cập nhật trạng thái"),
+        "id": tin.id,
+        "trang_thai": tin.trang_thai.value,
+        "ngay_dang": tin.ngay_dang.strftime("%H:%M - %d/%m/%Y")
+    }
 
 
 @app.delete("/api/announcements/{tin_id}")
@@ -850,21 +955,19 @@ def admin_page(request: Request, db: Session = Depends(get_db)):
     if user.vai_tro != VaiTroEnum.Admin:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Chỉ Quản trị viên mới được truy cập")
 
-    users = lay_danh_sach_tai_khoan(db)
+    recent_users = db.query(TaiKhoan).order_by(TaiKhoan.id.desc()).limit(6).all()
+    recent_announcements = db.query(TinHocVu).order_by(TinHocVu.ngay_dang.desc()).limit(5).all()
     mon_mau_list = lay_danh_sach_mon_mau(db)
-    notifications = lay_thong_bao_sinh_vien(user.id)
+    stats_detail = lay_thong_ke_he_thong_chi_tiet(db, period="week")
 
-        # Thống kê toàn hệ thống
-    total_users = db.query(TaiKhoan).count()
-    total_tasks = db.query(NhiemVuHocTap).count()
-    total_courses = db.query(HocPhan).filter(HocPhan.la_danh_muc_he_thong == False).count()
-    total_completed = db.query(NhiemVuHocTap).filter(NhiemVuHocTap.trang_thai == TrangThaiNhiemVuEnum.DA_HOAN_THANH).count()
-    
     system_stats = {
-        "tong_nguoi_dung": total_users,
-        "tong_nhiem_vu": total_tasks,
-        "tong_hoc_phan": total_courses,
-        "nhiem_vu_hoan_thanh": total_completed
+        "tong_nguoi_dung": stats_detail["kpi"]["total_users"],
+        "tai_khoan_hoat_dong": stats_detail["kpi"]["active_users"],
+        "tong_nhiem_vu": stats_detail["kpi"]["total_tasks"],
+        "nhiem_vu_hoan_thanh": stats_detail["kpi"]["completed_tasks"],
+        "ty_le_hoan_thanh": stats_detail["kpi"]["avg_completion_rate"],
+        "tong_hoc_phan": stats_detail["kpi"]["total_system_courses"],
+        "tong_dang_ky_hp": stats_detail["kpi"]["total_registrations"],
     }
 
     return templates.TemplateResponse(
@@ -873,12 +976,243 @@ def admin_page(request: Request, db: Session = Depends(get_db)):
         {
             "request": request,
             "user": user,
-            "users": users,
+            "recent_users": recent_users,
+            "recent_announcements": recent_announcements,
             "mon_mau_list": mon_mau_list,
-            "notifications": notifications,
+            "notifications": [],
             "system_stats": system_stats,
+            "stats_detail": stats_detail,
             "la_admin_goc": bool(user.id == 1 or user.email == "admin@studyplan.vn"),
             "active_page": "admin"
+        }
+    )
+
+
+@app.get("/admin/users", response_class=HTMLResponse)
+def admin_users_page(
+    request: Request,
+    q: str = Query("", description="Từ khóa tìm kiếm tên, email hoặc mã SV"),
+    role: str = Query("all", description="Lọc theo vai trò"),
+    status_filter: str = Query("all", description="Lọc theo trạng thái khóa"),
+    page: int = Query(1, ge=1),
+    per_page: int = Query(12, ge=5, le=50),
+    db: Session = Depends(get_db)
+):
+    user = get_current_user_optional(request, db)
+    if not user:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+    if user.vai_tro != VaiTroEnum.Admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Chỉ Quản trị viên mới được truy cập")
+
+    all_users = lay_danh_sach_tai_khoan(db)
+    q_clean = (q or "").strip().lower()
+    filtered = []
+    for u in all_users:
+        if role in ("Admin", "SinhVien") and u.vai_tro.value != role:
+            continue
+        if status_filter == "active" and u.trang_thai_khoa:
+            continue
+        if status_filter == "locked" and not u.trang_thai_khoa:
+            continue
+        if q_clean:
+            haystack = f"{u.ho_ten or ''} {u.email or ''} {u.ma_sinh_vien or ''} {u.lop or ''} {u.khoa or ''}".lower()
+            if q_clean not in haystack:
+                continue
+        filtered.append(u)
+
+    total_filtered = len(filtered)
+    total_pages = max(1, (total_filtered + per_page - 1) // per_page)
+    safe_page = min(page, total_pages)
+    start_idx = (safe_page - 1) * per_page
+    end_idx = start_idx + per_page
+    paged_users = filtered[start_idx:end_idx]
+
+    return templates.TemplateResponse(
+        request,
+        "admin/users.html",
+        {
+            "request": request,
+            "user": user,
+            "users": paged_users,
+            "total_all": len(all_users),
+            "total_active": sum(1 for u in all_users if not u.trang_thai_khoa),
+            "total_locked": sum(1 for u in all_users if u.trang_thai_khoa),
+            "total_filtered": total_filtered,
+            "page": safe_page,
+            "per_page": per_page,
+            "total_pages": total_pages,
+            "start_item": start_idx + 1 if total_filtered > 0 else 0,
+            "end_item": min(end_idx, total_filtered),
+            "q": q or "",
+            "role_filter": role or "all",
+            "status_filter": status_filter or "all",
+            "notifications": [],
+            "la_admin_goc": bool(user.id == 1 or user.email == "admin@studyplan.vn"),
+            "active_page": "admin_users"
+        }
+    )
+
+
+@app.get("/admin/announcements", response_class=HTMLResponse)
+def admin_announcements_page(
+    request: Request,
+    status_filter: str = Query("all"),
+    q: str = Query(""),
+    db: Session = Depends(get_db)
+):
+    user = get_current_user_optional(request, db)
+    if not user:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+    if user.vai_tro != VaiTroEnum.Admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Chỉ Quản trị viên mới được truy cập")
+
+    all_ann = db.query(TinHocVu).order_by(TinHocVu.ngay_dang.desc()).all()
+    q_clean = (q or "").strip().lower()
+    filtered_ann = []
+    for tin in all_ann:
+        if status_filter in ("XUAT_BAN", "NHAP", "DA_AN") and tin.trang_thai.value != status_filter:
+            continue
+        if q_clean and q_clean not in f"{tin.tieu_de} {tin.noi_dung}".lower():
+            continue
+        filtered_ann.append(tin)
+
+    counts = {
+        "all": len(all_ann),
+        "XUAT_BAN": sum(1 for a in all_ann if a.trang_thai == TrangThaiTinHocVuEnum.XUAT_BAN),
+        "NHAP": sum(1 for a in all_ann if a.trang_thai == TrangThaiTinHocVuEnum.NHAP),
+        "DA_AN": sum(1 for a in all_ann if a.trang_thai == TrangThaiTinHocVuEnum.DA_AN),
+    }
+
+    return templates.TemplateResponse(
+        request,
+        "admin/announcements.html",
+        {
+            "request": request,
+            "user": user,
+            "announcements": filtered_ann,
+            "counts": counts,
+            "status_filter": status_filter or "all",
+            "q": q or "",
+            "notifications": [],
+            "active_page": "admin_announcements"
+        }
+    )
+
+
+@app.get("/admin/stats", response_class=HTMLResponse)
+def admin_stats_page(
+    request: Request,
+    period: str = Query("week"),
+    start_date: Optional[date] = Query(None),
+    end_date: Optional[date] = Query(None),
+    db: Session = Depends(get_db)
+):
+    user = get_current_user_optional(request, db)
+    if not user:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+    if user.vai_tro != VaiTroEnum.Admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Chỉ Quản trị viên mới được truy cập")
+
+    stats = lay_thong_ke_he_thong_chi_tiet(db, period=period, start_date=start_date, end_date=end_date)
+    return templates.TemplateResponse(
+        request,
+        "admin/stats.html",
+        {
+            "request": request,
+            "user": user,
+            "stats": stats,
+            "notifications": [],
+            "active_page": "admin_stats"
+        }
+    )
+
+
+@app.get("/admin/stats/export/excel")
+def admin_stats_export_excel(
+    period: str = Query("week"),
+    start_date: Optional[date] = Query(None),
+    end_date: Optional[date] = Query(None),
+    user: TaiKhoan = Depends(get_current_user_required),
+    db: Session = Depends(get_db)
+):
+    xac_thuc_admin(user)
+    stats = lay_thong_ke_he_thong_chi_tiet(db, period=period, start_date=start_date, end_date=end_date)
+    xlsx_bytes = xuat_bao_cao_thong_ke_xlsx(stats)
+    filename = f"bao_cao_thong_ke_{stats['period']}_{date.today().strftime('%Y%m%d')}.xlsx"
+    return Response(
+        content=xlsx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
+
+
+@app.get("/admin/stats/export/pdf", response_class=HTMLResponse)
+def admin_stats_export_pdf(
+    request: Request,
+    period: str = Query("week"),
+    start_date: Optional[date] = Query(None),
+    end_date: Optional[date] = Query(None),
+    db: Session = Depends(get_db)
+):
+    user = get_current_user_optional(request, db)
+    if not user:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+    if user.vai_tro != VaiTroEnum.Admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Chỉ Quản trị viên mới được truy cập")
+
+    stats = lay_thong_ke_he_thong_chi_tiet(db, period=period, start_date=start_date, end_date=end_date)
+    return templates.TemplateResponse(
+        request,
+        "admin/stats_pdf.html",
+        {
+            "request": request,
+            "user": user,
+            "stats": stats,
+            "exported_at": datetime.now().strftime("%H:%M - %d/%m/%Y"),
+        }
+    )
+
+
+@app.get("/admin/courses", response_class=HTMLResponse)
+def admin_courses_page(
+    request: Request,
+    q: str = Query(""),
+    db: Session = Depends(get_db)
+):
+    user = get_current_user_optional(request, db)
+    if not user:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+    if user.vai_tro != VaiTroEnum.Admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Chỉ Quản trị viên mới được truy cập")
+
+    mon_mau_list = lay_danh_sach_mon_mau(db)
+    reg_counts = dict(
+        db.query(SinhVienHocPhan.ma_hp, func.count(SinhVienHocPhan.id))
+        .group_by(SinhVienHocPhan.ma_hp)
+        .all()
+    )
+    q_clean = (q or "").strip().lower()
+    if q_clean:
+        mon_mau_filtered = [
+            hp for hp in mon_mau_list
+            if q_clean in f"{hp.ma_hp} {hp.ten_hp}".lower()
+        ]
+    else:
+        mon_mau_filtered = mon_mau_list
+
+    return templates.TemplateResponse(
+        request,
+        "admin/courses.html",
+        {
+            "request": request,
+            "user": user,
+            "mon_mau_list": mon_mau_filtered,
+            "total_system_courses": len(mon_mau_list),
+            "existing_codes": [hp.ma_hp for hp in mon_mau_list],
+            "reg_counts": reg_counts,
+            "q": q or "",
+            "notifications": [],
+            "active_page": "admin_courses"
         }
     )
 
@@ -1583,6 +1917,60 @@ def api_revoke_admin_role(
     }
 
 
+class ResetPasswordSchema(BaseModel):
+    new_password: str
+
+
+@app.post("/api/admin/users/{user_id}/reset-password")
+def api_admin_reset_password(
+    user_id: int,
+    payload: ResetPasswordSchema,
+    user: TaiKhoan = Depends(get_current_user_required),
+    db: Session = Depends(get_db)
+):
+    xac_thuc_admin(user)
+    target = xu_ly_dat_lai_mat_khau(db, user, user_id, payload.new_password)
+    return {
+        "message": f"Đã đặt lại mật khẩu cho tài khoản {target.ho_ten} ({target.email}) thành công!",
+        "user_id": target.id
+    }
+
+
+@app.get("/api/admin/stats")
+def api_admin_stats(
+    period: str = Query("week"),
+    start_date: Optional[date] = Query(None),
+    end_date: Optional[date] = Query(None),
+    user: TaiKhoan = Depends(get_current_user_required),
+    db: Session = Depends(get_db)
+):
+    xac_thuc_admin(user)
+    return lay_thong_ke_he_thong_chi_tiet(db, period=period, start_date=start_date, end_date=end_date)
+
+
+class SystemCourseUpdateSchema(BaseModel):
+    ma_hp: Optional[str] = None
+    ten_hp: str
+    so_tin_chi: int = 3
+
+
+@app.get("/api/admin/courses/check-duplicate")
+@app.get("/api/admin/system-courses/check-duplicate")
+def api_check_duplicate_course_code(
+    ma_hp: str = Query(...),
+    exclude_ma_hp: Optional[str] = Query(None),
+    user: TaiKhoan = Depends(get_current_user_required),
+    db: Session = Depends(get_db)
+):
+    xac_thuc_admin(user)
+    clean_code = (ma_hp or "").strip().upper()
+    clean_exclude = (exclude_ma_hp or "").strip().upper()
+    exists = False
+    if clean_code and clean_code != clean_exclude:
+        exists = db.query(HocPhan).filter(HocPhan.ma_hp == clean_code).first() is not None
+    return {"ma_hp": clean_code, "exists": exists}
+
+
 # Admin APIs: Thêm học phần mẫu hệ thống (hỗ trợ cả /courses và /system-courses)
 @app.post("/api/admin/courses", status_code=status.HTTP_201_CREATED)
 @app.post("/api/admin/system-courses", status_code=status.HTTP_201_CREATED)
@@ -1603,6 +1991,31 @@ def api_create_sample_course(
         "ten_hp": mon_mau.ten_hp,
         "so_tin_chi": mon_mau.so_tin_chi,
         "la_danh_muc_he_thong": mon_mau.la_danh_muc_he_thong
+    }
+
+
+@app.put("/api/admin/courses/{ma_hp}")
+@app.put("/api/admin/system-courses/{ma_hp}")
+def api_update_sample_course(
+    ma_hp: str,
+    payload: SystemCourseUpdateSchema,
+    user: TaiKhoan = Depends(get_current_user_required),
+    db: Session = Depends(get_db)
+):
+    xac_thuc_admin(user)
+    updated = xu_ly_cap_nhat_mon_mau(
+        db=db,
+        ma_hp_cu=ma_hp,
+        ma_hp_moi=payload.ma_hp,
+        ten_hp=payload.ten_hp,
+        so_tin_chi=payload.so_tin_chi
+    )
+    return {
+        "message": f"Đã cập nhật học phần mẫu {updated.ma_hp} thành công!",
+        "ma_hp": updated.ma_hp,
+        "ten_hp": updated.ten_hp,
+        "so_tin_chi": updated.so_tin_chi,
+        "la_danh_muc_he_thong": updated.la_danh_muc_he_thong
     }
 
 
@@ -1757,8 +2170,10 @@ def api_get_course_catalog(
     user: TaiKhoan = Depends(get_current_user_required),
     db: Session = Depends(get_db)
 ):
-    """Lấy danh mục học phần chuẩn để sinh viên dễ dàng chọn khi thêm môn"""
-    courses = db.query(HocPhan).all()
+    """Lấy danh mục học phần chuẩn hệ thống để sinh viên chọn gợi ý khi thêm môn"""
+    courses = db.query(HocPhan).filter(
+        HocPhan.la_danh_muc_he_thong == True
+    ).order_by(HocPhan.ma_hp.asc()).all()
     return [{"ma_hp": c.ma_hp, "ten_hp": c.ten_hp, "so_tin_chi": c.so_tin_chi} for c in courses]
 
 
