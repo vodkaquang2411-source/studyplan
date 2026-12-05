@@ -4,6 +4,8 @@
 
 {% block content %}
 <div class="auth-page-container">
+    <div class="auth-ambient-orb auth-ambient-orb-1"></div>
+    <div class="auth-ambient-orb auth-ambient-orb-2"></div>
     <div class="auth-split-shell">
         <!-- Cột trái: Tóm tắt nhanh tiện ích học tập (Hiển thị trên màn hình lớn) -->
         <div class="auth-feature-panel">
@@ -74,7 +76,7 @@
         </div>
 
         <!-- Cột phải: Form đăng ký gọn gàng -->
-        <div class="auth-card mx-auto">
+        <div class="auth-card auth-card-modern mx-auto">
             <div class="text-center mb-4">
                 <img src="/static/img/logo-grad.webp" alt="Logo Đại học Hải Phòng" class="brand-logo-img mx-auto mb-3 d-lg-none" style="width: 86px; height: 86px; background: transparent;">
                 <h3 class="fw-bold" style="letter-spacing: -0.025em; color: var(--text-main);">Đăng Ký Tài Khoản</h3>
@@ -127,8 +129,9 @@
                     </div>
                 </div>
 
-                <button type="submit" class="btn-modern-primary w-100 justify-content-center py-2.5 shadow-sm">
-                    <i class="bi bi-person-check"></i> Hoàn tất đăng ký
+                <button type="submit" class="auth-submit-btn w-100">
+                    <i class="bi bi-person-check-fill"></i>
+                    <span>Hoàn tất đăng ký</span>
                 </button>
             </form>
 

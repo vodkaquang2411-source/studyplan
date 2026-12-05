@@ -236,6 +236,57 @@
     font-weight: 700;
     color: var(--primary-text);
 }
+@keyframes chatMsgFadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.chat-msg-row {
+    animation: chatMsgFadeIn 0.18s ease-out;
+}
+.chat-date-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0 10px;
+}
+.chat-date-divider::before,
+.chat-date-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border-subtle);
+}
+.chat-date-pill {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    padding: 3px 11px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.chat-scroll-bottom-btn {
+    position: absolute;
+    right: 18px;
+    bottom: 84px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--primary);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 20;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.chat-scroll-bottom-btn:hover {
+    transform: translateY(-2px);
+}
 </style>
 
 <!-- Tiêu đề trang -->
@@ -254,9 +305,9 @@
 <div class="row g-3 g-lg-4">
     <!-- KHUNG CHAT CHÍNH (Chiếm diện tích chủ đạo, không bị trống trải) -->
     <div class="col-lg-8 col-xl-9">
-        <div class="bento-card p-0 d-flex flex-column shadow-sm" style="height: calc(100vh - 210px); min-height: 540px;">
-            <!-- Chat Card Header - Bắt mắt và sát hoàn toàn sang lề trái -->
-            <div class="px-4 py-3 border-bottom d-flex align-items-center justify-content-between" style="background: var(--bg-surface); border-top-left-radius: inherit; border-top-right-radius: inherit;">
+        <div class="bento-card p-0 d-flex flex-column shadow-sm position-relative" style="height: calc(100vh - 210px); min-height: 540px;">
+            <!-- Chat Card Header -->
+            <div class="px-4 py-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2" style="background: var(--bg-surface); border-top-left-radius: inherit; border-top-right-radius: inherit;">
                 <div class="d-flex align-items-center gap-3">
                     <div class="position-relative flex-shrink-0">
                         <div class="d-flex align-items-center justify-content-center text-white shadow-sm" 
@@ -273,13 +324,19 @@
                             <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-0.5 fw-semibold" style="font-size: 0.72rem;">
                                 <i class="bi bi-globe2 me-1"></i>Chung
                             </span>
+                            <span class="badge rounded-pill bg-surface-subtle text-muted border px-2 py-0.5 fw-semibold font-mono" id="chatMsgCountBadge" style="font-size: 0.7rem;">
+                                {{ initial_messages|length if initial_messages else 0 }} tin nhắn
+                            </span>
                         </div>
                         <div class="text-muted d-flex align-items-center gap-1.5 mt-0.5" style="font-size: 0.78rem;">
                             <i class="bi bi-people-fill text-muted opacity-75"></i>
-                            <span>Phòng trò chuyện tự do dành cho tất cả tài khoản</span>
+                            <span>Phòng trò chuyện trực tuyến • Tự động làm mới mỗi 3 giây</span>
                         </div>
                     </div>
                 </div>
+                <button type="button" class="btn-modern-secondary btn-sm py-1.5 px-3" id="btnRefreshChat" onclick="lamMoiChatThuCong()" title="Tải lại tin nhắn mới nhất">
+                    <i class="bi bi-arrow-clockwise" id="chatRefreshIcon"></i> <span>Làm mới</span>
+                </button>
             </div>
 
             <!-- Messages Stream Area - Bong bóng chat Messenger chuẩn mực, không bị trống trải -->
@@ -383,6 +440,11 @@
                     }
                 })();
             </script>
+
+            <!-- Nút cuộn nhanh xuống tin mới nhất -->
+            <button type="button" class="chat-scroll-bottom-btn d-none" id="btnScrollBottom" onclick="cuonXuongCuoi(true, true)" title="Xuống tin nhắn mới nhất">
+                <i class="bi bi-chevron-double-down"></i>
+            </button>
 
             <!-- Bottom Chat Input Area -->
             <div class="p-3 border-top" style="background: var(--bg-surface);">
@@ -753,9 +815,14 @@ const btnSendChat = document.getElementById('btnSendChat');
 // Kiểm tra vị trí scroll xem người dùng có đang ở cuối không
 if (container) {
     container.addEventListener('scroll', () => {
-        const threshold = 80;
-        const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < threshold;
+        const threshold = 90;
+        const distFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+        const isNearBottom = distFromBottom < threshold;
         shouldScrollToBottom = isNearBottom;
+        const scrollBtn = document.getElementById('btnScrollBottom');
+        if (scrollBtn) {
+            scrollBtn.classList.toggle('d-none', isNearBottom);
+        }
     });
 }
 
@@ -1086,13 +1153,30 @@ function buildReactionsHtml(reactions, msgId, isMe) {
     return pills;
 }
 
+function formatChatDateLabel(thoiGianStr) {
+    if (!thoiGianStr || !thoiGianStr.includes(' - ')) return '';
+    const datePart = thoiGianStr.split(' - ')[1].trim();
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const todayStr = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+    const yest = new Date(now.getTime() - 86400000);
+    const yestStr = `${pad(yest.getDate())}/${pad(yest.getMonth() + 1)}/${yest.getFullYear()}`;
+    if (datePart === todayStr) return 'Hôm nay';
+    if (datePart === yestStr) return 'Hôm qua';
+    return datePart;
+}
+
 function renderDanhSachTinNhan(messages) {
     if (!threadEl) return;
+    const countBadge = document.getElementById('chatMsgCountBadge');
+    if (countBadge) countBadge.textContent = `${messages.length} tin nhắn`;
+
     if (messages.length === 0) {
         threadEl.innerHTML = `
             <div class="text-center text-muted py-5" id="chatEmptyState">
                 <i class="bi bi-chat-dots fs-1 d-block mb-2 text-primary opacity-50"></i>
-                <div>Chưa có tin nhắn nào trong phòng. Hãy là người đầu tiên gửi lời chào! 👋</div>
+                <div class="fw-semibold text-body mb-1">Phòng chat đang trống và sẵn sàng</div>
+                <div class="small">Hãy là người đầu tiên gửi lời chào tới mọi người! 👋</div>
             </div>
         `;
         return;
@@ -1104,14 +1188,20 @@ function renderDanhSachTinNhan(messages) {
     });
 
     let html = `
-        <div class="d-flex justify-content-center mb-3">
+        <div class="d-flex justify-content-center mb-2">
             <span class="badge bg-surface text-muted border rounded-pill px-3 py-1 shadow-xs" style="font-size: 0.72rem; font-weight: 500;">
                 <i class="bi bi-shield-lock-fill text-primary me-1"></i> Kênh thảo luận học tập chung
             </span>
         </div>
     `;
 
+    let lastDateLabel = '';
     messages.forEach(msg => {
+        const dateLabel = formatChatDateLabel(msg.thoi_gian);
+        if (dateLabel && dateLabel !== lastDateLabel) {
+            lastDateLabel = dateLabel;
+            html += `<div class="chat-date-divider"><span class="chat-date-pill">${dateLabel}</span></div>`;
+        }
         const safeContent = escapeHtml((msg.noi_dung || '').trim());
         const nameParts = (msg.sender_name || 'U').trim().split(/\s+/);
         const initial = nameParts[nameParts.length - 1].charAt(0).toUpperCase();
@@ -1188,6 +1278,14 @@ function renderDanhSachTinNhan(messages) {
     });
 
     threadEl.innerHTML = html;
+}
+
+async function lamMoiChatThuCong() {
+    const icon = document.getElementById('chatRefreshIcon');
+    if (icon) icon.style.transition = 'transform 0.45s ease';
+    if (icon) icon.style.transform = 'rotate(360deg)';
+    await taiTinNhan(true, true, true);
+    setTimeout(() => { if (icon) icon.style.transform = ''; }, 450);
 }
 
 async function taiTinNhan(forceScroll = false, forceRender = false, smooth = false) {

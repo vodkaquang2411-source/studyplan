@@ -260,31 +260,6 @@ def seed_sample_data():
             ]
             db.add_all(tin_tuc)
             db.commit()
-
-        # Thêm tin nhắn nhóm chat cộng đồng mẫu
-        if db.query(TinNhanChat).count() == 0:
-            student_u = db.query(TaiKhoan).filter(TaiKhoan.email == "student@studyplan.vn").first()
-            admin_u = db.query(TaiKhoan).filter(TaiKhoan.email == "admin@studyplan.vn").first()
-            if student_u and admin_u:
-                chat_demos = [
-                    TinNhanChat(
-                        ma_sv=admin_u.id,
-                        noi_dung="Chào mừng tất cả các bạn sinh viên đến với Phòng Chat Chung của StudyPlan! 🚀 Chúc các bạn một kỳ học thật hiệu quả.",
-                        thoi_gian=datetime.now() - timedelta(hours=3)
-                    ),
-                    TinNhanChat(
-                        ma_sv=student_u.id,
-                        noi_dung="Chào thầy cô và các bạn! Mọi người đã ôn tập môn Kiến trúc phần mềm đến đâu rồi ạ? 📚",
-                        thoi_gian=datetime.now() - timedelta(hours=2)
-                    ),
-                    TinNhanChat(
-                        ma_sv=admin_u.id,
-                        noi_dung="Lịch thi và tài liệu tham khảo đã được cập nhật trong mục 'Thời Khóa Biểu' và 'Tin Học Vụ' nhé các bạn!",
-                        thoi_gian=datetime.now() - timedelta(minutes=45)
-                    )
-                ]
-                db.add_all(chat_demos)
-                db.commit()
     finally:
         db.close()
 
