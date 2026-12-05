@@ -2,6 +2,47 @@
 
 {% block title %}Quản Trị Hệ Thống - StudyPlan{% endblock %}
 
+{% block styles %}
+<style>
+    .main-content {
+        max-width: 1520px;
+    }
+    .admin-users-table-wrap {
+        max-height: 560px;
+        overflow-y: auto;
+        overflow-x: auto;
+    }
+    .admin-users-table-wrap thead th {
+        position: sticky;
+        top: 0;
+        background: var(--bg-surface);
+        z-index: 2;
+        box-shadow: inset 0 -1px 0 var(--border-subtle);
+    }
+    .admin-search-input {
+        width: 240px;
+        max-width: 100%;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        padding-left: 2.1rem;
+        background: var(--bg-surface-subtle);
+        border: 1px solid var(--border-subtle);
+    }
+    .admin-search-wrap {
+        position: relative;
+    }
+    .admin-search-wrap > i {
+        position: absolute;
+        left: 0.85rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-muted);
+        font-size: 0.82rem;
+        pointer-events: none;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
@@ -60,27 +101,34 @@
     </div>
 </div>
 <div class="row g-4">
-    <!-- Cột trái: Quản lý người dùng & Khóa tài khoản (UC17, UC18) -->
-    <div class="col-lg-7">
-        <div class="bento-card p-4 h-100">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="fw-bold mb-0" style="font-size: 1.05rem;">
-                    <i class="bi bi-people-fill text-primary me-2"></i>Danh Sách Người Dùng
-                </h5>
-                <span class="badge-pill-modern badge-course">{{ users|length }} Tài khoản</span>
+    <!-- Hàng trên toàn chiều rộng: Quản lý người dùng & Khóa tài khoản (UC17, UC18) -->
+    <div class="col-12">
+        <div class="bento-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <h5 class="fw-bold mb-0" style="font-size: 1.08rem;">
+                        <i class="bi bi-people-fill text-primary me-2"></i>Danh Sách Người Dùng
+                    </h5>
+                    <span class="badge-pill-modern badge-course" id="adminUserCountBadge">{{ users|length }} Tài khoản</span>
+                </div>
+                <div class="admin-search-wrap">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="adminUserSearch" class="form-control form-control-sm admin-search-input"
+                           placeholder="Tìm tên hoặc email..." oninput="locDanhSachNguoiDung(this.value)">
+                </div>
             </div>
 
-            <div class="table-responsive">
+            <div class="table-responsive admin-users-table-wrap">
                 <table class="table table-hover align-middle mb-0 small">
                     <thead>
                         <tr class="text-muted border-bottom text-nowrap">
-                            <th class="py-2.5 text-nowrap">Họ và tên</th>
-                            <th class="py-2.5 text-nowrap text-center" style="width: 100px;">Vai trò</th>
-                            <th class="py-2.5 text-nowrap text-center" style="width: 110px;">Trạng thái</th>
-                            <th class="py-2.5 text-nowrap text-end" style="min-width: 170px;">Thao tác</th>
+                            <th class="py-2.5 text-nowrap">Họ và tên &amp; Email</th>
+                            <th class="py-2.5 text-nowrap text-center" style="width: 120px;">Vai trò</th>
+                            <th class="py-2.5 text-nowrap text-center" style="width: 130px;">Trạng thái</th>
+                            <th class="py-2.5 text-nowrap text-end" style="width: 1%; white-space: nowrap;">Thao tác</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="adminUsersTbody">
                         {% for u in users %}
                         <tr id="user-row-{{ u.id }}">
                             <td onclick="xemTienDoUser({{ u.id }})" style="cursor: pointer;" title="Bấm để xem chi tiết học phần, nhiệm vụ và tiến độ học tập">
@@ -161,10 +209,10 @@
         </div>
     </div>
 
-    <!-- Cột phải: Thêm môn học mẫu hệ thống (UC20) -->
+    <!-- Hàng dưới: Thêm môn học mẫu & Danh mục môn học hệ thống (UC20) -->
     <div class="col-lg-5">
         <!-- Form thêm môn mẫu -->
-        <div class="bento-card p-4 mb-4">
+        <div class="bento-card p-4 h-100">
             <h5 class="fw-bold mb-3" style="font-size: 1.05rem;">
                 <i class="bi bi-journal-plus text-emerald me-2"></i>Thêm Học Phần Mẫu Hệ Thống
             </h5>
@@ -186,16 +234,18 @@
                 </button>
             </form>
         </div>
+    </div>
 
+    <div class="col-lg-7">
         <!-- Danh sách môn học mẫu hiện có -->
-        <div class="bento-card p-4">
+        <div class="bento-card p-4 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 class="fw-bold mb-0" style="font-size: 0.95rem;">
                     <i class="bi bi-collection me-2 text-primary"></i>Danh Mục Môn Học Hệ Thống
                 </h6>
                 <span class="badge-pill-modern badge-course" id="systemCourseCountBadge">{{ mon_mau_list|length }} Môn</span>
             </div>
-            <div class="d-flex flex-column gap-2" id="systemCoursesList" style="max-height: 280px; overflow-y: auto;">
+            <div class="d-flex flex-column gap-2" id="systemCoursesList" style="max-height: 330px; overflow-y: auto;">
                 {% for hp in mon_mau_list %}
                 <div class="d-flex justify-content-between align-items-center p-2 rounded-3" style="background: var(--bg-surface-subtle);" id="course-row-{{ hp.ma_hp }}">
                     <div class="d-flex align-items-center gap-1 overflow-hidden me-2">
@@ -542,6 +592,24 @@ function xoaMonMau(maHp, tenHp) {
             }
         }
     });
+}
+
+function locDanhSachNguoiDung(keyword) {
+    const q = (keyword || '').trim().toLowerCase();
+    const tbody = document.getElementById('adminUsersTbody');
+    const badge = document.getElementById('adminUserCountBadge');
+    if (!tbody) return;
+    const rows = tbody.querySelectorAll('tr[id^="user-row-"]');
+    let visibleCount = 0;
+    rows.forEach(row => {
+        const text = (row.innerText || '').toLowerCase();
+        const match = !q || text.includes(q);
+        row.style.display = match ? '' : 'none';
+        if (match) visibleCount++;
+    });
+    if (badge) {
+        badge.textContent = q ? `${visibleCount}/${rows.length} Tài khoản` : `${rows.length} Tài khoản`;
+    }
 }
 
 let userProgressModal = null;
