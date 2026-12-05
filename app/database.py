@@ -31,9 +31,16 @@ Base = declarative_base()
 
 
 def ensure_sqlite_schema():
-    """Tạo bảng mới trên cả SQLite/PostgreSQL và bổ sung cột còn thiếu cho SQLite khi nâng cấp."""
+    """Tạo bảng mới trên cả SQLite/PostgreSQL và bổ sung cột còn thiếu khi nâng cấp."""
     Base.metadata.create_all(bind=engine)
     if not IS_SQLITE:
+        try:
+            with engine.connect() as conn:
+                conn.execute(text('ALTER TABLE "TaiKhoan" ADD COLUMN IF NOT EXISTS ma_sinh_vien VARCHAR(32)'))
+                conn.execute(text('CREATE UNIQUE INDEX IF NOT EXISTS "ix_TaiKhoan_ma_sinh_vien" ON "TaiKhoan" (ma_sinh_vien)'))
+                conn.commit()
+        except Exception as e:
+            print(f"[DB Migration Postgres] Error: {e}")
         return
     try:
         with engine.connect() as conn:
@@ -43,6 +50,9 @@ def ensure_sqlite_schema():
 
             cols_tk = [row[1] for row in conn.execute(text("PRAGMA table_info(TaiKhoan)"))]
             if cols_tk:
+                if "ma_sinh_vien" not in cols_tk:
+                    conn.execute(text("ALTER TABLE TaiKhoan ADD COLUMN ma_sinh_vien VARCHAR(32)"))
+                conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_TaiKhoan_ma_sinh_vien ON TaiKhoan (ma_sinh_vien)"))
                 if "lop" not in cols_tk:
                     conn.execute(text("ALTER TABLE TaiKhoan ADD COLUMN lop VARCHAR(100)"))
                 if "khoa" not in cols_tk:

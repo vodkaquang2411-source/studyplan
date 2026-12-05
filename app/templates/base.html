@@ -566,6 +566,12 @@
                                 <label class="form-label text-muted small mb-1 fw-semibold">Họ và tên</label>
                                 <input type="text" class="form-control border-primary-subtle shadow-xs py-2 px-3" id="onboardingNameInput" value="{{ user.ho_ten if user else '' }}" placeholder="Nhập họ và tên..." style="font-weight: 600; font-size: 0.92rem; border-radius: 10px;">
                             </div>
+                            {% if user and user.vai_tro.value != 'Admin' %}
+                            <div class="mb-3 text-start">
+                                <label class="form-label text-muted small mb-1 fw-semibold">Mã sinh viên</label>
+                                <input type="text" class="form-control border-primary-subtle shadow-xs py-2 px-3 font-mono" id="onboardingStudentCodeInput" value="{{ user.ma_sinh_vien or '' if user else '' }}" placeholder="VD: 233148201069" style="font-weight: 600; font-size: 0.92rem; border-radius: 10px;">
+                            </div>
+                            {% endif %}
                             <div class="mb-3 text-start">
                                 <label class="form-label text-muted small mb-1 fw-semibold">Lớp</label>
                                 <input type="text" class="form-control border-primary-subtle shadow-xs py-2 px-3" id="onboardingClassInput" value="{{ user.lop or '' if user else '' }}" placeholder="Nhập lớp của bạn..." style="font-weight: 600; font-size: 0.92rem; border-radius: 10px;">
@@ -710,6 +716,8 @@
             var userId = window.currentUserId;
             
             var ho_ten = document.getElementById('onboardingNameInput') ? document.getElementById('onboardingNameInput').value.trim() : '';
+            var msvEl = document.getElementById('onboardingStudentCodeInput');
+            var ma_sinh_vien = msvEl ? msvEl.value.trim() : '';
             var lop = document.getElementById('onboardingClassInput') ? document.getElementById('onboardingClassInput').value.trim() : '';
             var majorInput = document.getElementById('onboardingMajorInput');
             var major = majorInput ? majorInput.value.trim() : '';
@@ -724,6 +732,7 @@
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             ho_ten: ho_ten,
+                            ma_sinh_vien: ma_sinh_vien || null,
                             lop: lop,
                             khoa: major,
                             chuyen_nganh: major,

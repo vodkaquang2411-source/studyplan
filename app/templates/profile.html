@@ -128,6 +128,12 @@
             </div>
 
             <div class="text-start mt-3 pt-2 border-top" style="border-color: var(--border-subtle) !important;">
+                {% if user.vai_tro.value != 'Admin' %}
+                <div class="profile-meta-row">
+                    <span class="text-muted"><i class="bi bi-person-badge me-1 text-primary"></i> Mã SV</span>
+                    <strong id="summaryStudentCode" class="font-mono text-primary">{{ user.ma_sinh_vien or 'Chưa cập nhật' }}</strong>
+                </div>
+                {% endif %}
                 <div class="profile-meta-row">
                     <span class="text-muted"><i class="bi bi-cake2 me-1 text-primary"></i> Ngày sinh</span>
                     <strong id="summaryBirthDate" class="font-mono">{{ user.ngay_sinh.strftime('%d/%m/%Y') if user.ngay_sinh else 'Chưa cập nhật' }}</strong>
@@ -165,6 +171,12 @@
                         <label class="form-label small fw-bold">Họ và tên <span class="text-danger">*</span></label>
                         <input type="text" id="profileHoTen" class="form-control" value="{{ user.ho_ten }}" placeholder="Nhập họ và tên..." required>
                     </div>
+                    {% if user.vai_tro.value != 'Admin' %}
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Mã sinh viên</label>
+                        <input type="text" id="profileMaSV" class="form-control font-mono" value="{{ user.ma_sinh_vien or '' }}" placeholder="VD: 233148201069">
+                    </div>
+                    {% endif %}
                     <div class="col-md-6">
                         <label class="form-label small fw-bold">Ngày tháng năm sinh</label>
                         <input type="date" id="profileNgaySinh" class="form-control font-mono" value="{{ user.ngay_sinh.isoformat() if user.ngay_sinh else '' }}">
@@ -324,8 +336,10 @@
         if (profileForm) {
             profileForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
+                const msvEl = document.getElementById('profileMaSV');
                 const payload = {
                     ho_ten: document.getElementById('profileHoTen').value.trim(),
+                    ma_sinh_vien: msvEl ? (msvEl.value.trim() || null) : null,
                     ngay_sinh: document.getElementById('profileNgaySinh').value || null,
                     lop: document.getElementById('profileLop').value.trim() || null,
                     khoa: document.getElementById('profileKhoa').value.trim() || null
@@ -341,6 +355,9 @@
                     if (resp.ok && resData.user) {
                         const u = resData.user;
                         document.getElementById('summaryFullName').textContent = u.ho_ten;
+                        const summaryMsv = document.getElementById('summaryStudentCode');
+                        if (summaryMsv) summaryMsv.textContent = u.ma_sinh_vien || 'Chưa cập nhật';
+                        if (msvEl && u.ma_sinh_vien) msvEl.value = u.ma_sinh_vien;
                         document.getElementById('summaryBirthDate').textContent = formatBirthVi(u.ngay_sinh);
                         document.getElementById('summaryClass').textContent = u.lop || 'Chưa cập nhật';
                         document.getElementById('summaryDepartment').textContent = u.khoa || 'Chưa cập nhật';

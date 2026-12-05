@@ -17,6 +17,7 @@ class TaiKhoan(Base):
     email = Column(String(255), unique=True, nullable=False, index=True)
     mat_khau_hash = Column(String(255), nullable=False)
     ho_ten = Column(String(255), nullable=False)
+    ma_sinh_vien = Column(String(32), unique=True, nullable=True, index=True)
     vai_tro = Column(Enum(VaiTroEnum), default=VaiTroEnum.SinhVien, nullable=False)
     trang_thai_khoa = Column(Boolean, default=False, nullable=False)
     ngay_tao = Column(DateTime, default=datetime.utcnow, nullable=False)

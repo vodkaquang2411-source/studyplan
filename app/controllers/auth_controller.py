@@ -62,13 +62,28 @@ def kiem_tra_dinh_dang_email(email: str) -> bool:
     return bool(re.match(pattern, email.strip()))
 
 
+def tao_ma_sinh_vien_tu_dong(db: Session, prefix: str = "233148201") -> str:
+    """Sinh mã sinh viên 12 chữ số duy nhất theo mẫu 233148201xxx cho tài khoản sinh viên mới."""
+    existing = {
+        row[0]
+        for row in db.query(TaiKhoan.ma_sinh_vien).filter(TaiKhoan.ma_sinh_vien.isnot(None)).all()
+    }
+    seq = 1
+    while True:
+        candidate = f"{prefix}{seq:03d}"
+        if candidate not in existing:
+            return candidate
+        seq += 1
+
+
 def xu_ly_dang_ky(
     db: Session,
     ho_ten: str,
     email: str,
     mat_khau: str,
     xac_nhan_mk: str,
-    vai_tro: VaiTroEnum = VaiTroEnum.SinhVien
+    vai_tro: VaiTroEnum = VaiTroEnum.SinhVien,
+    ma_sinh_vien: Optional[str] = None
 ) -> TaiKhoan:
     """
     UC01 - Đăng ký tài khoản:
@@ -94,9 +109,23 @@ def xu_ly_dang_ky(
     if kiem_tra_email_ton_tai(db, email_clean):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email đã tồn tại")
 
+    msv_clean: Optional[str] = None
+    if vai_tro != VaiTroEnum.Admin:
+        raw_msv = (ma_sinh_vien or "").strip()
+        if raw_msv:
+            if not re.match(r"^[A-Za-z0-9]{6,20}$", raw_msv):
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Mã sinh viên chỉ gồm 6–20 ký tự chữ hoặc số")
+            dup_msv = db.query(TaiKhoan).filter(TaiKhoan.ma_sinh_vien == raw_msv).first()
+            if dup_msv:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Mã sinh viên đã tồn tại trong hệ thống")
+            msv_clean = raw_msv
+        else:
+            msv_clean = tao_ma_sinh_vien_tu_dong(db)
+
     tai_khoan_moi = TaiKhoan(
         email=email_clean,
         ho_ten=ho_ten.strip(),
+        ma_sinh_vien=msv_clean,
         mat_khau_hash=bam_mat_khau(mat_khau),
         vai_tro=vai_tro,
         trang_thai_khoa=False,

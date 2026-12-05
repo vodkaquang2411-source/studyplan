@@ -114,7 +114,7 @@
                 <div class="admin-search-wrap">
                     <i class="bi bi-search"></i>
                     <input type="text" id="adminUserSearch" class="form-control form-control-sm admin-search-input"
-                           placeholder="Tìm tên hoặc email..." oninput="locDanhSachNguoiDung(this.value)">
+                           placeholder="Tìm tên, mã SV hoặc email..." oninput="locDanhSachNguoiDung(this.value)">
                 </div>
             </div>
 
@@ -123,8 +123,9 @@
                     <thead>
                         <tr class="text-muted border-bottom text-nowrap">
                             <th class="py-2.5 text-nowrap">Họ và tên &amp; Email</th>
-                            <th class="py-2.5 text-nowrap text-center" style="width: 120px;">Vai trò</th>
-                            <th class="py-2.5 text-nowrap text-center" style="width: 130px;">Trạng thái</th>
+                            <th class="py-2.5 text-nowrap text-center" style="width: 140px;">Mã SV</th>
+                            <th class="py-2.5 text-nowrap text-center" style="width: 110px;">Vai trò</th>
+                            <th class="py-2.5 text-nowrap text-center" style="width: 120px;">Trạng thái</th>
                             <th class="py-2.5 text-nowrap text-end" style="width: 1%; white-space: nowrap;">Thao tác</th>
                         </tr>
                     </thead>
@@ -141,6 +142,13 @@
                                     {% endif %}
                                 </div>
                                 <div class="text-muted" style="font-size: 0.72rem;">{{ u.email }}</div>
+                            </td>
+                            <td class="text-center text-nowrap" onclick="xemTienDoUser({{ u.id }})" style="cursor: pointer;">
+                                {% if u.vai_tro.value != 'Admin' and u.ma_sinh_vien %}
+                                <span class="font-mono fw-semibold" style="font-size: 0.8rem; color: var(--primary);">{{ u.ma_sinh_vien }}</span>
+                                {% else %}
+                                <span class="text-muted font-mono">—</span>
+                                {% endif %}
                             </td>
                             <td class="text-center text-nowrap">
                                 <span id="role-badge-{{ u.id }}" class="badge-pill-modern text-nowrap {% if u.vai_tro.value == 'Admin' %}badge-priority-high{% else %}badge-course{% endif %}">
@@ -662,7 +670,8 @@ async function xemTienDoUser(userId) {
 
         // Render User Header
         document.getElementById('detail-user-name').innerText = u.ho_ten;
-        document.getElementById('detail-user-email').innerText = u.email + (u.ngay_tao ? ` • Tham gia: ${u.ngay_tao}` : '');
+        const msvPart = (u.vai_tro !== 'Admin' && u.ma_sinh_vien) ? `Mã SV: ${u.ma_sinh_vien} • ` : '';
+        document.getElementById('detail-user-email').innerText = msvPart + u.email + (u.ngay_tao ? ` • Tham gia: ${u.ngay_tao}` : '');
         if (u.anh_dai_dien) {
             document.getElementById('detail-user-avatar').src = u.anh_dai_dien;
         }

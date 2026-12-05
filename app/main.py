@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 
 # Đảm bảo mã hóa UTF-8 an toàn cho console trên Windows
@@ -37,7 +38,8 @@ from app.controllers.auth_controller import (
     xu_ly_dang_nhap,
     giai_ma_token,
     bam_mat_khau,
-    kiem_tra_mat_khau
+    kiem_tra_mat_khau,
+    tao_ma_sinh_vien_tu_dong
 )
 from app.controllers.task_controller import (
     tao_nhiem_vu,
@@ -96,6 +98,7 @@ def seed_sample_data():
             student_user = TaiKhoan(
                 email=student_email,
                 ho_ten="Nguyễn Văn Sinh Viên",
+                ma_sinh_vien=tao_ma_sinh_vien_tu_dong(db),
                 mat_khau_hash=bam_mat_khau("123456"),
                 vai_tro=VaiTroEnum.SinhVien,
                 trang_thai_khoa=False,
@@ -461,10 +464,11 @@ def handle_register_form(
     email: str = Form(...),
     password: str = Form(...),
     confirm_password: str = Form(...),
+    ma_sinh_vien: Optional[str] = Form(None),
     db: Session = Depends(get_db)
 ):
     try:
-        xu_ly_dang_ky(db, ho_ten, email, password, confirm_password)
+        xu_ly_dang_ky(db, ho_ten, email, password, confirm_password, ma_sinh_vien=ma_sinh_vien)
         return templates.TemplateResponse(
             request,
             "auth/login.html",
@@ -1024,6 +1028,7 @@ def api_get_task_detail(
 
 class OnboardingInitSchema(BaseModel):
     ho_ten: Optional[str] = None
+    ma_sinh_vien: Optional[str] = None
     lop: Optional[str] = None
     khoa: Optional[str] = None
     chuyen_nganh: Optional[str] = None
@@ -1055,6 +1060,14 @@ def api_onboarding_init_data(
 
     if payload.ho_ten:
         user.ho_ten = payload.ho_ten.strip()
+    if user.vai_tro != VaiTroEnum.Admin and payload.ma_sinh_vien and payload.ma_sinh_vien.strip():
+        raw_msv = payload.ma_sinh_vien.strip()
+        if not re.match(r"^[A-Za-z0-9]{6,20}$", raw_msv):
+            raise HTTPException(status_code=400, detail="Mã sinh viên chỉ gồm 6–20 ký tự chữ hoặc số")
+        dup = db.query(TaiKhoan).filter(TaiKhoan.ma_sinh_vien == raw_msv, TaiKhoan.id != user.id).first()
+        if dup:
+            raise HTTPException(status_code=400, detail="Mã sinh viên đã tồn tại trong hệ thống")
+        user.ma_sinh_vien = raw_msv
     if payload.lop:
         user.lop = payload.lop.strip()
     khoa_val = (payload.khoa or payload.chuyen_nganh or "").strip()
@@ -1526,6 +1539,7 @@ def api_grant_admin_role(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy tài khoản người dùng")
 
     target_user.vai_tro = VaiTroEnum.Admin
+    target_user.ma_sinh_vien = None
     db.commit()
     db.refresh(target_user)
     return {
@@ -1558,6 +1572,8 @@ def api_revoke_admin_role(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy tài khoản người dùng")
 
     target_user.vai_tro = VaiTroEnum.SinhVien
+    if not target_user.ma_sinh_vien:
+        target_user.ma_sinh_vien = tao_ma_sinh_vien_tu_dong(db)
     db.commit()
     db.refresh(target_user)
     return {
@@ -1687,6 +1703,7 @@ def api_admin_get_user_progress(
         "user": {
             "id": target.id,
             "ho_ten": target.ho_ten,
+            "ma_sinh_vien": target.ma_sinh_vien or "",
             "email": target.email,
             "vai_tro": target.vai_tro.value if hasattr(target.vai_tro, 'value') else str(target.vai_tro),
             "trang_thai_khoa": target.trang_thai_khoa,
@@ -2364,6 +2381,7 @@ async def api_upload_user_media(
 # ==========================================
 class ProfileUpdateSchema(BaseModel):
     ho_ten: str
+    ma_sinh_vien: Optional[str] = None
     ngay_sinh: Optional[date] = None
     lop: Optional[str] = None
     khoa: Optional[str] = None
@@ -2409,6 +2427,21 @@ def api_update_user_profile(
         raise HTTPException(status_code=400, detail="Ngày sinh không được ở tương lai")
 
     user.ho_ten = clean_name
+    if user.vai_tro != VaiTroEnum.Admin:
+        if payload.ma_sinh_vien is not None:
+            raw_msv = payload.ma_sinh_vien.strip()
+            if raw_msv:
+                if not re.match(r"^[A-Za-z0-9]{6,20}$", raw_msv):
+                    raise HTTPException(status_code=400, detail="Mã sinh viên chỉ gồm 6–20 ký tự chữ hoặc số")
+                dup_msv = db.query(TaiKhoan).filter(TaiKhoan.ma_sinh_vien == raw_msv, TaiKhoan.id != user.id).first()
+                if dup_msv:
+                    raise HTTPException(status_code=400, detail="Mã sinh viên đã tồn tại trong hệ thống")
+                user.ma_sinh_vien = raw_msv
+            elif not user.ma_sinh_vien:
+                user.ma_sinh_vien = tao_ma_sinh_vien_tu_dong(db)
+    else:
+        user.ma_sinh_vien = None
+
     user.ngay_sinh = payload.ngay_sinh
     user.lop = payload.lop.strip() if payload.lop and payload.lop.strip() else None
     user.khoa = payload.khoa.strip() if payload.khoa and payload.khoa.strip() else None
@@ -2422,6 +2455,7 @@ def api_update_user_profile(
             "id": user.id,
             "email": user.email,
             "ho_ten": user.ho_ten,
+            "ma_sinh_vien": user.ma_sinh_vien or "",
             "ngay_sinh": user.ngay_sinh.isoformat() if user.ngay_sinh else "",
             "lop": user.lop or "",
             "khoa": user.khoa or "",
