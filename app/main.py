@@ -440,7 +440,7 @@ def login_page(request: Request, db: Session = Depends(get_db)):
     if user:
         dest_url = "/admin" if user.vai_tro == VaiTroEnum.Admin else "/dashboard"
         return RedirectResponse(url=dest_url, status_code=status.HTTP_302_FOUND)
-    return templates.TemplateResponse("auth/login.html", {"request": request, "user": None})
+    return templates.TemplateResponse(request, "auth/login.html", {"request": request, "user": None})
 
 
 @app.post("/login", response_class=HTMLResponse)
@@ -465,6 +465,7 @@ def handle_login_form(
         return response
     except HTTPException as e:
         return templates.TemplateResponse(
+            request,
             "auth/login.html",
             {"request": request, "error": e.detail, "user": None}
         )
@@ -475,7 +476,7 @@ def register_page(request: Request, db: Session = Depends(get_db)):
     user = get_current_user_optional(request, db)
     if user:
         return RedirectResponse(url="/dashboard", status_code=status.HTTP_302_FOUND)
-    return templates.TemplateResponse("auth/register.html", {"request": request, "user": None})
+    return templates.TemplateResponse(request, "auth/register.html", {"request": request, "user": None})
 
 
 @app.post("/register", response_class=HTMLResponse)
@@ -490,11 +491,13 @@ def handle_register_form(
     try:
         xu_ly_dang_ky(db, ho_ten, email, password, confirm_password)
         return templates.TemplateResponse(
+            request,
             "auth/login.html",
             {"request": request, "success": "Đăng ký tài khoản thành công! Vui lòng đăng nhập.", "user": None}
         )
     except HTTPException as e:
         return templates.TemplateResponse(
+            request,
             "auth/register.html",
             {"request": request, "error": e.detail, "user": None}
         )
@@ -522,6 +525,7 @@ def dashboard_page(request: Request, db: Session = Depends(get_db)):
     ).all()
 
     return templates.TemplateResponse(
+        request,
         "dashboard.html",
         {
             "request": request,
@@ -556,6 +560,7 @@ def tasks_page(
 
     from datetime import datetime
     return templates.TemplateResponse(
+        request,
         "tasks.html",
         {
             "request": request,
@@ -588,6 +593,7 @@ def weekly_report_page(
     notifications = lay_thong_bao_sinh_vien(user.id)
 
     return templates.TemplateResponse(
+        request,
         "weekly_report.html",
         {
             "request": request,
@@ -609,6 +615,7 @@ def scrum_plan_page(request: Request, db: Session = Depends(get_db)):
     notifications = lay_thong_bao_sinh_vien(user.id)
 
     return templates.TemplateResponse(
+        request,
         "scrum.html",
         {
             "request": request,
@@ -640,6 +647,7 @@ def calendar_page(request: Request, db: Session = Depends(get_db)):
     notifications = lay_thong_bao_sinh_vien(user.id)
 
     return templates.TemplateResponse(
+        request,
         "calendar.html",
         {
             "request": request,
@@ -682,6 +690,7 @@ def courses_page(request: Request, db: Session = Depends(get_db)):
         }
 
     return templates.TemplateResponse(
+        request,
         "courses.html",
         {
             "request": request,
@@ -706,6 +715,7 @@ def announcements_page(request: Request, db: Session = Depends(get_db)):
     notifications = lay_thong_bao_sinh_vien(user.id)
 
     return templates.TemplateResponse(
+        request,
         "announcements.html",
         {
             "request": request,
@@ -840,6 +850,7 @@ def chat_page(request: Request, db: Session = Depends(get_db)):
     initial_messages = [_serialize_chat_message(msg, user.id) for msg in raw_messages]
 
     return templates.TemplateResponse(
+        request,
         "chat.html",
         {
             "request": request,
@@ -878,6 +889,7 @@ def admin_page(request: Request, db: Session = Depends(get_db)):
     }
 
     return templates.TemplateResponse(
+        request,
         "admin/index.html",
         {
             "request": request,
@@ -2397,6 +2409,7 @@ def profile_page(request: Request, db: Session = Depends(get_db)):
 
     notifications = lay_thong_bao_sinh_vien(user.id) if user.vai_tro == VaiTroEnum.SinhVien else []
     return templates.TemplateResponse(
+        request,
         "profile.html",
         {
             "request": request,

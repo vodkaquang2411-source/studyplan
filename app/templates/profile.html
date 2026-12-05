@@ -242,30 +242,6 @@
                 </div>
             </form>
         </div>
-
-        <!-- Card 4: Kết nối Máy chủ Internet (chỉ hiện trong App Desktop) -->
-        <div class="bento-card p-4 mt-3 d-none" id="desktopConnectionCard">
-            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" style="border-color: var(--border-subtle) !important;">
-                <div>
-                    <h6 class="fw-bold mb-0"><i class="bi bi-globe2 text-primary me-2"></i>Kết Nối Máy Chủ Chung (App Desktop)</h6>
-                    <span class="text-muted" style="font-size: 0.76rem;" id="profileDesktopModeText">Đang dùng dữ liệu cục bộ trên máy này</span>
-                </div>
-            </div>
-            <div class="row g-2 align-items-end">
-                <div class="col-md-7">
-                    <label class="form-label small fw-bold">Địa chỉ Server Internet</label>
-                    <input type="url" id="profileRemoteUrlInput" class="form-control form-control-sm font-mono" placeholder="https://studyplan-app.onrender.com">
-                </div>
-                <div class="col-md-5 d-flex gap-2">
-                    <button type="button" class="btn-modern-primary btn-sm flex-grow-1" id="btnProfileConnectRemote" onclick="switchDesktopServer('remote')">
-                        <i class="bi bi-cloud-arrow-up me-1"></i> Kết nối Online
-                    </button>
-                    <button type="button" class="btn-modern-secondary btn-sm" onclick="switchDesktopServer('local')" title="Quay về chạy Offline cục bộ">
-                        Offline
-                    </button>
-                </div>
-            </div>
-        </div>
     </div>
 </div>
 {% endblock %}
@@ -410,44 +386,6 @@
                 }
             });
         }
-
-        initProfileDesktopCard();
     });
-
-    async function initProfileDesktopCard() {
-        if (!window.pywebview || !window.pywebview.api || !window.pywebview.api.get_server_config) return;
-        try {
-            const cfg = await window.pywebview.api.get_server_config();
-            const card = document.getElementById('desktopConnectionCard');
-            if (card) card.classList.remove('d-none');
-            const inp = document.getElementById('profileRemoteUrlInput');
-            if (inp && cfg.remote_url) inp.value = cfg.remote_url;
-            const txt = document.getElementById('profileDesktopModeText');
-            if (txt) {
-                txt.textContent = (cfg.mode === 'remote' && cfg.remote_url)
-                    ? `Đang kết nối chung qua Internet: ${cfg.remote_url}`
-                    : 'Đang dùng dữ liệu cục bộ (Offline) trên máy này';
-            }
-        } catch (e) {}
-    }
-
-    async function switchDesktopServer(mode) {
-        if (!window.pywebview || !window.pywebview.api) return;
-        const url = document.getElementById('profileRemoteUrlInput')?.value.trim() || '';
-        const btn = document.getElementById('btnProfileConnectRemote');
-        if (btn && mode === 'remote') btn.disabled = true;
-        try {
-            const res = await window.pywebview.api.set_server_config(mode, url);
-            if (!res || !res.ok) {
-                showToast((res && res.error) || 'Không thể kết nối máy chủ', 'danger');
-            }
-        } catch (e) {
-            showToast('Lỗi kết nối cấu hình máy chủ', 'danger');
-        } finally {
-            if (btn) btn.disabled = false;
-        }
-    }
-
-    window.addEventListener('pywebviewready', initProfileDesktopCard);
 </script>
 {% endblock %}

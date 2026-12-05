@@ -1,13 +1,73 @@
 import ctypes
-import json
 import os
-import socket
 import sys
 import threading
 import time
 import urllib.request
 
-PREFERRED_PORT = 18420
+DEFAULT_SERVER_URL = "https://studyplan-1-bnkh.onrender.com"
+
+SPLASH_HTML = """<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 50%, #e0e7ff 100%);
+    color: #0f172a;
+  }
+  .card {
+    background: #ffffff; border-radius: 24px; padding: 36px 40px; max-width: 440px; width: 90%;
+    text-align: center; box-shadow: 0 20px 50px rgba(79, 70, 229, 0.12);
+    border: 1px solid rgba(79, 70, 229, 0.12);
+  }
+  .spinner {
+    width: 48px; height: 48px; margin: 0 auto 20px; border-radius: 50%;
+    border: 4px solid #e0e7ff; border-top-color: #4f46e5;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  h2 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 700; }
+  p { margin: 0; font-size: 0.9rem; color: #64748b; line-height: 1.5; }
+  .err { display: none; margin-top: 18px; }
+  .btn {
+    margin-top: 14px; border: none; border-radius: 999px; padding: 10px 22px;
+    background: #4f46e5; color: #fff; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+  }
+  .btn:hover { background: #4338ca; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="spinner" id="spinner"></div>
+    <h2 id="title">Đang kết nối StudyPlan...</h2>
+    <p id="desc">Hệ thống đang kết nối tới máy chủ chung để bạn học tập và nhắn tin cùng mọi người. Nếu máy chủ vừa tạm nghỉ, lần đầu có thể mất 20–45 giây.</p>
+    <div class="err" id="errBox">
+      <button class="btn" onclick="retryConnect()">Thử kết nối lại</button>
+    </div>
+  </div>
+  <script>
+    function showConnectError(msg) {
+      document.getElementById('spinner').style.display = 'none';
+      document.getElementById('title').textContent = 'Không thể kết nối tới máy chủ';
+      document.getElementById('desc').textContent = msg || 'Vui lòng kiểm tra lại kết nối mạng Internet của bạn.';
+      document.getElementById('errBox').style.display = 'block';
+    }
+    function retryConnect() {
+      document.getElementById('spinner').style.display = 'block';
+      document.getElementById('title').textContent = 'Đang thử kết nối lại...';
+      document.getElementById('desc').textContent = 'Vui lòng chờ trong giây lát...';
+      document.getElementById('errBox').style.display = 'none';
+      if (window.pywebview && window.pywebview.api) {
+        window.pywebview.api.retry_connect();
+      }
+    }
+  </script>
+</body>
+</html>
+"""
 
 
 def get_application_path() -> str:
@@ -17,7 +77,6 @@ def get_application_path() -> str:
 
 
 def setup_stdio_for_noconsole(app_path: str):
-    """Redirect stdout/stderr to a log file when launched via PyInstaller --noconsole."""
     if sys.stdout is None or sys.stderr is None:
         log_file = os.path.join(app_path, "studyplan_desktop.log")
         stream = open(log_file, "a", encoding="utf-8", buffering=1)
@@ -34,236 +93,80 @@ def get_data_dir(app_path: str) -> str:
     return data_dir
 
 
-def load_server_config(app_path: str, data_dir: str) -> dict:
-    user_cfg = os.path.join(data_dir, "server_config.json")
-    bundled_cfg = os.path.join(app_path, "server_config.json")
-    for path in (user_cfg, bundled_cfg):
-        if os.path.exists(path):
-            try:
-                with open(path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                mode = data.get("mode", "local")
-                remote_url = (data.get("remote_url") or "").strip().rstrip("/")
-                if mode == "remote" and remote_url:
-                    return {"mode": "remote", "remote_url": remote_url}
-                return {"mode": "local", "remote_url": remote_url}
-            except Exception:
-                pass
-    return {"mode": "local", "remote_url": ""}
-
-
-def save_server_config(data_dir: str, mode: str, remote_url: str):
-    cfg_path = os.path.join(data_dir, "server_config.json")
-    with open(cfg_path, "w", encoding="utf-8") as f:
-        json.dump(
-            {"mode": mode, "remote_url": (remote_url or "").strip().rstrip("/")},
-            f,
-            ensure_ascii=False,
-            indent=2,
-        )
-
-
-def pick_port(preferred: int = PREFERRED_PORT) -> int:
-    """Use a consistent local port so cookies/localStorage persist across restarts."""
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        try:
-            s.bind(("127.0.0.1", preferred))
-            return preferred
-        except OSError:
-            pass
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
-def check_url_reachable(base_url: str, timeout: float = 8.0) -> tuple[bool, str]:
-    url = base_url.rstrip("/") + "/login"
+def wait_for_remote_health(base_url: str, max_wait_seconds: float = 70.0) -> tuple[bool, str]:
+    health_url = base_url.rstrip("/") + "/health"
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "StudyPlanDesktop/1.0"})
-        with opener.open(req, timeout=timeout) as resp:
-            if 200 <= resp.status < 400:
-                return True, ""
-            return False, f"Máy chủ trả về mã lỗi HTTP {resp.status}"
-    except Exception as exc:
-        return False, str(exc)
-
-
-def wait_for_server(port: int, timeout: float = 20.0) -> bool:
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    deadline = time.time() + timeout
-    url = f"http://127.0.0.1:{port}/login"
+    deadline = time.time() + max_wait_seconds
+    last_err = ""
     while time.time() < deadline:
         try:
-            with opener.open(url, timeout=1.5) as resp:
-                if resp.status == 200:
-                    return True
-        except Exception:
-            time.sleep(0.2)
-    return False
+            req = urllib.request.Request(health_url, headers={"User-Agent": "StudyPlanDesktop/1.0"})
+            with opener.open(req, timeout=8.0) as resp:
+                if 200 <= resp.status < 400:
+                    return True, ""
+        except Exception as exc:
+            last_err = str(exc)
+        time.sleep(2.0)
+    return False, last_err
 
 
-def show_error_box(title: str, message: str):
-    try:
-        if sys.platform == "win32":
-            ctypes.windll.user32.MessageBoxW(0, message, title, 0x10)
-    except Exception:
-        pass
-
-
-class DesktopServerManager:
-    def __init__(self, app_path: str, data_dir: str):
-        self.app_path = app_path
-        self.data_dir = data_dir
-        self.local_port = None
-        self.server = None
-        self._lock = threading.Lock()
-        self.config = load_server_config(app_path, data_dir)
-
-    def ensure_local_server(self) -> tuple[bool, str]:
-        with self._lock:
-            if self.local_port is not None:
-                return True, f"http://127.0.0.1:{self.local_port}"
-
-            import uvicorn
-            from app.main import app as fastapi_app
-
-            port = pick_port(PREFERRED_PORT)
-            config = uvicorn.Config(
-                fastapi_app,
-                host="127.0.0.1",
-                port=port,
-                log_config=None,
-                access_log=False,
-            )
-            server = uvicorn.Server(config)
-            server_error = []
-
-            def run_server():
-                try:
-                    server.run()
-                except Exception as exc:
-                    server_error.append(str(exc))
-
-            server_thread = threading.Thread(target=run_server, daemon=True)
-            server_thread.start()
-
-            if not wait_for_server(port, timeout=20.0):
-                err_msg = server_error[0] if server_error else "Không thể khởi động máy chủ nội bộ StudyPlan."
-                return False, err_msg
-
-            self.local_port = port
-            self.server = server
-            return True, f"http://127.0.0.1:{port}"
-
-
-class DesktopBridge:
-    def __init__(self, manager: DesktopServerManager):
-        self._manager = manager
+class DesktopConnector:
+    def __init__(self, target_url: str):
+        self.target_url = target_url.rstrip("/")
         self._window = None
 
     def attach_window(self, window):
         self._window = window
 
-    def get_server_config(self) -> dict:
-        return {
-            "is_desktop": True,
-            "mode": self._manager.config.get("mode", "local"),
-            "remote_url": self._manager.config.get("remote_url", ""),
-        }
+    def start_connect(self):
+        threading.Thread(target=self._connect_worker, daemon=True).start()
 
-    def set_server_config(self, mode: str, remote_url: str = "") -> dict:
-        clean_mode = "remote" if mode == "remote" else "local"
-        clean_url = (remote_url or "").strip().rstrip("/")
-        if clean_mode == "remote":
-            if not clean_url:
-                return {"ok": False, "error": "Vui lòng nhập đường dẫn máy chủ (VD: https://ten-app.onrender.com)"}
-            if not (clean_url.startswith("http://") or clean_url.startswith("https://")):
-                clean_url = "https://" + clean_url
+    def retry_connect(self):
+        self.start_connect()
 
-            ok, err = check_url_reachable(clean_url, timeout=10.0)
-            if not ok:
-                return {
-                    "ok": False,
-                    "error": f"Không thể kết nối tới {clean_url}. Hãy kiểm tra lại link hoặc chờ máy chủ khởi động xong ({err})."
-                }
-
-            save_server_config(self._manager.data_dir, "remote", clean_url)
-            self._manager.config = {"mode": "remote", "remote_url": clean_url}
-            target_url = f"{clean_url}/login"
-            if self._window:
-                threading.Timer(0.15, lambda: self._window.load_url(target_url)).start()
-            return {"ok": True, "mode": "remote", "url": target_url}
-
-        ok, local_or_err = self._manager.ensure_local_server()
-        if not ok:
-            return {"ok": False, "error": local_or_err}
-
-        prev_remote = self._manager.config.get("remote_url", "")
-        save_server_config(self._manager.data_dir, "local", prev_remote)
-        self._manager.config = {"mode": "local", "remote_url": prev_remote}
-        target_url = f"{local_or_err}/login"
-        if self._window:
-            threading.Timer(0.15, lambda: self._window.load_url(target_url)).start()
-        return {"ok": True, "mode": "local", "url": target_url}
+    def _connect_worker(self):
+        ok, err = wait_for_remote_health(self.target_url, max_wait_seconds=70.0)
+        if not self._window:
+            return
+        if ok:
+            self._window.load_url(self.target_url + "/")
+        else:
+            safe_msg = (err or "Mất kết nối mạng").replace("'", "\\'").replace("\n", " ")
+            try:
+                self._window.evaluate_js(f"showConnectError('Không kết nối được tới {self.target_url} ({safe_msg})')")
+            except Exception:
+                pass
 
 
 def main():
     app_path = get_application_path()
     os.chdir(app_path)
-    if app_path not in sys.path:
-        sys.path.insert(0, app_path)
-
     setup_stdio_for_noconsole(app_path)
     data_dir = get_data_dir(app_path)
 
     import webview
 
-    manager = DesktopServerManager(app_path, data_dir)
-    bridge = DesktopBridge(manager)
-
-    start_url = ""
-    if manager.config.get("mode") == "remote" and manager.config.get("remote_url"):
-        remote_url = manager.config["remote_url"]
-        ok, _ = check_url_reachable(remote_url, timeout=8.0)
-        if ok:
-            start_url = remote_url
-        else:
-            ok_local, local_or_err = manager.ensure_local_server()
-            if not ok_local:
-                show_error_box("StudyPlan - Lỗi khởi động", local_or_err)
-                sys.exit(1)
-            start_url = f"{local_or_err}/login?remote_error=1"
-    else:
-        ok_local, local_or_err = manager.ensure_local_server()
-        if not ok_local:
-            show_error_box("StudyPlan - Lỗi khởi động", local_or_err)
-            sys.exit(1)
-        start_url = local_or_err
-
     storage_dir = os.path.join(data_dir, "app_cache")
     os.makedirs(storage_dir, exist_ok=True)
 
+    connector = DesktopConnector(DEFAULT_SERVER_URL)
     window = webview.create_window(
         title="StudyPlan - Kế Hoạch Học Tập Cá Nhân",
-        url=start_url,
-        js_api=bridge,
+        html=SPLASH_HTML,
+        js_api=connector,
         width=1280,
         height=820,
         min_size=(860, 620),
         text_select=True,
         background_color="#F8FAFC",
     )
-    bridge.attach_window(window)
+    connector.attach_window(window)
 
-    try:
-        webview.start(
-            private_mode=False,
-            storage_path=storage_dir,
-        )
-    finally:
-        if manager.server:
-            manager.server.should_exit = True
+    webview.start(
+        func=connector.start_connect,
+        private_mode=False,
+        storage_path=storage_dir,
+    )
 
 
 if __name__ == "__main__":
