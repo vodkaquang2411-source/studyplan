@@ -649,25 +649,10 @@ def courses_page(request: Request, db: Session = Depends(get_db)):
         return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
 
     hoc_phan_list = lay_danh_sach_hoc_phan_sinh_vien(db, user.id)
-    goals = db.query(MucTieu).filter(MucTieu.ma_sv == user.id).all()
     tong_tin_chi = sum(hp.so_tin_chi for hp in hoc_phan_list)
+    total_goals_count = db.query(MucTieu).filter(MucTieu.ma_sv == user.id).count()
+    total_resources_count = sum(1 for hp in hoc_phan_list if hp.link_slide or hp.link_drive or hp.link_nhom)
     notifications = lay_thong_bao_sinh_vien(user.id)
-
-    # Lọc đúng nhiệm vụ theo user.id để không cộng nhầm bài tập của tài khoản khác cùng mã học phần
-    user_tasks = db.query(NhiemVuHocTap).filter(NhiemVuHocTap.ma_sv == user.id).all()
-    tasks_by_hp = {}
-    for t in user_tasks:
-        tasks_by_hp.setdefault(t.ma_hp, []).append(t)
-
-    goal_stats = {}
-    for g in goals:
-        course_tasks = tasks_by_hp.get(g.ma_hp, [])
-        tong_nv = len(course_tasks)
-        tien_do = round(sum(t.phan_tram for t in course_tasks) / tong_nv) if tong_nv > 0 else 0
-        goal_stats[g.id] = {
-            "tong_nhiem_vu": tong_nv,
-            "tien_do": tien_do
-        }
 
     return templates.TemplateResponse(
         request,
@@ -676,11 +661,90 @@ def courses_page(request: Request, db: Session = Depends(get_db)):
             "request": request,
             "user": user,
             "hoc_phan_list": hoc_phan_list,
-            "goals": goals,
-            "goal_stats": goal_stats,
             "tong_tin_chi": tong_tin_chi,
+            "total_goals_count": total_goals_count,
+            "total_resources_count": total_resources_count,
             "notifications": notifications,
             "active_page": "courses"
+        }
+    )
+
+
+@app.get("/goals", response_class=HTMLResponse)
+def goals_page(
+    request: Request,
+    ma_hp: Optional[str] = None,
+    trang_thai: Optional[str] = None,
+    search: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
+    user = get_current_user_optional(request, db)
+    if not user:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+
+    hoc_phan_list = lay_danh_sach_hoc_phan_sinh_vien(db, user.id)
+    all_goals = db.query(MucTieu).filter(MucTieu.ma_sv == user.id).order_by(MucTieu.id.desc()).all()
+    notifications = lay_thong_bao_sinh_vien(user.id)
+
+    user_tasks = db.query(NhiemVuHocTap).filter(NhiemVuHocTap.ma_sv == user.id).all()
+    tasks_by_hp = {}
+    for t in user_tasks:
+        tasks_by_hp.setdefault(t.ma_hp, []).append(t)
+
+    goal_stats = {}
+    done_count = 0
+    active_count = 0
+    for g in all_goals:
+        course_tasks = tasks_by_hp.get(g.ma_hp, [])
+        tong_nv = len(course_tasks)
+        tien_do = round(sum(t.phan_tram for t in course_tasks) / tong_nv) if tong_nv > 0 else 0
+        is_done = (tien_do == 100 or g.trang_thai == TrangThaiMucTieuEnum.DA_HOAN_THANH)
+        if is_done:
+            done_count += 1
+        else:
+            active_count += 1
+        goal_stats[g.id] = {
+            "tong_nhiem_vu": tong_nv,
+            "tien_do": tien_do,
+            "is_done": is_done,
+        }
+
+    q_clean = (search or "").strip().lower()
+    filtered_goals = []
+    for g in all_goals:
+        if ma_hp and g.ma_hp != ma_hp:
+            continue
+        is_done = goal_stats[g.id]["is_done"]
+        if trang_thai == "DA_HOAN_THANH" and not is_done:
+            continue
+        if trang_thai == "DANG_THUC_HIEN" and is_done:
+            continue
+        if q_clean and q_clean not in f"{g.ten_muc_tieu} {g.noi_dung or ''} {g.ma_hp}".lower():
+            continue
+        filtered_goals.append(g)
+
+    avg_goal_progress = round(
+        sum(goal_stats[g.id]["tien_do"] for g in all_goals) / len(all_goals)
+    ) if all_goals else 0
+
+    return templates.TemplateResponse(
+        request,
+        "goals.html",
+        {
+            "request": request,
+            "user": user,
+            "goals": filtered_goals,
+            "total_goals_all": len(all_goals),
+            "done_goals_count": done_count,
+            "active_goals_count": active_count,
+            "avg_goal_progress": avg_goal_progress,
+            "goal_stats": goal_stats,
+            "hoc_phan_list": hoc_phan_list,
+            "current_ma_hp": ma_hp or "",
+            "current_trang_thai": trang_thai or "",
+            "current_search": search or "",
+            "notifications": notifications,
+            "active_page": "goals"
         }
     )
 

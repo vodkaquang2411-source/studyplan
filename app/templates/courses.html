@@ -1,25 +1,25 @@
 {% extends "base.html" %}
 
-{% block title %}Học Phần & Mục Tiêu - StudyPlan{% endblock %}
+{% block title %}Học Phần Cá Nhân - StudyPlan{% endblock %}
 
 {% block content %}
 <!-- HEADER & ACTIONS -->
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Học Phần & Mục Tiêu</h3>
-        <p class="text-muted small mb-0">Quản lý các môn học trong kỳ, lưu nhanh link tài liệu và đặt mục tiêu điểm số</p>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Học Phần Cá Nhân</h3>
+        <p class="text-muted small mb-0">Quản lý các môn học trong kỳ, lớp học phần và lưu nhanh link tài liệu học tập</p>
     </div>
     <div class="d-flex align-items-center gap-2">
-        <button class="btn-modern-warning" data-bs-toggle="modal" data-bs-target="#modalThemMucTieu">
-            <i class="bi bi-trophy"></i> Đặt mục tiêu
-        </button>
+        <a href="/goals" class="btn-modern-secondary">
+            <i class="bi bi-trophy text-warning"></i> Xem mục tiêu ({{ total_goals_count }})
+        </a>
         <button class="btn-modern-primary" data-bs-toggle="modal" data-bs-target="#modalDangKyMon">
             <i class="bi bi-plus-lg"></i> Thêm học phần
         </button>
     </div>
 </div>
 
-<!-- 3 THẺ TỔNG QUAN TỐI GIẢN -->
+<!-- 3 THẺ TỔNG QUAN HỌC PHẦN -->
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="stat-pill-card stat-primary">
@@ -46,19 +46,19 @@
     <div class="col-md-4">
         <div class="stat-pill-card stat-emerald">
             <div class="stat-icon-circle">
-                <i class="bi bi-star-fill"></i>
+                <i class="bi bi-link-45deg"></i>
             </div>
             <div>
-                <div class="stat-val text-success"><span id="statTotalGoals">{{ goals|length }}</span> <span class="fs-6 fw-normal text-muted">Mục tiêu</span></div>
-                <div class="stat-lbl">Mục tiêu phấn đấu</div>
+                <div class="stat-val text-success"><span id="statTotalResources">{{ total_resources_count }}</span> <span class="fs-6 fw-normal text-muted">Môn</span></div>
+                <div class="stat-lbl">Học phần đã gắn tài liệu</div>
             </div>
         </div>
     </div>
 </div>
 
 <div class="row g-4">
-    <!-- Cột trái: Danh sách môn học (Dạng bảng & Dạng lưới thẻ có ảnh bìa) -->
-    <div class="col-lg-7">
+    <!-- Toàn chiều rộng: Danh sách học phần (Dạng bảng & Dạng lưới thẻ có ảnh bìa) -->
+    <div class="col-12">
         <div class="bento-card p-3 p-md-4 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                 <div class="d-flex align-items-center gap-2">
@@ -157,7 +157,7 @@
                     {% for hp in hoc_phan_list %}
                     {% set c_color = hp.color %}
                     {% set c_cover = hp.cover %}
-                    <div class="col-sm-6 course-grid-col" id="course-card-{{ hp.ma_hp }}" data-ma-hp="{{ hp.ma_hp }}" data-credits="{{ hp.so_tin_chi }}">
+                    <div class="col-md-6 col-xl-4 course-grid-col" id="course-card-{{ hp.ma_hp }}" data-ma-hp="{{ hp.ma_hp }}" data-credits="{{ hp.so_tin_chi }}">
                         <div class="course-grid-card" style="border-top: 4px solid {{ c_color }};">
                             <!-- Dải ảnh bìa thật 96px kết hợp vạch màu môn học -->
                             <div class="course-card-cover position-relative">
@@ -247,74 +247,6 @@
             </script>
         </div>
     </div>
-
-    <!-- Cột phải: Mục tiêu điểm số & học tập -->
-    <div class="col-lg-5">
-        <div class="bento-card p-3 p-md-4 h-100 d-flex flex-column">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="fw-bold mb-0" style="font-size: 1.05rem;">
-                    <i class="bi bi-flag-fill text-danger me-2"></i>Mục tiêu
-                </h5>
-                <span class="badge-pill-modern badge-priority-medium" id="badgeGoalCount">{{ goals|length }} Mục tiêu</span>
-            </div>
-
-            <div id="goalsListContainer" class="d-flex flex-column gap-2.5 flex-grow-1" style="max-height: 850px; overflow-y: auto; overflow-x: hidden; padding-right: 5px;">
-                {% if goals %}
-                {% for g in goals %}
-                {# Lọc g.hoc_phan.tasks theo user.id để tiến độ mục tiêu không cộng nhầm bài tập của tài khoản khác #}
-                {% set user_hp_tasks = g.hoc_phan.tasks | selectattr('ma_sv', 'equalto', user.id) | list if (g.hoc_phan and g.hoc_phan.tasks) else [] %}
-                {% set gs = goal_stats.get(g.id, {'tong_nhiem_vu': user_hp_tasks|length if user_hp_tasks else 0, 'tien_do': 0}) %}
-                {% set tong_nhiem_vu = gs.tong_nhiem_vu %}
-                {% set tien_do = gs.tien_do %}
-
-                <div class="p-3 rounded-3 goal-card mb-2" id="goal-card-{{ g.id }}" data-ma-hp="{{ g.ma_hp }}" style="background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle); border-radius: 14px; transition: var(--transition-smooth);">
-                    <div class="d-flex justify-content-between align-items-start mb-1.5 gap-2">
-                        <span class="fw-bold text-wrap" style="font-size: 0.88rem; min-width: 0; word-break: break-word; line-height: 1.35; color: var(--text-main);">{{ g.ten_muc_tieu }}</span>
-                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                            {% if tien_do == 100 or g.trang_thai.value == 'DA_HOAN_THANH' %}
-                            <span class="badge-pill-modern badge-status-done text-nowrap" style="font-size: 0.68rem; padding: 0.2rem 0.5rem;">Đã đạt</span>
-                            {% else %}
-                            <span class="badge-pill-modern badge-priority-medium text-nowrap" style="font-size: 0.68rem; padding: 0.2rem 0.5rem;">Đang làm</span>
-                            {% endif %}
-                            <button class="btn btn-sm btn-light rounded-circle p-1" title="Chỉnh sửa mục tiêu" onclick="moModalSuaMucTieu({{ g.id }})">
-                                <i class="bi bi-pencil" style="font-size: 0.72rem;"></i>
-                            </button>
-                            <button class="btn btn-sm btn-light rounded-circle p-1 text-danger" title="Xóa mục tiêu" onclick="xoaMucTieu({{ g.id }})">
-                                <i class="bi bi-trash" style="font-size: 0.72rem;"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="d-flex align-items-center gap-2 mb-2">
-                        <div class="progress flex-grow-1" style="height: 7px; border-radius: 999px;">
-                            <div class="progress-bar" role="progressbar" style="width: {{ tien_do }}%; border-radius: 999px; background: {% if tien_do == 100 %}linear-gradient(90deg, #10B981, #059669){% else %}var(--primary-gradient){% endif %} !important;"></div>
-                        </div>
-                        <span class="font-mono text-muted small fw-bold" style="font-size: 0.68rem; min-width: 32px;">{{ tien_do }}%</span>
-                    </div>
-
-                    <div class="text-muted small mb-2 text-wrap" style="font-size: 0.76rem; word-break: break-word;">{{ g.noi_dung or 'Không có ghi chú' }}</div>
-
-                    <div class="d-flex justify-content-between align-items-center text-muted" style="font-size: 0.72rem;">
-                        <div>
-                            <span class="badge-pill-modern badge-course font-mono text-nowrap me-1">{{ g.ma_hp }}</span>
-                            <span class="font-mono text-nowrap"><i class="bi bi-list-check me-1"></i>{{ tong_nhiem_vu }} Nhiệm vụ</span>
-                        </div>
-                        <span class="font-mono text-nowrap"><i class="bi bi-calendar-event me-1"></i>{{ g.thoi_han.strftime('%d/%m/%Y %H:%M') if g.thoi_han else 'Cả kỳ' }}</span>
-                    </div>
-                </div>
-                {% endfor %}
-                {% else %}
-                <div id="goalsEmptyState" class="text-center py-4 text-muted">
-                    <img src="/static/img/illustrations/empty-goals.webp" alt="Chưa có mục tiêu" loading="lazy" style="width: 140px; margin: 0 auto 0.75rem auto; display: block;">
-                    <span class="small d-block mb-3">Chưa có mục tiêu nào. Hãy đặt mục tiêu GPA hoặc điểm số để có thêm động lực nhé!</span>
-                    <button type="button" class="btn-modern-warning btn-sm py-1 px-3" data-bs-toggle="modal" data-bs-target="#modalThemMucTieu" style="font-size: 0.78rem;">
-                        <i class="bi bi-trophy"></i> Đặt mục tiêu đầu tiên
-                    </button>
-                </div>
-                {% endif %}
-            </div>
-        </div>
-    </div>
 </div>
 
 <!-- Modal Đăng Ký Môn Học -->
@@ -400,57 +332,6 @@
     </div>
 </div>
 
-<!-- Modal Đặt Mục Tiêu -->
-<div class="modal fade" id="modalThemMucTieu" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-trophy text-warning me-2"></i>Đặt Mục Tiêu Học Phần</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form id="formThemMucTieu" onsubmit="xuLyThemMucTieu(event)">
-                <div class="modal-body p-4">
-                    <div class="alert alert-info rounded-3 py-2 px-3 small border-0 mb-3" style="background: var(--bg-surface-subtle); color: var(--text-muted);">
-                        <i class="bi bi-info-circle-fill text-primary me-1"></i> <strong>Tính logic:</strong> Tiến độ của mục tiêu được tính đồng bộ dựa trên % hoàn thành các <strong>Nhiệm vụ</strong> của môn học thuộc tài khoản của bạn.
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Tên mục tiêu <span class="text-danger">*</span></label>
-                        <input type="text" id="ten_muc_tieu_input" class="form-control" placeholder="VD: Đạt điểm A, Vượt qua đồ án..." required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Thuộc môn học <span class="text-danger">*</span></label>
-                        <select id="ma_hp_goal_input" class="form-select" required>
-                            <option value="">-- Chọn môn học --</option>
-                            {% for hp in hoc_phan_list %}
-                            <option value="{{ hp.ma_hp }}">{{ hp.ma_hp }} - {{ hp.ten_hp }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Nội dung chi tiết kế hoạch</label>
-                        <textarea id="noi_dung_goal_input" class="form-control" rows="2" placeholder="Chiến lược ôn tập, làm bài tập đầy đủ..."></textarea>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Thời hạn hoàn thành (Ngày &amp; Giờ cụ thể)</label>
-                        <input type="datetime-local" id="thoi_han_goal_input" class="form-control font-mono mb-2">
-                        <div class="d-flex flex-wrap gap-1">
-                            <span class="shift-preset-badge" onclick="setGoalQuickDeadline('thoi_han_goal_input', 0, 2)">+2 giờ nữa</span>
-                            <span class="shift-preset-badge" onclick="setGoalQuickDeadline('thoi_han_goal_input', 0, null)">Hôm nay (23:59)</span>
-                            <span class="shift-preset-badge" onclick="setGoalQuickDeadline('thoi_han_goal_input', 1, null)">Ngày mai (23:59)</span>
-                            <span class="shift-preset-badge" onclick="setGoalQuickDeadline('thoi_han_goal_input', 7, null)">1 tuần tới</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn-modern-secondary" data-bs-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn-modern-primary">Lưu mục tiêu</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 <!-- Modal Sửa Môn Học -->
 <div class="modal fade" id="modalSuaHocPhan" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -496,63 +377,6 @@
                 <div class="modal-footer">
                     <button type="button" class="btn-modern-secondary" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" class="btn-modern-primary"><i class="bi bi-check2"></i> Cập nhật môn học</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Modal Sửa Mục Tiêu Học Phần -->
-<div class="modal fade" id="modalSuaMucTieu" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-pencil-square text-warning me-2"></i>Chỉnh Sửa Mục Tiêu</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form id="formSuaMucTieu" onsubmit="xuLySuaMucTieu(event)">
-                <input type="hidden" id="sua_goal_id_hidden">
-                <div class="modal-body p-4">
-                    <div class="alert alert-info rounded-3 py-2 px-3 small border-0 mb-3" style="background: var(--bg-surface-subtle); color: var(--text-muted);">
-                        <i class="bi bi-info-circle-fill text-primary me-1"></i> <strong>Lưu ý:</strong> Tiến độ (%) và Trạng thái được đồng bộ từ các Nhiệm vụ của môn học này.
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Tên mục tiêu <span class="text-danger">*</span></label>
-                        <input type="text" id="sua_ten_muc_tieu_input" class="form-control" placeholder="VD: Đạt điểm A..." required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Thuộc môn học <span class="text-danger">*</span></label>
-                        <select id="sua_ma_hp_goal_input" class="form-select font-mono" required>
-                            {% for hp in hoc_phan_list %}
-                            <option value="{{ hp.ma_hp }}">{{ hp.ma_hp }} - {{ hp.ten_hp }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Nội dung chi tiết</label>
-                        <textarea id="sua_noi_dung_goal_input" class="form-control" rows="2" placeholder="Chiến lược ôn tập..."></textarea>
-                    </div>
-                    <div class="row g-2 mb-3">
-                        <div class="col-7">
-                            <label class="form-label small fw-bold">Thời hạn hoàn thành (Ngày &amp; Giờ)</label>
-                            <input type="datetime-local" id="sua_thoi_han_goal_input" class="form-control font-mono mb-1">
-                            <div class="d-flex flex-wrap gap-1">
-                                <span class="shift-preset-badge" onclick="setGoalQuickDeadline('sua_thoi_han_goal_input', 0, 2)">+2 giờ</span>
-                                <span class="shift-preset-badge" onclick="setGoalQuickDeadline('sua_thoi_han_goal_input', 0, null)">Hôm nay (23:59)</span>
-                            </div>
-                        </div>
-                        <div class="col-5">
-                            <label class="form-label small fw-bold">Trạng thái (Tự động)</label>
-                            <select id="sua_trang_thai_goal_input" class="form-select" disabled title="Trạng thái được tính tự động từ tiến độ nhiệm vụ">
-                                <option value="DANG_THUC_HIEN">Đang phấn đấu</option>
-                                <option value="DA_HOAN_THANH">Đã đạt</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn-modern-secondary" data-bs-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn-modern-primary"><i class="bi bi-check2"></i> Lưu thay đổi</button>
                 </div>
             </form>
         </div>
@@ -847,7 +671,7 @@ function buildCourseCardHtml(data) {
     const cCover = getCourseCover(data.ma_hp);
 
     return `
-        <div class="col-sm-6 course-grid-col" id="course-card-${maEsc}" data-ma-hp="${maEsc}" data-credits="${data.so_tin_chi}">
+        <div class="col-md-6 col-xl-4 course-grid-col" id="course-card-${maEsc}" data-ma-hp="${maEsc}" data-credits="${data.so_tin_chi}">
             <div class="course-grid-card" style="border-top: 4px solid ${cColor};">
                 <div class="course-card-cover position-relative">
                     <img src="${cCover}" alt="${window.escapeHtml(data.ten_hp)}" loading="lazy" id="course-cover-img-${maEsc}">
@@ -898,10 +722,12 @@ function recalculateCourseStats() {
     document.getElementById('statTotalCredits').textContent = totalCredits;
     document.getElementById('statTotalCourses').textContent = totalCourses;
     document.getElementById('badgeCourseCount').textContent = `${totalCourses} Môn`;
-
-    const goalCount = document.querySelectorAll('#goalsListContainer .goal-card').length;
-    document.getElementById('statTotalGoals').textContent = goalCount;
-    document.getElementById('badgeGoalCount').textContent = `${goalCount} Mục tiêu`;
+    const resEl = document.getElementById('statTotalResources');
+    if (resEl) {
+        let withRes = 0;
+        rows.forEach(r => { if (r.querySelector('a[target="_blank"]')) withRes++; });
+        resEl.textContent = withRes;
+    }
 
     if (totalCourses === 0) {
         if (!document.getElementById('coursesEmptyRow')) {
@@ -966,21 +792,7 @@ function buildCourseRowHtml(data) {
 }
 
 function syncCourseInGoalDropdowns(data, remove = false) {
-    ['ma_hp_goal_input', 'sua_ma_hp_goal_input'].forEach(selId => {
-        const sel = document.getElementById(selId);
-        if (!sel) return;
-        const existingOpt = Array.from(sel.options).find(o => o.value === data.ma_hp);
-        if (remove) {
-            if (existingOpt) existingOpt.remove();
-        } else if (existingOpt) {
-            existingOpt.textContent = `${data.ma_hp} - ${data.ten_hp}`;
-        } else {
-            const opt = document.createElement('option');
-            opt.value = data.ma_hp;
-            opt.textContent = `${data.ma_hp} - ${data.ten_hp}`;
-            sel.appendChild(opt);
-        }
-    });
+    // Mục tiêu đã được tách sang trang /goals
 }
 
 async function xuLyThemMonHoc(event) {
@@ -1114,196 +926,6 @@ function xoaHocPhan(ma_hp) {
                 }
             } catch (e) {
                 showToast('Lỗi khi xóa môn học', 'danger');
-            }
-        }
-    });
-}
-
-function setGoalQuickDeadline(inputId, daysToAdd, hoursToAdd) {
-    const d = new Date();
-    if (hoursToAdd !== null && hoursToAdd !== undefined) {
-        d.setHours(d.getHours() + hoursToAdd);
-    } else {
-        d.setDate(d.getDate() + daysToAdd);
-        d.setHours(23, 59, 0, 0);
-    }
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mi = String(d.getMinutes()).padStart(2, '0');
-    document.getElementById(inputId).value = `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
-}
-
-function formatGoalDateDisplay(val, displayVal) {
-    if (displayVal) return displayVal;
-    if (!val) return 'Cả kỳ';
-    if (val.includes('T')) {
-        const [dPart, tPart] = val.split('T');
-        return `${dPart.split('-').reverse().join('/')} ${tPart.slice(0, 5)}`;
-    }
-    return val.split('-').reverse().join('/');
-}
-
-function buildGoalCardHtml(g) {
-    const tienDo = g.tien_do || 0;
-    const isDone = tienDo === 100 || g.trang_thai === 'DA_HOAN_THANH';
-    const statusBadge = isDone
-        ? '<span class="badge-pill-modern badge-status-done text-nowrap" style="font-size: 0.68rem; padding: 0.2rem 0.5rem;">Đã đạt</span>'
-        : '<span class="badge-pill-modern badge-priority-medium text-nowrap" style="font-size: 0.68rem; padding: 0.2rem 0.5rem;">Đang làm</span>';
-    const dateDisplay = formatGoalDateDisplay(g.thoi_han, g.thoi_han_display);
-
-    return `
-        <div class="p-3 rounded-3 goal-card mb-2" id="goal-card-${g.id}" data-ma-hp="${window.escapeHtml(g.ma_hp)}" style="background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle); border-radius: 14px; transition: var(--transition-smooth);">
-            <div class="d-flex justify-content-between align-items-start mb-1.5 gap-2">
-                <span class="fw-bold text-wrap" style="font-size: 0.88rem; min-width: 0; word-break: break-word; line-height: 1.35; color: var(--text-main);">${window.escapeHtml(g.ten_muc_tieu)}</span>
-                <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                    ${statusBadge}
-                    <button class="btn btn-sm btn-light rounded-circle p-1" title="Chỉnh sửa mục tiêu" onclick="moModalSuaMucTieu(${g.id})"><i class="bi bi-pencil" style="font-size: 0.72rem;"></i></button>
-                    <button class="btn btn-sm btn-light rounded-circle p-1 text-danger" title="Xóa mục tiêu" onclick="xoaMucTieu(${g.id})"><i class="bi bi-trash" style="font-size: 0.72rem;"></i></button>
-                </div>
-            </div>
-            <div class="d-flex align-items-center gap-2 mb-2">
-                <div class="progress flex-grow-1" style="height: 7px; border-radius: 999px;">
-                    <div class="progress-bar" role="progressbar" style="width: ${tienDo}%; border-radius: 999px;"></div>
-                </div>
-                <span class="font-mono text-muted small fw-bold" style="font-size: 0.68rem; min-width: 32px;">${tienDo}%</span>
-            </div>
-            <div class="text-muted small mb-2 text-wrap" style="font-size: 0.76rem; word-break: break-word;">${window.escapeHtml(g.noi_dung || 'Không có ghi chú')}</div>
-            <div class="d-flex justify-content-between align-items-center text-muted" style="font-size: 0.72rem;">
-                <div>
-                    <span class="badge-pill-modern badge-course font-mono text-nowrap me-1">${window.escapeHtml(g.ma_hp)}</span>
-                    <span class="font-mono text-nowrap"><i class="bi bi-list-check me-1"></i>${g.tong_nhiem_vu || 0} Nhiệm vụ</span>
-                </div>
-                <span class="font-mono text-nowrap"><i class="bi bi-calendar-event me-1"></i>${dateDisplay}</span>
-            </div>
-        </div>
-    `;
-}
-
-async function xuLyThemMucTieu(event) {
-    event.preventDefault();
-    const ten_muc_tieu = document.getElementById('ten_muc_tieu_input').value.trim();
-    const ma_hp = document.getElementById('ma_hp_goal_input').value;
-    const noi_dung = document.getElementById('noi_dung_goal_input').value.trim();
-    const thoi_han = document.getElementById('thoi_han_goal_input').value || null;
-
-    try {
-        const resp = await fetch('/api/goals', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ten_muc_tieu, ma_hp, noi_dung, thoi_han })
-        });
-        const data = await resp.json();
-        if (!resp.ok) {
-            showToast(data.detail || 'Lỗi thêm mục tiêu', 'danger');
-            return;
-        }
-        document.getElementById('goalsEmptyState')?.remove();
-        const container = document.getElementById('goalsListContainer');
-        container.insertAdjacentHTML('afterbegin', buildGoalCardHtml({
-            id: data.id,
-            ten_muc_tieu: data.ten_muc_tieu || ten_muc_tieu,
-            ma_hp: data.ma_hp || ma_hp,
-            noi_dung: data.noi_dung !== undefined ? data.noi_dung : noi_dung,
-            thoi_han: data.thoi_han !== undefined ? data.thoi_han : thoi_han,
-            thoi_han_display: data.thoi_han_display || '',
-            tien_do: data.tien_do || 0,
-            tong_nhiem_vu: data.tong_nhiem_vu || 0,
-            trang_thai: data.trang_thai || 'DANG_THUC_HIEN'
-        }));
-        recalculateCourseStats();
-
-        const modal = bootstrap.Modal.getInstance(document.getElementById('modalThemMucTieu'));
-        if (modal) modal.hide();
-        document.getElementById('formThemMucTieu').reset();
-        showToast('Đã lưu mục tiêu học tập.', 'success');
-    } catch (e) {
-        showToast('Lỗi kết nối máy chủ', 'danger');
-    }
-}
-
-async function moModalSuaMucTieu(goalId) {
-    try {
-        const resp = await fetch(`/api/goals/${goalId}`);
-        if (!resp.ok) {
-            showToast('Không tìm thấy mục tiêu', 'danger');
-            return;
-        }
-        const data = await resp.json();
-        document.getElementById('sua_goal_id_hidden').value = data.id;
-        document.getElementById('sua_ten_muc_tieu_input').value = data.ten_muc_tieu;
-        document.getElementById('sua_ma_hp_goal_input').value = data.ma_hp;
-        document.getElementById('sua_noi_dung_goal_input').value = data.noi_dung || '';
-        document.getElementById('sua_thoi_han_goal_input').value = data.thoi_han || '';
-        document.getElementById('sua_trang_thai_goal_input').value = data.trang_thai;
-
-        const modalEl = document.getElementById('modalSuaMucTieu');
-        const modal = new bootstrap.Modal(modalEl);
-        modal.show();
-    } catch (e) {
-        showToast('Lỗi kết nối máy chủ', 'danger');
-    }
-}
-
-async function xuLySuaMucTieu(event) {
-    event.preventDefault();
-    const goalId = document.getElementById('sua_goal_id_hidden').value;
-    const ten_muc_tieu = document.getElementById('sua_ten_muc_tieu_input').value.trim();
-    const ma_hp = document.getElementById('sua_ma_hp_goal_input').value;
-    const noi_dung = document.getElementById('sua_noi_dung_goal_input').value.trim();
-    const thoi_han = document.getElementById('sua_thoi_han_goal_input').value || null;
-    const trang_thai = document.getElementById('sua_trang_thai_goal_input').value;
-
-    try {
-        const resp = await fetch(`/api/goals/${goalId}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ten_muc_tieu, ma_hp, noi_dung, thoi_han, trang_thai })
-        });
-        const data = await resp.json();
-        if (!resp.ok) {
-            showToast(data.detail || 'Lỗi cập nhật mục tiêu', 'danger');
-            return;
-        }
-        const card = document.getElementById(`goal-card-${goalId}`);
-        if (card) {
-            card.outerHTML = buildGoalCardHtml({
-                id: data.id || goalId,
-                ten_muc_tieu: data.ten_muc_tieu || ten_muc_tieu,
-                ma_hp: data.ma_hp || ma_hp,
-                noi_dung: data.noi_dung !== undefined ? data.noi_dung : noi_dung,
-                thoi_han: data.thoi_han !== undefined ? data.thoi_han : thoi_han,
-                thoi_han_display: data.thoi_han_display || '',
-                tien_do: data.tien_do || 0,
-                tong_nhiem_vu: data.tong_nhiem_vu || 0,
-                trang_thai: data.trang_thai || trang_thai
-            });
-        }
-        const modal = bootstrap.Modal.getInstance(document.getElementById('modalSuaMucTieu'));
-        if (modal) modal.hide();
-        showToast('Cập nhật mục tiêu thành công.', 'success');
-    } catch (e) {
-        showToast('Lỗi kết nối máy chủ', 'danger');
-    }
-}
-
-function xoaMucTieu(goalId) {
-    window.showConfirmModal({
-        title: 'Xóa mục tiêu?',
-        message: 'Bạn có chắc chắn muốn xóa mục tiêu này khỏi kế hoạch không?',
-        confirmText: 'Xóa ngay',
-        variant: 'danger',
-        onConfirm: async () => {
-            try {
-                const resp = await fetch(`/api/goals/${goalId}`, { method: 'DELETE' });
-                if (resp.ok) {
-                    document.getElementById(`goal-card-${goalId}`)?.remove();
-                    recalculateCourseStats();
-                    showToast('Đã xóa mục tiêu.', 'info');
-                }
-            } catch (e) {
-                showToast('Lỗi khi xóa mục tiêu', 'danger');
             }
         }
     });
