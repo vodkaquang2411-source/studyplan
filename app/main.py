@@ -312,6 +312,7 @@ async def add_static_cache_headers(request: Request, call_next):
 # Cấu hình Static Files & Jinja2 Templates
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
+templates.env.globals["is_offline"] = (os.environ.get("STUDYPLAN_OFFLINE") == "1")
 
 
 @app.get("/health")
