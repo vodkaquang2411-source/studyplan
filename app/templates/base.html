@@ -102,7 +102,7 @@
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Custom Minimalist App CSS -->
-    <link rel="stylesheet" href="/static/css/style.css?v=6.2.0">
+    <link rel="stylesheet" href="/static/css/style.css?v=6.2.1">
     {% block styles %}{% endblock %}
 </head>
 <body>
@@ -195,82 +195,111 @@
                 </div>
                 {% else %}
                 <!-- MENU DÀNH CHO HỌC SINH / SINH VIÊN -->
-                <!-- 1. Hôm Nay (Trang chủ chính) -->
-                <li>
-                    <a href="/dashboard" class="nav-item-link {% if active_page == 'dashboard' %}active{% endif %}">
-                        <i class="bi bi-house-door-fill text-primary"></i>
-                        <span class="fw-bold">Hôm nay</span>
-                    </a>
-                </li>
+                <!-- 1. Tổng Quan -->
+                <div class="admin-nav-panel">
+                    <div class="admin-nav-heading admin-nav-heading-primary">
+                        <i class="bi bi-compass-fill"></i>
+                        <span>Không Gian Học Tập</span>
+                    </div>
+                    <ul class="admin-nav-list">
+                        <li>
+                            <a href="/dashboard" class="nav-item-link admin-nav-link {% if active_page == 'dashboard' %}active{% endif %}" title="Hôm nay">
+                                <span class="admin-nav-icon icon-indigo"><i class="bi bi-house-door-fill"></i></span>
+                                <span class="admin-nav-text">Hôm nay</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
 
                 <!-- 2. Học Tập -->
-                <div class="nav-section-title mt-2">Học Tập</div>
-                <li>
-                    <a href="/tasks" class="nav-item-link {% if active_page == 'tasks' %}active{% endif %}">
-                        <i class="bi bi-check2-circle"></i>
-                        <span>Nhiệm vụ</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="/assignments" class="nav-item-link {% if active_page == 'assignments' %}active{% endif %}">
-                        <i class="bi bi-journal-text"></i>
-                        <span>Bài tập</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="/courses" class="nav-item-link {% if active_page == 'courses' %}active{% endif %}">
-                        <i class="bi bi-book-half"></i>
-                        <span>Học phần</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="/goals" class="nav-item-link {% if active_page == 'goals' %}active{% endif %}">
-                        <i class="bi bi-trophy-fill"></i>
-                        <span>Mục tiêu</span>
-                    </a>
-                </li>
+                <div class="admin-nav-panel">
+                    <div class="admin-nav-heading">
+                        <i class="bi bi-mortarboard-fill"></i>
+                        <span>Học Tập</span>
+                    </div>
+                    <ul class="admin-nav-list">
+                        <li>
+                            <a href="/tasks" class="nav-item-link admin-nav-link {% if active_page == 'tasks' %}active{% endif %}" title="Nhiệm vụ">
+                                <span class="admin-nav-icon icon-emerald"><i class="bi bi-check2-circle"></i></span>
+                                <span class="admin-nav-text">Nhiệm vụ</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/assignments" class="nav-item-link admin-nav-link {% if active_page == 'assignments' %}active{% endif %}" title="Bài tập">
+                                <span class="admin-nav-icon icon-sky"><i class="bi bi-journal-text"></i></span>
+                                <span class="admin-nav-text">Bài tập</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/courses" class="nav-item-link admin-nav-link {% if active_page == 'courses' %}active{% endif %}" title="Học phần">
+                                <span class="admin-nav-icon icon-purple"><i class="bi bi-book-half"></i></span>
+                                <span class="admin-nav-text">Học phần</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/goals" class="nav-item-link admin-nav-link {% if active_page == 'goals' %}active{% endif %}" title="Mục tiêu">
+                                <span class="admin-nav-icon icon-amber"><i class="bi bi-trophy-fill"></i></span>
+                                <span class="admin-nav-text">Mục tiêu</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
 
-                <!-- 3. Lịch Biểu -->
-                <div class="nav-section-title mt-2">Lịch Biểu</div>
-                <li>
-                    <a href="/calendar" class="nav-item-link {% if active_page == 'calendar' %}active{% endif %}">
-                        <i class="bi bi-calendar3"></i>
-                        <span>Thời khóa biểu & Ôn tập</span>
-                    </a>
-                </li>
+                <!-- 3. Lịch Biểu & Hiệu Suất -->
+                <div class="admin-nav-panel">
+                    <div class="admin-nav-heading">
+                        <i class="bi bi-calendar2-week-fill"></i>
+                        <span>Lịch Biểu &amp; Hiệu Suất</span>
+                    </div>
+                    <ul class="admin-nav-list">
+                        <li>
+                            <a href="/calendar" class="nav-item-link admin-nav-link {% if active_page == 'calendar' %}active{% endif %}" title="Thời khóa biểu & Ôn tập">
+                                <span class="admin-nav-icon icon-indigo"><i class="bi bi-calendar3"></i></span>
+                                <span class="admin-nav-text">Thời khóa biểu &amp; Ôn tập</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/weekly-report" class="nav-item-link admin-nav-link {% if active_page == 'weekly_report' %}active{% endif %}" title="Báo cáo tuần">
+                                <span class="admin-nav-icon icon-emerald"><i class="bi bi-bar-chart-line-fill"></i></span>
+                                <span class="admin-nav-text">Báo cáo tuần</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
 
-                <!-- 4. Hiệu Suất -->
-                <div class="nav-section-title mt-2">Hiệu Suất</div>
-                <li>
-                    <a href="/weekly-report" class="nav-item-link {% if active_page == 'weekly_report' %}active{% endif %}">
-                        <i class="bi bi-bar-chart-line-fill"></i>
-                        <span>Báo cáo tuần</span>
-                    </a>
-                </li>
-
-                <!-- 5. Cộng Đồng -->
-                <div class="nav-section-title mt-2">Cộng Đồng</div>
-                <li>
-                    <a href="/announcements" class="nav-item-link {% if active_page == 'announcements' %}active{% endif %}">
-                        <i class="bi bi-bell-fill"></i>
-                        <span>Tin Học Vụ</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="/chat" class="nav-item-link {% if active_page == 'chat' %}active{% endif %}">
-                        <i class="bi bi-chat-dots-fill"></i>
-                        <span>Nhóm Chat Chung</span>
-                    </a>
-                </li>
-
-                <!-- 6. Cá Nhân -->
-                <div class="nav-section-title mt-2">Cá Nhân</div>
-                <li>
-                    <a href="/profile" class="nav-item-link {% if active_page == 'profile' %}active{% endif %}">
-                        <i class="bi bi-person-gear"></i>
-                        <span>Tài khoản của tôi</span>
-                    </a>
-                </li>
+                <!-- 4. Cộng Đồng & Cá Nhân -->
+                <div class="admin-nav-panel">
+                    <div class="admin-nav-heading">
+                        <i class="bi bi-globe2"></i>
+                        <span>Cộng Đồng &amp; Cá Nhân</span>
+                    </div>
+                    <ul class="admin-nav-list">
+                        <li>
+                            <a href="/announcements" class="nav-item-link admin-nav-link {% if active_page == 'announcements' %}active{% endif %}" title="Tin Học Vụ">
+                                <span class="admin-nav-icon icon-amber"><i class="bi bi-bell-fill"></i></span>
+                                <span class="admin-nav-text">Tin Học Vụ</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/chat" class="nav-item-link admin-nav-link {% if active_page == 'chat' %}active{% endif %}" title="Nhóm Chat Chung">
+                                <span class="admin-nav-icon icon-sky"><i class="bi bi-chat-dots-fill"></i></span>
+                                <span class="admin-nav-text">Nhóm Chat Chung</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/profile" class="nav-item-link admin-nav-link {% if active_page == 'profile' %}active{% endif %}" title="Tài khoản của tôi">
+                                <span class="admin-nav-icon icon-purple"><i class="bi bi-person-gear"></i></span>
+                                <span class="admin-nav-text">Tài khoản của tôi</span>
+                            </a>
+                        </li>
+                    </ul>
+                    <div class="admin-logout-wrap">
+                        <button type="button" onclick="xacNhanDangXuat()" class="nav-item-link admin-nav-link admin-logout-btn w-100 text-start" title="Đăng xuất">
+                            <span class="admin-nav-icon icon-rose"><i class="bi bi-box-arrow-right"></i></span>
+                            <span class="admin-nav-text">Đăng xuất</span>
+                        </button>
+                    </div>
+                </div>
                 {% endif %}
             </ul>
 
