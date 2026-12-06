@@ -209,18 +209,18 @@ window.getThemeChartColors = function() {
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     return {
         isDark,
-        primary: isDark ? '#78A9E8' : '#315E9E',
-        primarySoft: isDark ? 'rgba(120, 169, 232, 0.78)' : 'rgba(49, 94, 158, 0.85)',
-        success: isDark ? '#42B983' : '#16865B',
-        warning: isDark ? '#E9B44C' : '#D99A29',
-        danger: isDark ? '#EF7777' : '#D9534F',
-        sky: isDark ? '#56B4E9' : '#0284C7',
+        primary: isDark ? '#818CF8' : '#4F46E5',
+        primarySoft: isDark ? 'rgba(129, 140, 248, 0.80)' : 'rgba(79, 70, 229, 0.86)',
+        success: isDark ? '#34D399' : '#10B981',
+        warning: isDark ? '#FBBF24' : '#F59E0B',
+        danger: isDark ? '#F87171' : '#EF4444',
+        sky: isDark ? '#38BDF8' : '#0EA5E9',
         muted: isDark ? '#64748B' : '#CBD5E1',
-        tick: isDark ? '#A7B2C2' : '#667085',
-        grid: isDark ? 'rgba(52, 66, 86, 0.55)' : 'rgba(229, 234, 240, 0.9)',
-        surface: isDark ? '#1B2535' : '#FFFFFF',
-        text: isDark ? '#F1F5F9' : '#182230',
-        border: isDark ? '#344256' : '#E5EAF0'
+        tick: isDark ? '#A7B2C2' : '#64748B',
+        grid: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(226, 232, 240, 0.9)',
+        surface: isDark ? '#111827' : '#FFFFFF',
+        text: isDark ? '#F1F5F9' : '#0F172A',
+        border: isDark ? 'rgba(148, 163, 184, 0.18)' : '#E2E8F0'
     };
 };
 

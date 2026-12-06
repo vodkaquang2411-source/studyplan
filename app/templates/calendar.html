@@ -21,16 +21,16 @@
         --fc-border-color: rgba(148, 163, 184, 0.18);
         --fc-page-bg-color: transparent;
         --fc-neutral-bg-color: rgba(148, 163, 184, 0.06);
-        --fc-today-bg-color: rgba(49, 94, 158, 0.045);
+        --fc-today-bg-color: rgba(79, 70, 229, 0.05);
         --fc-now-indicator-color: var(--primary);
-        --fc-list-event-hover-bg-color: rgba(49, 94, 158, 0.06);
+        --fc-list-event-hover-bg-color: rgba(79, 70, 229, 0.06);
     }
 
     [data-theme="dark"] #calendar {
         --fc-border-color: rgba(148, 163, 184, 0.14);
         --fc-neutral-bg-color: rgba(255, 255, 255, 0.03);
-        --fc-today-bg-color: rgba(120, 169, 232, 0.08);
-        --fc-list-event-hover-bg-color: rgba(120, 169, 232, 0.12);
+        --fc-today-bg-color: rgba(129, 140, 248, 0.09);
+        --fc-list-event-hover-bg-color: rgba(129, 140, 248, 0.12);
     }
 
     .fc .fc-scrollgrid {
@@ -1382,7 +1382,7 @@
                 };
                 const typeLabel = typeLabels[props.loai_lich] || '';
                 const hpTag = props.ma_hp
-                    ? `<span class="fc-ev-code-pill"><span style="width:6px;height:6px;border-radius:50%;background:${window.escapeHtml(props.course_color || '#315E9E')};display:inline-block;"></span>${window.escapeHtml(props.ma_hp)}</span>`
+                    ? `<span class="fc-ev-code-pill"><span style="width:6px;height:6px;border-radius:50%;background:${window.escapeHtml(props.course_color || '#4F46E5')};display:inline-block;"></span>${window.escapeHtml(props.ma_hp)}</span>`
                     : `<span class="fc-ev-code-pill">Tự do</span>`;
                 const titleText = window.escapeHtml(props.ten_hp || props.noi_dung || arg.event.title);
                 const hasRoom = props.phong_hoc && props.phong_hoc !== 'Chưa có';

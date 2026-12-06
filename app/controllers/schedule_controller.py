@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.models.schedule import Lich, LoaiLichEnum
 from app.models.course import HocPhan
 
-COURSE_PALETTES = ['#315E9E', '#0284C7', '#16865B', '#D99A29', '#6D5BD0', '#0D9488', '#D9534F']
+COURSE_PALETTES = ['#4F46E5', '#0EA5E9', '#10B981', '#F59E0B', '#7C3AED', '#06B6D4', '#EF4444']
 
 
 def get_course_color(ma_hp: Optional[str]) -> str:
