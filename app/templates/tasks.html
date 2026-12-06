@@ -1,15 +1,28 @@
 {% extends "base.html" %}
 
-{% block title %}Quản Lý Nhiệm Vụ Học Tập - StudyPlan{% endblock %}
+{% block title %}{{ page_title or 'Quản Lý Nhiệm Vụ Học Tập' }} - StudyPlan{% endblock %}
 
 {% block content %}
+{% set cur_mode = page_mode or 'tasks' %}
+{% set cur_loai = default_loai_muc or 'NHIEM_VU' %}
+{% set cur_label = item_label or 'nhiệm vụ' %}
+{% set cur_action = form_action or '/tasks' %}
 <!-- TIÊU ĐỀ & NÚT HÀNH ĐỘNG CHÍNH -->
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Nhiệm Vụ & Bài Tập</h3>
-        <p class="text-muted small mb-0">Tổ chức, phân loại theo độ ưu tiên, kéo thả Kanban và theo dõi tiến độ hoàn thành</p>
+        <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">{{ page_title or 'Nhiệm Vụ Học Tập' }}</h3>
+        <p class="text-muted small mb-0">{{ page_subtitle or 'Tổ chức, phân loại theo độ ưu tiên, kéo thả Kanban và theo dõi tiến độ hoàn thành' }}</p>
     </div>
     <div class="d-flex align-items-center gap-2">
+        {% if cur_mode == 'assignments' %}
+        <a href="/tasks" class="btn-modern-secondary btn-sm px-3">
+            <i class="bi bi-check2-circle"></i> Xem nhiệm vụ
+        </a>
+        {% else %}
+        <a href="/assignments" class="btn-modern-secondary btn-sm px-3">
+            <i class="bi bi-journal-text"></i> Xem bài tập
+        </a>
+        {% endif %}
         <!-- Chuyển đổi View Checklist / Kanban -->
         <div class="btn-group p-1" style="background: var(--bg-surface-subtle); border-radius: 999px; border: 1px solid var(--border-subtle);">
             <button id="btnViewList" class="btn btn-sm px-3 rounded-pill fw-semibold view-switch-btn {% if not request.query_params.get('view') or request.query_params.get('view') == 'list' %}active{% endif %}"
@@ -23,7 +36,7 @@
         </div>
 
         <button class="btn-modern-primary" data-bs-toggle="modal" data-bs-target="#addTaskModal">
-            <i class="bi bi-plus-lg"></i> Thêm nhiệm vụ
+            <i class="bi bi-plus-lg"></i> Thêm {{ cur_label }}
         </button>
     </div>
 </div>
@@ -31,7 +44,7 @@
 <!-- 1-CLICK QUICK-ADD TASK BAR TRỰC QUAN -->
 <div class="quick-add-container">
     <i class="bi bi-lightning-charge-fill text-warning fs-5"></i>
-    <input type="text" id="quickTaskTitle" class="quick-add-input" placeholder="Gõ tên bài tập cần làm rồi nhấn Enter..." autocomplete="off">
+    <input type="text" id="quickTaskTitle" class="quick-add-input" placeholder="Gõ tên {{ cur_label }} cần làm rồi nhấn Enter..." autocomplete="off">
 
     <select id="quickTaskCourse" class="quick-add-select">
         {% for hp in hoc_phan_list %}
@@ -48,13 +61,13 @@
 
 <!-- BỘ LỌC VÀ TÌM KIẾM NÂNG CAO -->
 <div class="bento-card p-3 mb-4">
-    <form method="GET" action="/tasks" class="row g-2 align-items-center">
+    <form method="GET" action="{{ cur_action }}" class="row g-2 align-items-center">
         <input type="hidden" name="view" id="viewInput" value="{{ request.query_params.get('view', 'list') }}">
 
         <div class="col-12 col-md-4">
             <div class="input-group input-group-sm">
                 <span class="input-group-text bg-transparent border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                <input type="text" name="search" class="form-control border-start-0" placeholder="Tìm tên bài tập, ghi chú..." value="{{ current_search or '' }}">
+                <input type="text" name="search" class="form-control border-start-0" placeholder="Tìm tên {{ cur_label }}, ghi chú..." value="{{ current_search or '' }}">
             </div>
         </div>
 
@@ -90,7 +103,7 @@
             <button type="submit" class="btn btn-sm btn-primary w-100 rounded-pill fw-semibold">
                 Lọc
             </button>
-            <a href="/tasks" class="btn btn-sm btn-light border rounded-pill px-3" title="Xóa bộ lọc">
+            <a href="{{ cur_action }}" class="btn btn-sm btn-light border rounded-pill px-3" title="Xóa bộ lọc">
                 <i class="bi bi-arrow-counterclockwise"></i>
             </a>
         </div>
@@ -172,11 +185,11 @@
         {% endfor %}
     </div>
     <div id="tasksEmptyState" class="bento-card text-center py-5 {% if tasks %}d-none{% endif %}">
-        <img src="{{ url_for('static', path='img/illustrations/empty-tasks.webp') }}" alt="Chưa có nhiệm vụ" class="img-fluid mb-3" style="max-height: 140px; opacity: 0.9;" loading="lazy">
-        <h5 class="fw-bold mb-1">Chưa có nhiệm vụ nào</h5>
-        <p class="text-muted small mb-3">Hãy thêm bài tập hoặc kế hoạch mới để bắt đầu theo dõi tiến độ học tập nhé!</p>
+        <img src="{{ url_for('static', path='img/illustrations/empty-tasks.webp') }}" alt="Chưa có {{ cur_label }}" class="img-fluid mb-3" style="max-height: 140px; opacity: 0.9;" loading="lazy">
+        <h5 class="fw-bold mb-1">Chưa có {{ cur_label }} nào</h5>
+        <p class="text-muted small mb-3">Hãy thêm {{ cur_label }} mới để bắt đầu theo dõi tiến độ học tập nhé!</p>
         <button class="btn-modern-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#addTaskModal">
-            <i class="bi bi-plus-lg me-1"></i>Thêm nhiệm vụ mới
+            <i class="bi bi-plus-lg me-1"></i>Thêm {{ cur_label }} mới
         </button>
     </div>
 </div>
@@ -245,14 +258,15 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-plus-circle text-primary me-2"></i>Thêm Nhiệm Vụ Học Tập Mới</h5>
+                <h5 class="modal-title"><i class="bi bi-plus-circle text-primary me-2"></i>Thêm {{ cur_label|capitalize }} Mới</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="createTaskForm">
+                <input type="hidden" name="loai_muc" value="{{ cur_loai }}">
                 <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">Tên bài tập / nhiệm vụ <span class="text-danger">*</span></label>
-                        <input type="text" name="ten_nhiem_vu" class="form-control" placeholder="VD: Hoàn thành bài tập tuần 3..." required>
+                        <label class="form-label small fw-bold">Tên {{ cur_label }} <span class="text-danger">*</span></label>
+                        <input type="text" name="ten_nhiem_vu" class="form-control" placeholder="VD: Hoàn thành {{ cur_label }} tuần 3..." required>
                     </div>
 
                     <div class="row g-2 mb-3">
@@ -321,15 +335,24 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-pencil-square text-primary me-2"></i>Chỉnh Sửa Nhiệm Vụ</h5>
+                <h5 class="modal-title"><i class="bi bi-pencil-square text-primary me-2"></i>Chỉnh Sửa {{ cur_label|capitalize }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editTaskForm">
                 <input type="hidden" id="edit_task_id" name="id">
                 <div class="modal-body p-4">
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Tên bài tập / nhiệm vụ <span class="text-danger">*</span></label>
-                        <input type="text" id="edit_ten_nhiem_vu" name="ten_nhiem_vu" class="form-control" required>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label small fw-bold">Tên {{ cur_label }} <span class="text-danger">*</span></label>
+                            <input type="text" id="edit_ten_nhiem_vu" name="ten_nhiem_vu" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Phân loại</label>
+                            <select id="edit_loai_muc" name="loai_muc" class="form-select">
+                                <option value="NHIEM_VU">Nhiệm vụ</option>
+                                <option value="BAI_TAP">Bài tập</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div class="row g-2 mb-3">
@@ -429,6 +452,7 @@
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <script>
+    window.DEFAULT_LOAI_MUC = "{{ default_loai_muc or 'NHIEM_VU' }}";
     function switchView(view) {
         const url = new URL(window.location.href);
         url.searchParams.set('view', view);
@@ -557,6 +581,10 @@
     }
 
     function upsertTaskInDOM(task) {
+        if (task.loai_muc && window.DEFAULT_LOAI_MUC && task.loai_muc !== window.DEFAULT_LOAI_MUC) {
+            removeTaskFromDOM(task.id);
+            return;
+        }
         // 1. Update or insert in List View
         const listContainer = document.getElementById('tasksListContainer');
         if (listContainer) {
@@ -870,6 +898,8 @@
             const data = await resp.json();
             document.getElementById('edit_task_id').value = data.id;
             document.getElementById('edit_ten_nhiem_vu').value = data.ten_nhiem_vu;
+            const loaiEl = document.getElementById('edit_loai_muc');
+            if (loaiEl) loaiEl.value = data.loai_muc || window.DEFAULT_LOAI_MUC || 'NHIEM_VU';
             document.getElementById('edit_ma_hp').value = data.ma_hp;
             document.getElementById('edit_muc_uu_tien').value = data.muc_uu_tien;
             document.getElementById('edit_ngay_bat_dau').value = data.ngay_bat_dau || '';
@@ -890,6 +920,7 @@
         const taskId = document.getElementById('edit_task_id').value;
         const payload = {
             ten_nhiem_vu: document.getElementById('edit_ten_nhiem_vu').value.trim(),
+            loai_muc: document.getElementById('edit_loai_muc')?.value || window.DEFAULT_LOAI_MUC || 'NHIEM_VU',
             ma_hp: document.getElementById('edit_ma_hp').value,
             muc_uu_tien: document.getElementById('edit_muc_uu_tien').value,
             ngay_bat_dau: document.getElementById('edit_ngay_bat_dau').value || null,

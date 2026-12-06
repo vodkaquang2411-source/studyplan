@@ -25,6 +25,7 @@ class NhiemVuHocTap(Base):
     ma_hp = Column(String(50), ForeignKey("HocPhan.ma_hp", ondelete="CASCADE"), nullable=False)
     ma_muc_tieu = Column(Integer, ForeignKey("MucTieu.id", ondelete="SET NULL"), nullable=True)
     ten_nhiem_vu = Column(String(255), nullable=False)
+    loai_muc = Column(String(20), default="NHIEM_VU", nullable=False)  # NHIEM_VU | BAI_TAP
     mo_ta = Column(Text, nullable=True)  # Mô tả nhiệm vụ (2.3.3)
     ngay_bat_dau = Column(DateTime, nullable=True)  # Ngày bắt đầu (2.3.3)
     deadline = Column(DateTime, nullable=False)

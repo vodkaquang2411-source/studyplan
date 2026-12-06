@@ -41,6 +41,7 @@ def ensure_sqlite_schema():
                 col_type = conn.execute(text("SELECT data_type FROM information_schema.columns WHERE table_name = 'MucTieu' AND column_name = 'thoi_han'")).scalar()
                 if col_type == "date":
                     conn.execute(text('ALTER TABLE "MucTieu" ALTER COLUMN thoi_han TYPE TIMESTAMP WITHOUT TIME ZONE USING thoi_han::timestamp'))
+                conn.execute(text('ALTER TABLE "NhiemVuHocTap" ADD COLUMN IF NOT EXISTS loai_muc VARCHAR(20) NOT NULL DEFAULT \'NHIEM_VU\''))
                 conn.commit()
             with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
                 conn.execute(text("ALTER TYPE trangthaitinhocvuenum ADD VALUE IF NOT EXISTS 'DA_AN'"))
@@ -79,6 +80,10 @@ def ensure_sqlite_schema():
                     conn.execute(text("ALTER TABLE SinhVienHocPhan ADD COLUMN link_drive VARCHAR(500)"))
                 if "link_nhom" not in cols_svhp:
                     conn.execute(text("ALTER TABLE SinhVienHocPhan ADD COLUMN link_nhom VARCHAR(500)"))
+
+            cols_nv = [row[1] for row in conn.execute(text("PRAGMA table_info(NhiemVuHocTap)"))]
+            if cols_nv and "loai_muc" not in cols_nv:
+                conn.execute(text("ALTER TABLE NhiemVuHocTap ADD COLUMN loai_muc VARCHAR(20) NOT NULL DEFAULT 'NHIEM_VU'"))
 
             conn.commit()
     except Exception as e:

@@ -8,6 +8,11 @@ from app.models.task import NhiemVuHocTap, NhiemVuCon, MucUuTienEnum, TrangThaiN
 from app.models.course import HocPhan
 
 
+def _normalize_loai_muc(val: Optional[str]) -> str:
+    cleaned = (val or "NHIEM_VU").strip().upper()
+    return "BAI_TAP" if cleaned in ("BAI_TAP", "BAITAP", "ASSIGNMENT") else "NHIEM_VU"
+
+
 def tao_nhiem_vu(
     db: Session,
     ma_sv: int,
@@ -18,7 +23,8 @@ def tao_nhiem_vu(
     ma_muc_tieu: Optional[int] = None,
     mo_ta: Optional[str] = None,
     ngay_bat_dau: Optional[Union[datetime, date, str]] = None,
-    ghi_chu: Optional[str] = None
+    ghi_chu: Optional[str] = None,
+    loai_muc: Optional[str] = "NHIEM_VU"
 ) -> NhiemVuHocTap:
     """
     UC05 (2.3.3) - Thêm nhiệm vụ học tập đầy đủ thông tin:
@@ -93,6 +99,7 @@ def tao_nhiem_vu(
         ma_hp=ma_hp,
         ma_muc_tieu=ma_muc_tieu,
         ten_nhiem_vu=ten.strip(),
+        loai_muc=_normalize_loai_muc(loai_muc),
         mo_ta=mo_ta.strip() if mo_ta else None,
         ngay_bat_dau=ngay_bat_dau_dt,
         deadline=deadline_dt,
@@ -122,7 +129,8 @@ def cap_nhat_thong_tin_nhiem_vu(
     muc_uu_tien: Optional[str] = None,
     phan_tram: Optional[int] = None,
     trang_thai: Optional[str] = None,
-    ghi_chu: Optional[str] = None
+    ghi_chu: Optional[str] = None,
+    loai_muc: Optional[str] = None
 ) -> NhiemVuHocTap:
     """
     2.3.3 - Chỉnh sửa thông tin nhiệm vụ học tập
@@ -135,6 +143,9 @@ def cap_nhat_thong_tin_nhiem_vu(
         if not ten_nhiem_vu.strip():
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tên nhiệm vụ không được để trống")
         task.ten_nhiem_vu = ten_nhiem_vu.strip()
+
+    if loai_muc is not None:
+        task.loai_muc = _normalize_loai_muc(loai_muc)
 
     if mo_ta is not None:
         task.mo_ta = mo_ta.strip() if mo_ta else None
@@ -264,13 +275,17 @@ def lay_danh_sach_nhiem_vu(
     muc_uu_tien: Optional[str] = None,
     search: Optional[str] = None,
     tu_ngay: Optional[datetime] = None,
-    den_ngay: Optional[datetime] = None
+    den_ngay: Optional[datetime] = None,
+    loai_muc: Optional[str] = None
 ) -> List[NhiemVuHocTap]:
     """
     2.3.10 - Tìm kiếm và lọc nâng cao:
-    Từ khóa tên, học phần, trạng thái, mức ưu tiên, khoảng thời gian deadline.
+    Từ khóa tên, học phần, trạng thái, mức ưu tiên, khoảng thời gian deadline, phân loại nhiệm vụ/bài tập.
     """
     query = db.query(NhiemVuHocTap).options(joinedload(NhiemVuHocTap.subtasks)).filter(NhiemVuHocTap.ma_sv == ma_sv)
+
+    if loai_muc and loai_muc.strip():
+        query = query.filter(NhiemVuHocTap.loai_muc == _normalize_loai_muc(loai_muc))
 
     if ma_hp and ma_hp.strip():
         query = query.filter(NhiemVuHocTap.ma_hp == ma_hp.strip())
@@ -410,6 +425,7 @@ def serialize_task(task: NhiemVuHocTap) -> Dict[str, Any]:
     return {
         "id": task.id,
         "ten_nhiem_vu": task.ten_nhiem_vu,
+        "loai_muc": task.loai_muc or "NHIEM_VU",
         "ma_hp": task.ma_hp,
         "ma_muc_tieu": task.ma_muc_tieu,
         "muc_uu_tien": task.muc_uu_tien.value,

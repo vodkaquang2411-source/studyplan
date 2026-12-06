@@ -331,7 +331,8 @@ function initQuickAddHandler() {
                     ma_hp: course || defaultCourse,
                     deadline: deadlineLocal,
                     muc_uu_tien: 'Trung bình',
-                    phan_tram: 0
+                    phan_tram: 0,
+                    loai_muc: window.DEFAULT_LOAI_MUC || 'NHIEM_VU'
                 })
             });
 

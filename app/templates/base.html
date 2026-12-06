@@ -150,7 +150,13 @@
                 <li>
                     <a href="/tasks" class="nav-item-link {% if active_page == 'tasks' %}active{% endif %}">
                         <i class="bi bi-check2-circle"></i>
-                        <span>Nhiệm vụ &amp; Bài tập</span>
+                        <span>Nhiệm vụ</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/assignments" class="nav-item-link {% if active_page == 'assignments' %}active{% endif %}">
+                        <i class="bi bi-journal-text"></i>
+                        <span>Bài tập</span>
                     </a>
                 </li>
                 <li>
@@ -232,7 +238,9 @@
                         <div class="fw-bold text-truncate" id="sidebarUserName" style="font-size: 0.85rem; color: var(--text-main);">{{ user.ho_ten }}</div>
                         <div class="text-muted text-truncate" style="font-size: 0.72rem;">{{ user.email }}</div>
                     </a>
+                    {% if user.vai_tro.value != 'Admin' %}
                     <button class="btn btn-link text-muted p-1 border-0" title="Đăng xuất" style="font-size: 1.05rem; padding: 0;" onclick="xacNhanDangXuat()"><i class="bi bi-box-arrow-right"></i></button>
+                    {% endif %}
                 </div>
             </div>
         </aside>

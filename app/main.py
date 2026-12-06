@@ -533,12 +533,11 @@ def tasks_page(
         return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
 
     tasks = lay_danh_sach_nhiem_vu(
-        db, user.id, ma_hp=ma_hp, trang_thai=trang_thai, muc_uu_tien=muc_uu_tien, search=search
+        db, user.id, ma_hp=ma_hp, trang_thai=trang_thai, muc_uu_tien=muc_uu_tien, search=search, loai_muc="NHIEM_VU"
     )
     hoc_phan_list = lay_danh_sach_hoc_phan_sinh_vien(db, user.id)
     notifications = lay_thong_bao_sinh_vien(user.id)
 
-    from datetime import datetime
     return templates.TemplateResponse(
         request,
         "tasks.html",
@@ -552,7 +551,57 @@ def tasks_page(
             "current_trang_thai": trang_thai,
             "current_muc_uu_tien": muc_uu_tien,
             "current_search": search,
+            "page_mode": "tasks",
+            "default_loai_muc": "NHIEM_VU",
+            "page_title": "Nhiệm Vụ Học Tập",
+            "page_subtitle": "Quản lý các đầu việc cần làm, kế hoạch ôn tập, kéo thả Kanban và theo dõi tiến độ",
+            "item_label": "nhiệm vụ",
+            "form_action": "/tasks",
             "active_page": "tasks",
+            "now": datetime.now()
+        }
+    )
+
+
+@app.get("/assignments", response_class=HTMLResponse)
+def assignments_page(
+    request: Request,
+    ma_hp: Optional[str] = None,
+    trang_thai: Optional[str] = None,
+    muc_uu_tien: Optional[str] = None,
+    search: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
+    user = get_current_user_optional(request, db)
+    if not user:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+
+    tasks = lay_danh_sach_nhiem_vu(
+        db, user.id, ma_hp=ma_hp, trang_thai=trang_thai, muc_uu_tien=muc_uu_tien, search=search, loai_muc="BAI_TAP"
+    )
+    hoc_phan_list = lay_danh_sach_hoc_phan_sinh_vien(db, user.id)
+    notifications = lay_thong_bao_sinh_vien(user.id)
+
+    return templates.TemplateResponse(
+        request,
+        "tasks.html",
+        {
+            "request": request,
+            "user": user,
+            "tasks": tasks,
+            "hoc_phan_list": hoc_phan_list,
+            "notifications": notifications,
+            "current_ma_hp": ma_hp,
+            "current_trang_thai": trang_thai,
+            "current_muc_uu_tien": muc_uu_tien,
+            "current_search": search,
+            "page_mode": "assignments",
+            "default_loai_muc": "BAI_TAP",
+            "page_title": "Bài Tập & Tiểu Luận",
+            "page_subtitle": "Theo dõi bài tập về nhà, bài thực hành, báo cáo cá nhân/nhóm và hạn nộp cụ thể",
+            "item_label": "bài tập",
+            "form_action": "/assignments",
+            "active_page": "assignments",
             "now": datetime.now()
         }
     )
@@ -1290,6 +1339,7 @@ class TaskCreateSchema(BaseModel):
     mo_ta: Optional[str] = None
     ngay_bat_dau: Optional[Union[datetime, date, str]] = None
     ghi_chu: Optional[str] = None
+    loai_muc: Optional[str] = "NHIEM_VU"
 
 
 class TaskProgressSchema(BaseModel):
@@ -1355,6 +1405,7 @@ class TaskUpdateSchema(BaseModel):
     phan_tram: Optional[int] = None
     trang_thai: Optional[str] = None
     ghi_chu: Optional[str] = None
+    loai_muc: Optional[str] = None
 
 
 # Task APIs
@@ -1489,7 +1540,8 @@ def api_create_task(
         ma_muc_tieu=payload.ma_muc_tieu,
         mo_ta=payload.mo_ta,
         ngay_bat_dau=payload.ngay_bat_dau,
-        ghi_chu=payload.ghi_chu
+        ghi_chu=payload.ghi_chu,
+        loai_muc=payload.loai_muc
     )
     return serialize_task(task)
 
@@ -1514,7 +1566,8 @@ def api_update_task_full(
         muc_uu_tien=payload.muc_uu_tien,
         phan_tram=payload.phan_tram,
         trang_thai=payload.trang_thai,
-        ghi_chu=payload.ghi_chu
+        ghi_chu=payload.ghi_chu,
+        loai_muc=payload.loai_muc
     )
     task = (
         db.query(NhiemVuHocTap)
@@ -2638,7 +2691,7 @@ def api_global_search(
             "id": t.id,
             "title": t.ten_nhiem_vu,
             "subtitle": f"{t.ma_hp} • {t.phan_tram}% • Hạn {t.deadline.strftime('%d/%m/%Y')}",
-            "url": f"/tasks?search={t.ten_nhiem_vu}"
+            "url": f"/{'assignments' if t.loai_muc == 'BAI_TAP' else 'tasks'}?search={t.ten_nhiem_vu}"
         }
         for t in tasks
     ]
