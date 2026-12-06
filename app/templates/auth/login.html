@@ -8,41 +8,35 @@
     <div class="auth-ambient-orb auth-ambient-orb-2"></div>
 
     <div class="auth-split-shell">
-        <!-- CỘT TRÁI: GIỚI THIỆU HỆ THỐNG CHUYÊN NGHIỆP -->
+        <!-- CỘT TRÁI: HERO SHOWCASE HỌC TẬP -->
         <div class="auth-feature-panel">
             <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
                 <div class="d-flex align-items-center gap-3">
-                    <img src="/static/img/logo-grad.webp" alt="Logo Đại học Hải Phòng" class="brand-logo-img" style="width: 52px; height: 52px; background: transparent;">
+                    <img src="/static/img/logo-grad.webp" alt="Logo Đại học Hải Phòng" class="brand-logo-img" style="width: 60px; height: 60px; background: transparent;">
                     <div>
                         <div class="d-flex align-items-center gap-2">
                             <span class="fw-bold fs-5" style="letter-spacing: -0.02em; color: var(--text-main);">StudyPlan</span>
-                            <span class="badge-pill-modern badge-course font-mono" style="font-size: 0.68rem;">v2.0</span>
+                            <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-2 py-0.5" style="font-size: 0.68rem;">HPU</span>
                         </div>
-                        <div class="text-muted" style="font-size: 0.78rem;">Hệ thống Quản lý Kế hoạch Học tập Cá nhân</div>
+                        <div class="text-muted" style="font-size: 0.78rem;">Không gian học tập & kết nối sinh viên</div>
                     </div>
                 </div>
-                <div class="dropdown">
-                    <button type="button" class="btn btn-sm btn-modern-secondary px-2.5 py-1" data-bs-toggle="dropdown" title="Chọn giao diện">
-                        <i class="bi bi-circle-half text-primary"></i>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end p-1.5" style="min-width: 170px; border-radius: 10px;">
-                        <li><button type="button" class="dropdown-item rounded-2 py-1.5 px-2.5 small d-flex justify-content-between theme-choice-item" data-theme-choice="light" onclick="setAppTheme('light')"><span><i class="bi bi-sun-fill text-warning me-2"></i>Sáng</span><i class="bi bi-check2 theme-check-icon"></i></button></li>
-                        <li><button type="button" class="dropdown-item rounded-2 py-1.5 px-2.5 small d-flex justify-content-between theme-choice-item" data-theme-choice="dark" onclick="setAppTheme('dark')"><span><i class="bi bi-moon-stars-fill text-primary me-2"></i>Tối</span><i class="bi bi-check2 theme-check-icon"></i></button></li>
-                        <li><button type="button" class="dropdown-item rounded-2 py-1.5 px-2.5 small d-flex justify-content-between theme-choice-item" data-theme-choice="system" onclick="setAppTheme('system')"><span><i class="bi bi-circle-half me-2"></i>Hệ thống</span><i class="bi bi-check2 theme-check-icon"></i></button></li>
-                    </ul>
-                </div>
+                <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-2.5 py-1 fw-semibold" style="font-size: 0.7rem;">
+                    <i class="bi bi-cloud-check-fill me-1"></i> Trực tuyến
+                </span>
             </div>
 
-            <!-- Ảnh Hero kèm lớp phủ tối giản -->
-            <div class="auth-hero-banner mb-3">
+            <!-- Ảnh Hero kèm lớp phủ hiện đại -->
+            <div class="auth-hero-banner mb-3 shadow-sm">
                 <img src="/static/img/illustrations/auth-study.webp" alt="Góc học tập sinh viên StudyPlan" loading="lazy">
                 <div class="auth-hero-scrim">
-                    <span class="badge rounded-pill text-white px-2.5 py-1" style="width: fit-content; background: rgba(24, 34, 48, 0.72); font-size: 0.72rem; font-weight: 600;">
-                        <i class="bi bi-cloud-check me-1 text-success"></i>Đồng bộ dữ liệu học kỳ
+                    <span class="auth-glass-pill">
+                        <span class="d-inline-block rounded-circle bg-success" style="width: 7px; height: 7px;"></span>
+                        Đồng bộ thời gian thực đa thiết bị
                     </span>
                     <div>
-                        <div class="text-white fw-bold" style="font-size: 1.04rem; letter-spacing: -0.01em;">
-                            Tổ chức học phần, thời khóa biểu và tiến độ mục tiêu tập trung
+                        <div class="text-white fw-bold" style="font-size: 1.08rem; letter-spacing: -0.01em; text-shadow: 0 2px 6px rgba(0,0,0,0.4);">
+                            Quản lý lịch học thông minh & trò chuyện cùng bạn bè
                         </div>
                     </div>
                 </div>
@@ -107,10 +101,13 @@
 
         <!-- CỘT PHẢI: THẺ ĐĂNG NHẬP HIỆN ĐẠI -->
         <div class="auth-card auth-card-modern mx-auto">
-            <div class="mb-4">
-                <img src="/static/img/logo-grad.webp" alt="Logo Đại học Hải Phòng" class="brand-logo-img mx-auto mb-3 d-lg-none" style="width: 64px; height: 64px; background: transparent;">
-                <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em; color: var(--text-main);">Đăng Nhập</h3>
-                <p class="text-muted small mb-0">Sử dụng tài khoản sinh viên hoặc quản trị viên để tiếp tục</p>
+            <div class="text-center mb-4">
+                <img src="/static/img/logo-grad.webp" alt="Logo Đại học Hải Phòng" class="brand-logo-img mx-auto mb-3 d-lg-none" style="width: 78px; height: 78px; background: transparent;">
+                <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 mb-2 fw-semibold" style="font-size: 0.72rem;">
+                    <i class="bi bi-stars me-1"></i>Chào mừng trở lại
+                </span>
+                <h3 class="fw-bold mb-1" style="letter-spacing: -0.025em; color: var(--text-main);">Đăng Nhập</h3>
+                <p class="text-muted small mb-0">Truy cập thời khóa biểu, nhiệm vụ và phòng chat chung</p>
             </div>
 
             {% if error %}
