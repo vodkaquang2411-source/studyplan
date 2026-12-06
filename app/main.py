@@ -116,31 +116,27 @@ def seed_sample_data():
         if student_user:
             db.refresh(student_user)
 
-        # Khởi tạo 13 học phần chuẩn của chương trình đào tạo
-        courses_data = [
-            ("POL703", "Chủ nghĩa xã hội khoa học", 2),
-            ("POL702", "Kinh tế chính trị Mác - Lênin", 2),
-            ("POL705", "Lịch sử Đảng cộng sản Việt Nam", 2),
-            ("POL706", "Pháp luật đại cương", 2),
-            ("POL701", "Triết học Mác - Lênin", 3),
-            ("POL704", "Tư tưởng Hồ Chí Minh", 2),
-            ("LSS701", "Tiếng Việt thực hành", 2),
-            ("INF704", "Tin học cơ sở (Chuẩn MOS)", 3),
-            ("MAS709", "Toán cao cấp 1", 2),
-            ("MAS710", "Toán cao cấp 2", 2),
-            ("INF705", "Tổng quan về Công nghệ thông tin và định hướng nghề nghiệp", 2),
-            ("MAS708", "Xác suất thống kê", 3),
-            ("PHY701", "Giáo dục Thể chất 1*", 1),
-        ]
-        for ma_hp, ten_hp, tc in courses_data:
-            c = db.query(HocPhan).filter(HocPhan.ma_hp == ma_hp).first()
-            if not c:
-                db.add(HocPhan(ma_hp=ma_hp, ten_hp=ten_hp, so_tin_chi=tc, la_danh_muc_he_thong=True))
-            else:
-                c.ten_hp = ten_hp
-                c.so_tin_chi = tc
-                c.la_danh_muc_he_thong = True
-        db.commit()
+        # Khởi tạo 13 học phần chuẩn của chương trình đào tạo (chỉ khi danh mục hệ thống còn trống)
+        if db.query(HocPhan).filter(HocPhan.la_danh_muc_he_thong == True).count() == 0:
+            courses_data = [
+                ("POL703.16", "Chủ nghĩa xã hội khoa học", 2),
+                ("POL702.20", "Kinh tế chính trị Mác - Lênin", 2),
+                ("POL705", "Lịch sử Đảng cộng sản Việt Nam", 2),
+                ("POL706.2", "Pháp luật đại cương", 2),
+                ("POL701.9", "Triết học Mác - Lênin", 3),
+                ("POL704.3", "Tư tưởng Hồ Chí Minh", 2),
+                ("LSS701.3", "Tiếng Việt thực hành", 2),
+                ("INF704.2", "Tin học cơ sở (Chuẩn MOS)", 3),
+                ("MAS709.2", "Toán cao cấp 1", 2),
+                ("MAS710.2", "Toán cao cấp 2", 2),
+                ("INF705.2", "Tổng quan về Công nghệ thông tin và định hướng nghề nghiệp", 2),
+                ("MAS708.2", "Xác suất thống kê", 3),
+                ("PHY701.19", "Giáo dục Thể chất 1*", 1),
+            ]
+            for ma_hp, ten_hp, tc in courses_data:
+                if not db.query(HocPhan).filter(HocPhan.ma_hp == ma_hp).first():
+                    db.add(HocPhan(ma_hp=ma_hp, ten_hp=ten_hp, so_tin_chi=tc, la_danh_muc_he_thong=True))
+            db.commit()
 
         # Thêm nhiệm vụ mẫu cho student_user nếu chưa có
         if student_user and db.query(NhiemVuHocTap).filter(NhiemVuHocTap.ma_sv == student_user.id).count() == 0:
@@ -148,7 +144,7 @@ def seed_sample_data():
             tasks = [
                 NhiemVuHocTap(
                     ma_sv=student_user.id,
-                    ma_hp="INF704",
+                    ma_hp="INF704.2",
                     ten_nhiem_vu="Luyện thi thực hành chuẩn MOS Excel & Word",
                     deadline=now + timedelta(days=2, hours=4),
                     muc_uu_tien=MucUuTienEnum.CAO,
@@ -157,7 +153,7 @@ def seed_sample_data():
                 ),
                 NhiemVuHocTap(
                     ma_sv=student_user.id,
-                    ma_hp="INF705",
+                    ma_hp="INF705.2",
                     ten_nhiem_vu="Báo cáo tìm hiểu các vị trí việc làm ngành Công nghệ thông tin",
                     deadline=now + timedelta(days=5),
                     muc_uu_tien=MucUuTienEnum.TRUNG_BINH,
@@ -167,7 +163,7 @@ def seed_sample_data():
                 ),
                 NhiemVuHocTap(
                     ma_sv=student_user.id,
-                    ma_hp="MAS709",
+                    ma_hp="MAS709.2",
                     ten_nhiem_vu="Ôn tập ma trận, định thức và giới hạn hàm số",
                     deadline=now - timedelta(days=1),
                     muc_uu_tien=MucUuTienEnum.CAO,
@@ -182,29 +178,29 @@ def seed_sample_data():
             sem_end = date(2027, 1, 1)
             sem_template = {
                 0: [ # Thứ 2: Sáng 1 ca, Chiều 1 ca
-                    ("POL701", "07:30 - 09:30", "Phòng A1-301", "TS. Nguyễn Văn Hùng", "Lý luận triết học Mác - Lênin"),
-                    ("MAS709", "13:30 - 15:30", "Phòng A1-302", "PGS. Trần Đình Toán", "Phép tính vi phân và tích phân"),
+                    ("POL701.9", "07:30 - 09:30", "Phòng A1-301", "TS. Nguyễn Văn Hùng", "Lý luận triết học Mác - Lênin"),
+                    ("MAS709.2", "13:30 - 15:30", "Phòng A1-302", "PGS. Trần Đình Toán", "Phép tính vi phân và tích phân"),
                 ],
                 1: [ # Thứ 3: Sáng 1 ca, Chiều 2 ca cách nhau
-                    ("INF704", "08:00 - 10:00", "Phòng Máy C201", "ThS. Lê Hoàng Long", "Kỹ năng thực hành tin học văn phòng MOS"),
-                    ("POL702", "13:30 - 15:30", "Phòng B2-205", "TS. Đặng Thu Hà", "Lý luận kinh tế chính trị"),
-                    ("INF705", "15:45 - 17:45", "Hội trường C101", "TS. Vũ Đức Trí", "Tổng quan CNTT và định hướng nghề nghiệp"),
+                    ("INF704.2", "08:00 - 10:00", "Phòng Máy C201", "ThS. Lê Hoàng Long", "Kỹ năng thực hành tin học văn phòng MOS"),
+                    ("POL702.20", "13:30 - 15:30", "Phòng B2-205", "TS. Đặng Thu Hà", "Lý luận kinh tế chính trị"),
+                    ("INF705.2", "15:45 - 17:45", "Hội trường C101", "TS. Vũ Đức Trí", "Tổng quan CNTT và định hướng nghề nghiệp"),
                 ],
                 2: [ # Thứ 4: Sáng 1 ca, Chiều 1 ca
-                    ("POL703", "08:00 - 10:00", "Phòng B2-206", "ThS. Phạm Minh Châu", "Sứ mệnh lịch sử của giai cấp công nhân"),
-                    ("MAS710", "14:00 - 16:00", "Phòng A1-303", "PGS. Trần Đình Toán", "Đại số tuyến tính và ma trận"),
+                    ("POL703.16", "08:00 - 10:00", "Phòng B2-206", "ThS. Phạm Minh Châu", "Sứ mệnh lịch sử của giai cấp công nhân"),
+                    ("MAS710.2", "14:00 - 16:00", "Phòng A1-303", "PGS. Trần Đình Toán", "Đại số tuyến tính và ma trận"),
                 ],
                 3: [ # Thứ 5: Sáng 1 ca, Chiều 1 ca
-                    ("POL704", "07:30 - 09:30", "Phòng B1-102", "TS. Hoàng Văn Nam", "Tư tưởng Hồ Chí Minh về độc lập dân tộc"),
-                    ("MAS708", "13:30 - 15:30", "Phòng A1-304", "TS. Bùi Xuân Quang", "Biến ngẫu nhiên và quy luật phân phối"),
+                    ("POL704.3", "07:30 - 09:30", "Phòng B1-102", "TS. Hoàng Văn Nam", "Tư tưởng Hồ Chí Minh về độc lập dân tộc"),
+                    ("MAS708.2", "13:30 - 15:30", "Phòng A1-304", "TS. Bùi Xuân Quang", "Biến ngẫu nhiên và quy luật phân phối"),
                 ],
                 4: [ # Thứ 6: Sáng 1 ca, Chiều 1 ca
                     ("POL705", "08:00 - 10:00", "Phòng B2-208", "ThS. Nguyễn Thị Lan", "Sự ra đời và vai trò lãnh đạo của Đảng"),
-                    ("LSS701", "14:00 - 16:00", "Phòng A2-201", "TS. Phạm Thanh Hương", "Kỹ năng soạn thảo văn bản và giao tiếp học thuật"),
+                    ("LSS701.3", "14:00 - 16:00", "Phòng A2-201", "TS. Phạm Thanh Hương", "Kỹ năng soạn thảo văn bản và giao tiếp học thuật"),
                 ],
                 5: [ # Thứ 7: Sáng 1 ca, Chiều mát 1 ca
-                    ("POL706", "08:00 - 10:00", "Phòng B1-105", "ThS. Đỗ Tuấn Anh", "Hệ thống pháp luật Việt Nam đại cương"),
-                    ("PHY701", "15:00 - 17:00", "Sân Vận Động", "ThS. Vũ Thành Đạt", "Rèn luyện thể lực và kỹ năng điền kinh"),
+                    ("POL706.2", "08:00 - 10:00", "Phòng B1-105", "ThS. Đỗ Tuấn Anh", "Hệ thống pháp luật Việt Nam đại cương"),
+                    ("PHY701.19", "15:00 - 17:00", "Sân Vận Động", "ThS. Vũ Thành Đạt", "Rèn luyện thể lực và kỹ năng điền kinh"),
                 ],
             }
             schedules = []
@@ -234,18 +230,18 @@ def seed_sample_data():
             goals = [
                 MucTieu(
                     ma_sv=student_user.id,
-                    ma_hp="INF704",
+                    ma_hp="INF704.2",
                     ten_muc_tieu="Đạt chứng chỉ MOS điểm số trên 900",
                     noi_dung="Luyện đề Gmetrix mỗi ngày 1 bài test",
-                    thoi_han=date.today() + timedelta(days=30),
+                    thoi_han=datetime.now() + timedelta(days=30),
                     trang_thai=TrangThaiMucTieuEnum.DANG_THUC_HIEN
                 ),
                 MucTieu(
                     ma_sv=student_user.id,
-                    ma_hp="MAS709",
+                    ma_hp="MAS709.2",
                     ten_muc_tieu="Đạt điểm A môn Toán cao cấp 1",
                     noi_dung="Làm hết bài tập cuối chương và bài tập nhóm",
-                    thoi_han=date.today() + timedelta(days=45),
+                    thoi_han=datetime.now() + timedelta(days=45),
                     trang_thai=TrangThaiMucTieuEnum.DANG_THUC_HIEN
                 )
             ]
