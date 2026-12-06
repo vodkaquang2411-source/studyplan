@@ -102,7 +102,7 @@
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Custom Minimalist App CSS -->
-    <link rel="stylesheet" href="/static/css/style.css?v=6.1.0">
+    <link rel="stylesheet" href="/static/css/style.css?v=6.2.0">
     {% block styles %}{% endblock %}
 </head>
 <body>
@@ -128,57 +128,71 @@
             <ul class="sidebar-nav">
                 {% if user and user.vai_tro.value == 'Admin' %}
                 <!-- MENU DÀNH RIÊNG CHO QUẢN TRỊ VIÊN -->
-                <div class="nav-section-title text-danger">Quản Trị Hệ Thống</div>
-                <li>
-                    <a href="/admin" class="nav-item-link {% if active_page == 'admin' %}active{% endif %}">
-                        <i class="bi bi-grid-1x2-fill"></i>
-                        <span>Tổng quan hệ thống</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="/admin/users" class="nav-item-link {% if active_page == 'admin_users' %}active{% endif %}">
-                        <i class="bi bi-people-fill"></i>
-                        <span>Quản lý tài khoản</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="/admin/announcements" class="nav-item-link {% if active_page == 'admin_announcements' %}active{% endif %}">
-                        <i class="bi bi-megaphone-fill"></i>
-                        <span>Quản lý bảng tin học vụ</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="/admin/stats" class="nav-item-link {% if active_page == 'admin_stats' %}active{% endif %}">
-                        <i class="bi bi-bar-chart-line-fill"></i>
-                        <span>Thống kê hệ thống</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="/admin/courses" class="nav-item-link {% if active_page == 'admin_courses' %}active{% endif %}">
-                        <i class="bi bi-journal-bookmark-fill"></i>
-                        <span>Quản lý danh mục học phần</span>
-                    </a>
-                </li>
+                <div class="admin-nav-panel">
+                    <div class="admin-nav-heading admin-nav-heading-primary">
+                        <i class="bi bi-shield-lock-fill"></i>
+                        <span>Quản Trị Hệ Thống</span>
+                    </div>
+                    <ul class="admin-nav-list">
+                        <li>
+                            <a href="/admin" class="nav-item-link admin-nav-link {% if active_page == 'admin' %}active{% endif %}" title="Tổng quan hệ thống">
+                                <span class="admin-nav-icon icon-indigo"><i class="bi bi-grid-1x2-fill"></i></span>
+                                <span class="admin-nav-text">Tổng quan hệ thống</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/admin/users" class="nav-item-link admin-nav-link {% if active_page == 'admin_users' %}active{% endif %}" title="Quản lý tài khoản">
+                                <span class="admin-nav-icon icon-purple"><i class="bi bi-people-fill"></i></span>
+                                <span class="admin-nav-text">Quản lý tài khoản</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/admin/announcements" class="nav-item-link admin-nav-link {% if active_page == 'admin_announcements' %}active{% endif %}" title="Quản lý bảng tin học vụ">
+                                <span class="admin-nav-icon icon-amber"><i class="bi bi-megaphone-fill"></i></span>
+                                <span class="admin-nav-text">Quản lý bảng tin học vụ</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/admin/stats" class="nav-item-link admin-nav-link {% if active_page == 'admin_stats' %}active{% endif %}" title="Thống kê hệ thống">
+                                <span class="admin-nav-icon icon-emerald"><i class="bi bi-bar-chart-line-fill"></i></span>
+                                <span class="admin-nav-text">Thống kê hệ thống</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/admin/courses" class="nav-item-link admin-nav-link {% if active_page == 'admin_courses' %}active{% endif %}" title="Quản lý danh mục học phần">
+                                <span class="admin-nav-icon icon-sky"><i class="bi bi-journal-bookmark-fill"></i></span>
+                                <span class="admin-nav-text">Quản lý danh mục học phần</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
 
-                <div class="nav-section-title mt-3">Cộng Đồng &amp; Cá Nhân</div>
-                <li>
-                    <a href="/chat" class="nav-item-link {% if active_page == 'chat' %}active{% endif %}">
-                        <i class="bi bi-chat-dots-fill"></i>
-                        <span>Nhóm Chat Chung</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="/profile" class="nav-item-link {% if active_page == 'profile' %}active{% endif %}">
-                        <i class="bi bi-person-gear"></i>
-                        <span>Tài khoản của tôi</span>
-                    </a>
-                </li>
-                <li>
-                    <button type="button" onclick="xacNhanDangXuat()" class="nav-item-link text-danger w-100 border-0 bg-transparent text-start">
-                        <i class="bi bi-box-arrow-right text-danger"></i>
-                        <span>Đăng xuất</span>
-                    </button>
-                </li>
+                <div class="admin-nav-panel">
+                    <div class="admin-nav-heading">
+                        <i class="bi bi-globe2"></i>
+                        <span>Cộng Đồng &amp; Cá Nhân</span>
+                    </div>
+                    <ul class="admin-nav-list">
+                        <li>
+                            <a href="/chat" class="nav-item-link admin-nav-link {% if active_page == 'chat' %}active{% endif %}" title="Nhóm Chat Chung">
+                                <span class="admin-nav-icon icon-sky"><i class="bi bi-chat-dots-fill"></i></span>
+                                <span class="admin-nav-text">Nhóm Chat Chung</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/profile" class="nav-item-link admin-nav-link {% if active_page == 'profile' %}active{% endif %}" title="Tài khoản của tôi">
+                                <span class="admin-nav-icon icon-indigo"><i class="bi bi-person-gear"></i></span>
+                                <span class="admin-nav-text">Tài khoản của tôi</span>
+                            </a>
+                        </li>
+                    </ul>
+                    <div class="admin-logout-wrap">
+                        <button type="button" onclick="xacNhanDangXuat()" class="nav-item-link admin-nav-link admin-logout-btn w-100 text-start" title="Đăng xuất">
+                            <span class="admin-nav-icon icon-rose"><i class="bi bi-box-arrow-right"></i></span>
+                            <span class="admin-nav-text">Đăng xuất</span>
+                        </button>
+                    </div>
+                </div>
                 {% else %}
                 <!-- MENU DÀNH CHO HỌC SINH / SINH VIÊN -->
                 <!-- 1. Hôm Nay (Trang chủ chính) -->
