@@ -7,45 +7,88 @@
     <link rel="icon" type="image/png" href="/static/img/logo-grad.png">
     <link rel="apple-touch-icon" href="/static/img/logo-grad.png">
     <script>
-        window.applyTheme = function(theme) {
-            var targetTheme = (theme === 'dark') ? 'dark' : 'light';
-            document.documentElement.setAttribute('data-theme', targetTheme);
-            document.documentElement.setAttribute('data-bs-theme', targetTheme);
-            var icon = document.getElementById('themeToggleIcon');
-            if (icon) {
-                if (targetTheme === 'dark') {
-                    icon.className = 'bi bi-sun-fill text-warning';
-                } else {
-                    icon.className = 'bi bi-moon-stars-fill text-muted';
-                }
-            }
-        };
-        window.toggleAppTheme = function(e) {
-            if (e && e.stopPropagation) e.stopPropagation();
-            if (e && e.preventDefault) e.preventDefault();
-            var current = document.documentElement.getAttribute('data-theme') || 'light';
-            var next = current === 'dark' ? 'light' : 'dark';
-            window.applyTheme(next);
-            try { localStorage.setItem('studyplan-theme', next); } catch(err){}
-        };
-
         (function() {
-            var savedTheme = 'light';
-            try { savedTheme = localStorage.getItem('studyplan-theme') || 'light'; } catch(e){}
-            document.documentElement.setAttribute('data-theme', savedTheme);
-            document.documentElement.setAttribute('data-bs-theme', savedTheme);
+            var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+            window.resolveThemeMode = function(mode) {
+                if (mode === 'dark') return 'dark';
+                if (mode === 'system') return (mq && mq.matches) ? 'dark' : 'light';
+                return 'light';
+            };
+            window.applyTheme = function(mode) {
+                var savedMode = (mode === 'dark' || mode === 'system') ? mode : 'light';
+                var effective = window.resolveThemeMode(savedMode);
+                document.documentElement.setAttribute('data-theme', effective);
+                document.documentElement.setAttribute('data-bs-theme', effective);
+                document.documentElement.setAttribute('data-theme-mode', savedMode);
 
-            try { 
-                localStorage.removeItem('studyplan-accent'); 
+                var icon = document.getElementById('themeToggleIcon');
+                if (icon) {
+                    if (savedMode === 'system') {
+                        icon.className = 'bi bi-circle-half text-primary';
+                    } else if (effective === 'dark') {
+                        icon.className = 'bi bi-moon-stars-fill text-primary';
+                    } else {
+                        icon.className = 'bi bi-sun-fill text-warning';
+                    }
+                }
+                document.querySelectorAll('[data-theme-choice]').forEach(function(el) {
+                    el.classList.toggle('active', el.getAttribute('data-theme-choice') === savedMode);
+                });
+            };
+            window.setAppTheme = function(mode) {
+                var valid = (mode === 'dark' || mode === 'system') ? mode : 'light';
+                try { localStorage.setItem('studyplan-theme', valid); } catch (err) {}
+                window.applyTheme(valid);
+                try {
+                    window.dispatchEvent(new CustomEvent('studyplan-theme-changed', {
+                        detail: { mode: valid, theme: window.resolveThemeMode(valid) }
+                    }));
+                } catch (err) {}
+            };
+            window.toggleAppTheme = function(e) {
+                if (e && e.stopPropagation) e.stopPropagation();
+                if (e && e.preventDefault) e.preventDefault();
+                var cur = document.documentElement.getAttribute('data-theme-mode') || 'light';
+                var order = { light: 'dark', dark: 'system', system: 'light' };
+                window.setAppTheme(order[cur] || 'light');
+            };
+            window.toggleDesktopSidebar = function() {
+                var collapsed = document.documentElement.classList.toggle('sp-sidebar-collapsed');
+                try { localStorage.setItem('studyplan-sidebar-collapsed', collapsed ? '1' : '0'); } catch (err) {}
+            };
+
+            var savedTheme = 'light';
+            try { savedTheme = localStorage.getItem('studyplan-theme') || 'light'; } catch (e) {}
+            if (savedTheme !== 'light' && savedTheme !== 'dark' && savedTheme !== 'system') savedTheme = 'light';
+            window.applyTheme(savedTheme);
+
+            try {
+                if (localStorage.getItem('studyplan-sidebar-collapsed') === '1') {
+                    document.documentElement.classList.add('sp-sidebar-collapsed');
+                }
+                localStorage.removeItem('studyplan-accent');
                 document.documentElement.removeAttribute('data-accent');
                 localStorage.removeItem('studyplan-wallpaper');
                 document.documentElement.removeAttribute('data-wallpaper');
                 document.documentElement.style.removeProperty('--app-wallpaper');
-            } catch(e){}
+            } catch (e) {}
+
+            if (mq && mq.addEventListener) {
+                mq.addEventListener('change', function() {
+                    var currentMode = document.documentElement.getAttribute('data-theme-mode') || 'light';
+                    if (currentMode === 'system') {
+                        window.applyTheme('system');
+                        try {
+                            window.dispatchEvent(new CustomEvent('studyplan-theme-changed', {
+                                detail: { mode: 'system', theme: window.resolveThemeMode('system') }
+                            }));
+                        } catch (err) {}
+                    }
+                });
+            }
 
             document.addEventListener('DOMContentLoaded', function() {
-                var cur = document.documentElement.getAttribute('data-theme') || 'light';
-                window.applyTheme(cur);
+                window.applyTheme(document.documentElement.getAttribute('data-theme-mode') || 'light');
             });
         })();
     </script>
@@ -53,13 +96,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Custom Minimalist App CSS -->
-    <link rel="stylesheet" href="/static/css/style.css?v=5.8.0">
+    <link rel="stylesheet" href="/static/css/style.css?v=6.0.0">
     {% block styles %}{% endblock %}
 </head>
 <body>
@@ -257,6 +300,9 @@
                     <button class="icon-btn d-lg-none" id="mobileMenuBtn" onclick="toggleMobileSidebar()" aria-label="Mở menu">
                         <i class="bi bi-list fs-5"></i>
                     </button>
+                    <button class="icon-btn d-none d-lg-inline-flex" id="sidebarCollapseBtn" onclick="toggleDesktopSidebar()" title="Thu gọn / mở rộng thanh điều hướng" aria-label="Thu gọn thanh điều hướng">
+                        <i class="bi bi-layout-sidebar-inset"></i>
+                    </button>
                     <div class="d-none d-md-flex align-items-center text-muted px-3 py-1 rounded-pill" style="font-size: 0.82rem; font-weight: 600; background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle);">
                         <i class="bi bi-calendar2-week me-2 text-primary"></i>
                         <span id="currentDateStr"></span>
@@ -317,10 +363,33 @@
                     </div>
                     {% endif %}
 
-                    <!-- Theme Toggle Button -->
-                    <button class="icon-btn" id="themeToggleBtn" onclick="toggleAppTheme(event)" title="Chuyển chế độ Sáng / Tối" style="position: relative; z-index: 1060;">
-                        <i class="bi bi-moon-stars-fill text-muted" id="themeToggleIcon" style="pointer-events: none;"></i>
-                    </button>
+                    <!-- Theme Mode Selector (Light / Dark / System) -->
+                    <div class="dropdown">
+                        <button class="icon-btn" id="themeToggleBtn" data-bs-toggle="dropdown" aria-expanded="false" title="Chế độ giao diện (Sáng / Tối / Hệ thống)">
+                            <i class="bi bi-sun-fill text-warning" id="themeToggleIcon" style="pointer-events: none;"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg p-1.5" style="min-width: 190px; border-radius: 12px;">
+                            <li class="dropdown-header small fw-bold px-2.5 py-1 text-muted" style="font-size: 0.7rem;">GIAO DIỆN</li>
+                            <li>
+                                <button type="button" class="dropdown-item rounded-2 py-1.5 px-2.5 d-flex align-items-center justify-content-between small theme-choice-item" data-theme-choice="light" onclick="setAppTheme('light')">
+                                    <span><i class="bi bi-sun-fill text-warning me-2"></i>Sáng (Light)</span>
+                                    <i class="bi bi-check2 theme-check-icon"></i>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item rounded-2 py-1.5 px-2.5 d-flex align-items-center justify-content-between small theme-choice-item" data-theme-choice="dark" onclick="setAppTheme('dark')">
+                                    <span><i class="bi bi-moon-stars-fill text-primary me-2"></i>Tối (Dark)</span>
+                                    <i class="bi bi-check2 theme-check-icon"></i>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item rounded-2 py-1.5 px-2.5 d-flex align-items-center justify-content-between small theme-choice-item" data-theme-choice="system" onclick="setAppTheme('system')">
+                                    <span><i class="bi bi-circle-half text-secondary me-2"></i>Theo hệ thống</span>
+                                    <i class="bi bi-check2 theme-check-icon"></i>
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
 
                     <!-- Onboarding Help Button -->
                     <button class="icon-btn" onclick="moLaiOnboarding()" title="Hướng dẫn & Thiết lập (Onboarding)">
@@ -450,7 +519,7 @@
             <span>Nhiệm vụ</span>
         </a>
         <a href="javascript:void(0)" onclick="moModalThemNhiemVuNhanh()" class="mobile-nav-item" title="Thêm nhiệm vụ">
-            <div style="width: 44px; height: 44px; background: linear-gradient(135deg, #4f46e5, #6366f1); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4); margin-top: -16px;">
+            <div style="width: 44px; height: 44px; background: var(--primary); color: var(--primary-on); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-soft); margin-top: -16px;">
                 <i class="bi bi-plus-lg fs-5"></i>
             </div>
             <span>Thêm</span>
@@ -886,7 +955,7 @@
         }
     </script>
     <!-- Core App JS with Cache Busting -->
-    <script src="/static/js/main.js?v=5.8.0"></script>
+    <script src="/static/js/main.js?v=6.0.0"></script>
 
     <script>
         // Move all modals to body first, then trigger onboarding if account is brand new

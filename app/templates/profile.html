@@ -33,7 +33,7 @@
         border-radius: 28px;
         object-fit: cover;
         border: 3px solid var(--bg-surface);
-        box-shadow: 0 10px 25px rgba(79, 70, 229, 0.16);
+        box-shadow: var(--shadow-soft);
     }
     .profile-avatar-initial {
         display: flex;
@@ -41,8 +41,8 @@
         justify-content: center;
         font-size: 2.5rem;
         font-weight: 800;
-        background: linear-gradient(135deg, #4f46e5, #6366f1);
-        color: #fff;
+        background: var(--primary);
+        color: var(--primary-on);
     }
     .profile-avatar-cam-btn {
         position: absolute;
@@ -88,11 +88,26 @@
         background: var(--bg-surface-subtle);
     }
     .profile-avatar-tile:hover {
-        border-color: rgba(79, 70, 229, 0.5);
+        border-color: var(--primary-border);
     }
     .profile-avatar-tile.active {
         border-color: var(--primary);
-        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+        box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .theme-setting-card {
+        border: 1.5px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 0.9rem 1rem;
+        background: var(--bg-surface-subtle);
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .theme-setting-card:hover {
+        border-color: var(--primary-border);
+    }
+    .theme-setting-card.active {
+        border-color: var(--primary);
+        background: var(--primary-soft);
     }
 </style>
 {% endblock %}
@@ -237,7 +252,7 @@
         </div>
 
         <!-- Card 3: Đổi mật khẩu -->
-        <div class="bento-card p-4">
+        <div class="bento-card p-4 mb-3">
             <div class="mb-3 pb-2 border-bottom" style="border-color: var(--border-subtle) !important;">
                 <h6 class="fw-bold mb-0"><i class="bi bi-shield-lock-fill text-warning me-2"></i>Bảo Mật & Đổi Mật Khẩu</h6>
                 <span class="text-muted" style="font-size: 0.76rem;">Thay đổi mật khẩu đăng nhập khi cần thiết</span>
@@ -264,6 +279,54 @@
                     </button>
                 </div>
             </form>
+        </div>
+
+        <!-- Card 4: Cài đặt Giao diện & Thông báo -->
+        <div class="bento-card p-4">
+            <div class="mb-3 pb-2 border-bottom" style="border-color: var(--border-subtle) !important;">
+                <h6 class="fw-bold mb-0"><i class="bi bi-sliders text-primary me-2"></i>Cài Đặt Giao Diện &amp; Thông Báo</h6>
+                <span class="text-muted" style="font-size: 0.76rem;">Tùy chỉnh chế độ hiển thị Sáng / Tối / Theo hệ thống và nhắc nhở deadline</span>
+            </div>
+
+            <div class="row g-2.5 mb-3">
+                <div class="col-md-4">
+                    <div class="theme-setting-card h-100" data-theme-choice="light" onclick="setAppTheme('light')">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="fw-bold small"><i class="bi bi-sun-fill text-warning me-1.5"></i>Sáng (Light)</span>
+                            <i class="bi bi-check-circle-fill theme-check-icon"></i>
+                        </div>
+                        <div class="text-muted" style="font-size: 0.74rem;">Nền sáng #F5F7FA dịu mắt, rõ nét ban ngày.</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="theme-setting-card h-100" data-theme-choice="dark" onclick="setAppTheme('dark')">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="fw-bold small"><i class="bi bi-moon-stars-fill text-primary me-1.5"></i>Tối (Dark)</span>
+                            <i class="bi bi-check-circle-fill theme-check-icon"></i>
+                        </div>
+                        <div class="text-muted" style="font-size: 0.74rem;">Nền tối #111827 giảm chói khi học ban đêm.</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="theme-setting-card h-100" data-theme-choice="system" onclick="setAppTheme('system')">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="fw-bold small"><i class="bi bi-circle-half text-secondary me-1.5"></i>Hệ thống</span>
+                            <i class="bi bi-check-circle-fill theme-check-icon"></i>
+                        </div>
+                        <div class="text-muted" style="font-size: 0.74rem;">Tự động đồng bộ theo giao diện Windows / macOS.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between p-3 rounded-3 border" style="background: var(--bg-surface-subtle); border-color: var(--border-subtle) !important;">
+                <div>
+                    <div class="fw-bold small">Nhắc nhở chuông &amp; rung khi sắp đến hạn</div>
+                    <div class="text-muted" style="font-size: 0.75rem;">Bật hoặc tắt cảnh báo trực quan khi có nhiệm vụ sắp đến hạn trong 24 giờ</div>
+                </div>
+                <div class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="profileNotifSwitch" style="width: 2.5em; height: 1.3em; cursor: pointer;">
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -343,6 +406,21 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+        const notifSwitch = document.getElementById('profileNotifSwitch');
+        if (notifSwitch) {
+            notifSwitch.checked = localStorage.getItem('muteNotifications') !== 'true';
+            notifSwitch.addEventListener('change', () => {
+                localStorage.setItem('muteNotifications', !notifSwitch.checked);
+                const topToggle = document.getElementById('toggleMuteNotifications');
+                if (topToggle) topToggle.checked = notifSwitch.checked;
+                showToast(notifSwitch.checked ? 'Đã bật nhắc nhở deadline.' : 'Đã tắt rung/chuông nhắc nhở.', 'info');
+            });
+        }
+
+        if (typeof window.applyTheme === 'function') {
+            window.applyTheme(document.documentElement.getAttribute('data-theme-mode') || 'light');
+        }
+
         const profileForm = document.getElementById('profileInfoForm');
         if (profileForm) {
             profileForm.addEventListener('submit', async (e) => {

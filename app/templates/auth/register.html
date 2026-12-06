@@ -9,11 +9,23 @@
     <div class="auth-split-shell">
         <!-- Cột trái: Tóm tắt nhanh tiện ích học tập (Hiển thị trên màn hình lớn) -->
         <div class="auth-feature-panel">
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <img src="/static/img/logo-grad.webp" alt="Logo Đại học Hải Phòng" class="brand-logo-img" style="width: 68px; height: 68px; background: transparent;">
-                <div>
-                    <div class="fw-bold fs-5" style="letter-spacing: -0.02em; color: var(--text-main);">StudyPlan</div>
-                    <div class="text-muted small">Thiết lập lộ trình học kỳ trong 1 phút</div>
+            <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+                <div class="d-flex align-items-center gap-3">
+                    <img src="/static/img/logo-grad.webp" alt="Logo Đại học Hải Phòng" class="brand-logo-img" style="width: 52px; height: 52px; background: transparent;">
+                    <div>
+                        <div class="fw-bold fs-5" style="letter-spacing: -0.02em; color: var(--text-main);">StudyPlan</div>
+                        <div class="text-muted small">Thiết lập lộ trình học kỳ trong 1 phút</div>
+                    </div>
+                </div>
+                <div class="dropdown">
+                    <button type="button" class="btn btn-sm btn-modern-secondary px-2.5 py-1" data-bs-toggle="dropdown" title="Chọn giao diện">
+                        <i class="bi bi-circle-half text-primary"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end p-1.5" style="min-width: 170px; border-radius: 10px;">
+                        <li><button type="button" class="dropdown-item rounded-2 py-1.5 px-2.5 small d-flex justify-content-between theme-choice-item" data-theme-choice="light" onclick="setAppTheme('light')"><span><i class="bi bi-sun-fill text-warning me-2"></i>Sáng</span><i class="bi bi-check2 theme-check-icon"></i></button></li>
+                        <li><button type="button" class="dropdown-item rounded-2 py-1.5 px-2.5 small d-flex justify-content-between theme-choice-item" data-theme-choice="dark" onclick="setAppTheme('dark')"><span><i class="bi bi-moon-stars-fill text-primary me-2"></i>Tối</span><i class="bi bi-check2 theme-check-icon"></i></button></li>
+                        <li><button type="button" class="dropdown-item rounded-2 py-1.5 px-2.5 small d-flex justify-content-between theme-choice-item" data-theme-choice="system" onclick="setAppTheme('system')"><span><i class="bi bi-circle-half me-2"></i>Hệ thống</span><i class="bi bi-check2 theme-check-icon"></i></button></li>
+                    </ul>
                 </div>
             </div>
 
@@ -77,9 +89,9 @@
 
         <!-- Cột phải: Form đăng ký gọn gàng -->
         <div class="auth-card auth-card-modern mx-auto">
-            <div class="text-center mb-4">
-                <img src="/static/img/logo-grad.webp" alt="Logo Đại học Hải Phòng" class="brand-logo-img mx-auto mb-3 d-lg-none" style="width: 86px; height: 86px; background: transparent;">
-                <h3 class="fw-bold" style="letter-spacing: -0.025em; color: var(--text-main);">Đăng Ký Tài Khoản</h3>
+            <div class="mb-4">
+                <img src="/static/img/logo-grad.webp" alt="Logo Đại học Hải Phòng" class="brand-logo-img mx-auto mb-3 d-lg-none" style="width: 64px; height: 64px; background: transparent;">
+                <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em; color: var(--text-main);">Đăng Ký Tài Khoản</h3>
                 <p class="text-muted small mb-0">Tạo không gian theo dõi học tập và thời khóa biểu của bạn</p>
             </div>
 

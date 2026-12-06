@@ -196,37 +196,52 @@ window.extractApiError = async function(resp, fallbackMsg) {
 };
 
 /* ==========================================================================
-   1. DARK / LIGHT MODE THEME CONTROLLER
+   1. DARK / LIGHT / SYSTEM MODE THEME CONTROLLER
    ========================================================================== */
 function initThemeToggle() {
-    const savedTheme = localStorage.getItem('studyplan-theme') || 'light';
-    window.applyTheme(savedTheme);
+    const savedMode = localStorage.getItem('studyplan-theme') || 'light';
+    if (typeof window.applyTheme === 'function') {
+        window.applyTheme(savedMode);
+    }
 }
 
-window.applyTheme = function(theme) {
-    const targetTheme = (theme === 'dark') ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', targetTheme);
-    document.documentElement.setAttribute('data-bs-theme', targetTheme);
-    const icon = document.getElementById('themeToggleIcon');
-    if (icon) {
-        if (targetTheme === 'dark') {
-            icon.className = 'bi bi-sun-fill text-warning';
-        } else {
-            icon.className = 'bi bi-moon-stars-fill text-muted';
-        }
-    }
+window.getThemeChartColors = function() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    return {
+        isDark,
+        primary: isDark ? '#78A9E8' : '#315E9E',
+        primarySoft: isDark ? 'rgba(120, 169, 232, 0.78)' : 'rgba(49, 94, 158, 0.85)',
+        success: isDark ? '#42B983' : '#16865B',
+        warning: isDark ? '#E9B44C' : '#D99A29',
+        danger: isDark ? '#EF7777' : '#D9534F',
+        sky: isDark ? '#56B4E9' : '#0284C7',
+        muted: isDark ? '#64748B' : '#CBD5E1',
+        tick: isDark ? '#A7B2C2' : '#667085',
+        grid: isDark ? 'rgba(52, 66, 86, 0.55)' : 'rgba(229, 234, 240, 0.9)',
+        surface: isDark ? '#1B2535' : '#FFFFFF',
+        text: isDark ? '#F1F5F9' : '#182230',
+        border: isDark ? '#344256' : '#E5EAF0'
+    };
 };
 
-window.toggleAppTheme = function(e) {
-    if (e && e.stopPropagation) e.stopPropagation();
-    if (e && e.preventDefault) e.preventDefault();
-    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-    const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
-    window.applyTheme(nextTheme);
-    try {
-        localStorage.setItem('studyplan-theme', nextTheme);
-    } catch (err) {}
-};
+if (typeof window.applyTheme !== 'function') {
+    window.applyTheme = function(theme) {
+        const targetTheme = (theme === 'dark') ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', targetTheme);
+        document.documentElement.setAttribute('data-bs-theme', targetTheme);
+    };
+}
+
+if (typeof window.toggleAppTheme !== 'function') {
+    window.toggleAppTheme = function(e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        if (e && e.preventDefault) e.preventDefault();
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        window.applyTheme(nextTheme);
+        try { localStorage.setItem('studyplan-theme', nextTheme); } catch (err) {}
+    };
+}
 
 /* ==========================================================================
    2. WEB AUDIO CHIME & CELEBRATION EFFECTS

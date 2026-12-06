@@ -119,7 +119,7 @@
 
                 <div class="d-flex align-items-center gap-2 mb-2.5">
                     <div class="progress flex-grow-1" style="height: 8px; border-radius: 999px;">
-                        <div class="progress-bar" role="progressbar" style="width: {{ tien_do }}%; border-radius: 999px; background: {% if tien_do == 100 %}linear-gradient(90deg, #10B981, #059669){% else %}var(--primary-gradient){% endif %} !important;"></div>
+                        <div class="progress-bar" role="progressbar" style="width: {{ tien_do }}%; border-radius: 999px; background: {% if tien_do == 100 %}var(--emerald){% else %}var(--primary){% endif %} !important;"></div>
                     </div>
                     <span class="font-mono text-muted small fw-bold" style="font-size: 0.72rem; min-width: 34px;">{{ tien_do }}%</span>
                 </div>
@@ -290,7 +290,7 @@ function buildGoalCardHtml(g) {
         ? '<span class="badge-pill-modern badge-status-done text-nowrap" style="font-size: 0.68rem; padding: 0.2rem 0.55rem;">Đã đạt</span>'
         : '<span class="badge-pill-modern badge-priority-medium text-nowrap" style="font-size: 0.68rem; padding: 0.2rem 0.55rem;">Đang làm</span>';
     const dateDisplay = formatGoalDateDisplay(g.thoi_han, g.thoi_han_display);
-    const barBg = tienDo === 100 ? 'linear-gradient(90deg, #10B981, #059669)' : 'var(--primary-gradient)';
+    const barBg = tienDo === 100 ? 'var(--emerald)' : 'var(--primary)';
 
     return `
         <div class="col-md-6 col-xl-4 goal-col" id="goal-card-${g.id}" data-ma-hp="${window.escapeHtml(g.ma_hp)}">

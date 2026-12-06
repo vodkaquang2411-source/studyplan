@@ -181,10 +181,18 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>
 const statsData = {{ stats | tojson }};
-document.addEventListener('DOMContentLoaded', () => {
+let adminActivityChartInstance = null;
+let adminStatusChartInstance = null;
+
+function renderAdminStatsCharts() {
+    const tc = (typeof window.getThemeChartColors === 'function')
+        ? window.getThemeChartColors()
+        : { primarySoft: 'rgba(49,94,158,0.85)', sky: '#0284C7', warning: '#D99A29', success: '#16865B', primary: '#315E9E', muted: '#94A3B8', danger: '#D9534F', tick: '#667085', grid: 'rgba(229,234,240,0.9)' };
+
     const actCtx = document.getElementById('adminActivityChart');
     if (actCtx) {
-        new Chart(actCtx, {
+        if (adminActivityChartInstance) adminActivityChartInstance.destroy();
+        adminActivityChartInstance = new Chart(actCtx, {
             type: 'bar',
             data: {
                 labels: statsData.activity_chart.labels,
@@ -192,48 +200,52 @@ document.addEventListener('DOMContentLoaded', () => {
                     {
                         label: 'Lịch học & Ôn tập',
                         data: statsData.activity_chart.schedules,
-                        backgroundColor: 'rgba(99, 102, 241, 0.72)',
-                        borderRadius: 6
+                        backgroundColor: tc.primarySoft,
+                        borderRadius: 5
                     },
                     {
                         label: 'Phiên tập trung',
                         data: statsData.activity_chart.focus_sessions,
-                        backgroundColor: 'rgba(14, 165, 233, 0.72)',
-                        borderRadius: 6
+                        backgroundColor: tc.sky,
+                        borderRadius: 5
                     },
                     {
                         label: 'Nhiệm vụ đến hạn',
                         data: statsData.activity_chart.tasks_due,
-                        backgroundColor: 'rgba(245, 158, 11, 0.75)',
-                        borderRadius: 6
+                        backgroundColor: tc.warning,
+                        borderRadius: 5
                     },
                     {
                         label: 'Nhiệm vụ hoàn thành',
                         data: statsData.activity_chart.tasks_done,
-                        backgroundColor: 'rgba(16, 185, 129, 0.85)',
-                        borderRadius: 6
+                        backgroundColor: tc.success,
+                        borderRadius: 5
                     }
                 ]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { position: 'bottom' } },
-                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                plugins: { legend: { position: 'bottom', labels: { color: tc.tick } } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { precision: 0, color: tc.tick }, grid: { color: tc.grid } },
+                    x: { ticks: { color: tc.tick }, grid: { display: false } }
+                }
             }
         });
     }
 
     const statusCtx = document.getElementById('adminStatusChart');
     if (statusCtx) {
+        if (adminStatusChartInstance) adminStatusChartInstance.destroy();
         const sc = statsData.status_counts;
-        new Chart(statusCtx, {
+        adminStatusChartInstance = new Chart(statusCtx, {
             type: 'doughnut',
             data: {
                 labels: ['Hoàn thành', 'Đang làm', 'Chưa bắt đầu', 'Quá hạn'],
                 datasets: [{
                     data: [sc.DA_HOAN_THANH, sc.DANG_THUC_HIEN, sc.CHUA_BAT_DAU, sc.QUA_HAN],
-                    backgroundColor: ['#10b981', '#6366f1', '#94a3b8', '#ef4444'],
+                    backgroundColor: [tc.success, tc.primary, tc.muted, tc.danger],
                     borderWidth: 0
                 }]
             },
@@ -241,10 +253,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 responsive: true,
                 maintainAspectRatio: false,
                 cutout: '66%',
-                plugins: { legend: { position: 'bottom' } }
+                plugins: { legend: { position: 'bottom', labels: { color: tc.tick } } }
             }
         });
     }
-});
+}
+
+document.addEventListener('DOMContentLoaded', renderAdminStatsCharts);
+window.addEventListener('studyplan-theme-changed', renderAdminStatsCharts);
 </script>
 {% endblock %}

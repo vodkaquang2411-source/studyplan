@@ -54,18 +54,18 @@
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #0084ff 0%, #0055ff 100%);
+    background: var(--primary);
     border: none;
-    color: #fff;
-    box-shadow: 0 4px 14px rgba(0, 100, 255, 0.35);
+    color: var(--primary-on);
+    box-shadow: var(--shadow-soft);
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: box-shadow 0.15s ease;
+    transition: background-color 0.15s ease;
 }
 .btn-send-modern:hover {
-    box-shadow: 0 6px 18px rgba(0, 100, 255, 0.45);
-    color: #fff;
+    background: var(--primary-hover);
+    color: var(--primary-on);
 }
 .btn-emoji-trigger {
     width: 48px;
@@ -91,19 +91,19 @@
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: #4f46e5;
-    color: #fff;
+    background: var(--primary);
+    color: var(--primary-on);
     border: 2.5px solid var(--bg-surface);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 0.75rem;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
-    transition: background 0.15s ease;
+    box-shadow: var(--shadow-soft);
+    transition: background-color 0.15s ease;
 }
 .avatar-camera-btn:hover {
-    background: #4338ca;
+    background: var(--primary-hover);
 }
 .emoji-tab-btn {
     background: transparent;
@@ -138,8 +138,8 @@
     font-weight: 500;
 }
 .chat-bubble-me {
-    background: linear-gradient(135deg, #0084ff 0%, #0066ff 100%);
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-on);
     border-radius: 20px 20px 6px 20px;
     padding: 12px 18px;
     font-size: 1.05rem;
@@ -148,7 +148,7 @@
     white-space: pre-wrap;
     width: fit-content;
     max-width: 100%;
-    box-shadow: 0 2px 6px rgba(0, 100, 255, 0.22);
+    box-shadow: var(--shadow-soft);
     position: relative;
 }
 .chat-bubble-other {
@@ -318,8 +318,8 @@
             <div class="px-4 py-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2" style="background: var(--bg-surface); border-top-left-radius: inherit; border-top-right-radius: inherit;">
                 <div class="d-flex align-items-center gap-3">
                     <div class="position-relative flex-shrink-0">
-                        <div class="d-flex align-items-center justify-content-center text-white shadow-sm" 
-                             style="width: 44px; height: 44px; background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%); border-radius: 12px;">
+                        <div class="d-flex align-items-center justify-content-center shadow-xs"
+                             style="width: 44px; height: 44px; background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); border-radius: 12px;">
                             <i class="bi bi-hash fs-4 fw-bold"></i>
                         </div>
                         <span class="position-absolute bottom-0 end-0 p-1 bg-success border border-2 border-white rounded-circle" style="width: 12px; height: 12px;" title="Đang trực tuyến"></span>
@@ -390,9 +390,9 @@
                     <div class="chat-msg-row w-100 d-flex align-self-start align-items-end gap-2.5" data-msg-id="{{ msg.id }}">
                         {% if msg.sender_avatar %}
                         <img src="{{ msg.sender_avatar }}" class="flex-shrink-0 rounded-circle shadow-xs" style="width: 42px; height: 42px; object-fit: cover; border: 1.5px solid var(--border-subtle); margin-top: 2px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                        <div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="display: none; width: 42px; height: 42px; font-size: 1rem; font-weight: 700; align-items: center; justify-content: center; margin-top: 2px; {% if msg.is_admin %}background: #dc2626; color: #fff;{% else %}background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;{% endif %}">{{ initial_char }}</div>
+                        <div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="display: none; width: 42px; height: 42px; font-size: 1rem; font-weight: 700; align-items: center; justify-content: center; margin-top: 2px; {% if msg.is_admin %}background: var(--rose); color: #fff;{% else %}background: var(--primary); color: var(--primary-on);{% endif %}">{{ initial_char }}</div>
                         {% else %}
-                        <div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="width: 42px; height: 42px; font-size: 1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 2px; {% if msg.is_admin %}background: #dc2626; color: #fff;{% else %}background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;{% endif %}">{{ initial_char }}</div>
+                        <div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="width: 42px; height: 42px; font-size: 1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 2px; {% if msg.is_admin %}background: var(--rose); color: #fff;{% else %}background: var(--primary); color: var(--primary-on);{% endif %}">{{ initial_char }}</div>
                         {% endif %}
                         <div class="d-flex flex-column align-items-start" style="max-width: calc(78% - 50px);">
                             <div class="d-flex align-items-center gap-1.5 mb-1 px-1 flex-wrap">
@@ -458,7 +458,7 @@
             <div class="p-3 border-top" style="background: var(--bg-surface);">
                 <div class="position-relative w-100">
                     <!-- Thanh xem trước đang trả lời tin nhắn -->
-                    <div id="replyPreviewBar" class="d-none py-1.5 px-3 mb-2 rounded-3 d-flex align-items-center justify-content-between border shadow-xs" style="background: var(--bg-surface-subtle); border-left: 3.5px solid #4f46e5 !important;">
+                    <div id="replyPreviewBar" class="d-none py-1.5 px-3 mb-2 rounded-3 d-flex align-items-center justify-content-between border shadow-xs" style="background: var(--bg-surface-subtle); border-left: 3.5px solid var(--primary) !important;">
                         <div class="d-flex align-items-center gap-2 overflow-hidden text-truncate" style="font-size: 0.8rem;">
                             <i class="bi bi-reply-fill text-primary fs-6"></i>
                             <span class="text-muted">Đang trả lời <strong id="replySenderName" class="text-primary"></strong>:</span>
@@ -723,22 +723,22 @@
     <!-- CỘT THÔNG TIN CÁ NHÂN (THIẾT KẾ MỚI BẮT MẮT & TÍCH HỢP ĐỔI ẢNH ĐẠI DIỆN) -->
     <div class="col-lg-4 col-xl-3">
         <div class="d-flex flex-column gap-3">
-            <!-- Thẻ hồ sơ cá nhân cao cấp -->
-            <div class="bento-card p-0 overflow-hidden shadow-sm" style="border-radius: 20px;">
-                <!-- Banner gradient sinh động -->
-                <div style="height: 80px; background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%); position: relative;">
+            <!-- Thẻ hồ sơ cá nhân -->
+            <div class="bento-card p-0 overflow-hidden" style="border-radius: 16px;">
+                <!-- Banner đầu thẻ -->
+                <div style="height: 74px; background: var(--primary-soft); border-bottom: 1px solid var(--primary-border); position: relative;">
                     <div class="position-absolute top-0 end-0 p-2.5">
-                        <span class="badge rounded-pill text-white px-2.5 py-1 small fw-semibold" style="background: rgba(255, 255, 255, 0.22); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 0.68rem;">
-                            <i class="bi bi-circle-fill text-success me-1" style="font-size: 0.55rem;"></i> Trực tuyến
+                        <span class="badge-pill-modern badge-status-done" style="font-size: 0.68rem;">
+                            <i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i> Trực tuyến
                         </span>
                     </div>
                 </div>
 
                 <!-- Thân thẻ cá nhân -->
-                <div class="p-3 pt-0 text-center" style="margin-top: -40px;">
+                <div class="p-3 pt-0 text-center" style="margin-top: -38px;">
                     <!-- Ảnh đại diện lớn + Nút Camera đổi ảnh -->
                     <div class="position-relative d-inline-block mb-2">
-                        <div id="userProfileAvatarWrapper" class="shadow-sm position-relative" style="width: 80px; height: 80px; border-radius: 50%; border: 3.5px solid var(--bg-surface); overflow: hidden; background: linear-gradient(135deg, #6366f1, #8b5cf6); margin: 0 auto; display: flex; align-items: center; justify-content: center;">
+                        <div id="userProfileAvatarWrapper" class="shadow-sm position-relative" style="width: 76px; height: 76px; border-radius: 50%; border: 3px solid var(--bg-surface); overflow: hidden; background: var(--primary); margin: 0 auto; display: flex; align-items: center; justify-content: center;">
                             {% if user.anh_dai_dien %}
                             <img id="userCurrentAvatarImg" src="{{ user.anh_dai_dien }}" alt="{{ user.ho_ten }}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; document.getElementById('userDefaultAvatarInitial').style.display='flex';">
                             <div id="userDefaultAvatarInitial" class="avatar-initials w-100 h-100" style="display: none; font-size: 2rem; color: #fff; align-items: center; justify-content: center; font-weight: 700; user-select: none;">
@@ -1245,8 +1245,8 @@ function renderDanhSachTinNhan(messages) {
                 : `<span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-0.5" style="font-size: 0.68rem;">Sinh viên</span>`;
             
             const avatarBg = msg.is_admin 
-                ? 'background: #dc2626; color: #fff;' 
-                : 'background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;';
+                ? 'background: var(--rose); color: #fff;' 
+                : 'background: var(--primary); color: var(--primary-on);';
 
             let avatarEl = '';
             if (msg.sender_avatar) {

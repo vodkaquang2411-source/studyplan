@@ -85,27 +85,67 @@
     </div>
 </div>
 
-<!-- MỤC TIÊU & TIẾN ĐỘ HÔM NAY (MODULE 2.3.8) -->
-<div class="bento-card p-3 p-md-4 mb-4" style="background: linear-gradient(135deg, var(--primary-soft) 0%, var(--emerald-soft) 100%); border: 1px solid var(--primary-border);">
+<!-- 4 CHỈ SỐ TỔNG QUAN & TIẾN ĐỘ CHUNG -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3">
+        <div class="stat-pill-card stat-primary h-100">
+            <div class="stat-icon-circle"><i class="bi bi-list-task"></i></div>
+            <div class="overflow-hidden">
+                <div class="stat-val font-mono" id="dashTotalCountTop">{{ thong_ke.cards.tong }}</div>
+                <div class="stat-lbl text-truncate">Tổng nhiệm vụ &amp; bài tập</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-pill-card stat-emerald h-100">
+            <div class="stat-icon-circle"><i class="bi bi-check2-circle"></i></div>
+            <div class="overflow-hidden">
+                <div class="stat-val font-mono text-success">{{ thong_ke.ty_le_hoan_thanh }}%</div>
+                <div class="stat-lbl text-truncate">Tỷ lệ hoàn thành ({{ thong_ke.cards.da_hoan_thanh }} xong)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-pill-card stat-sky h-100">
+            <div class="stat-icon-circle"><i class="bi bi-book-half"></i></div>
+            <div class="overflow-hidden">
+                <div class="stat-val font-mono">{{ hoc_phan_list|length }}</div>
+                <div class="stat-lbl text-truncate">Học phần đang theo học</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-pill-card stat-amber h-100">
+            <div class="stat-icon-circle"><i class="bi bi-calendar2-day"></i></div>
+            <div class="overflow-hidden">
+                <div class="stat-val font-mono">{{ today_schedules|length }}</div>
+                <div class="stat-lbl text-truncate">Buổi học / ôn tập hôm nay</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- THANH TIẾN ĐỘ TỔNG THỂ (CLEAN SAAS SURFACE) -->
+<div class="bento-card p-3 p-md-4 mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <div>
-            <h6 class="fw-bold mb-0" style="font-size: 1rem;">Mục Tiêu & Tiến Độ Học Tập</h6>
+            <h6 class="fw-bold mb-0" style="font-size: 0.98rem;">Tiến Độ Kế Hoạch Học Tập</h6>
             <div class="text-muted small mt-1">
-                Đã hoàn thành <strong class="text-success fs-6" id="dashDoneCount">{{ thong_ke.cards.da_hoan_thanh }}</strong>/<strong class="fw-bold" id="dashTotalCount">{{ thong_ke.cards.tong }}</strong> nhiệm vụ
+                Đã hoàn thành <strong class="text-success" id="dashDoneCount">{{ thong_ke.cards.da_hoan_thanh }}</strong>/<strong class="fw-bold" id="dashTotalCount">{{ thong_ke.cards.tong }}</strong> đầu việc trong học kỳ
             </div>
         </div>
         <div class="d-flex align-items-center gap-2">
-            <span class="badge-pill-modern badge-course fs-6 fw-bold" id="dashCompletionPctBadge">
+            <span class="badge-pill-modern badge-course font-mono fw-bold" id="dashCompletionPctBadge">
                 {{ thong_ke.ty_le_hoan_thanh }}% Hoàn tất
             </span>
         </div>
     </div>
 
-    <div class="progress mt-2" style="height: 10px; border-radius: 999px; background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle);">
+    <div class="progress mt-2" style="height: 8px; border-radius: 999px; background: var(--bg-surface-subtle);">
         <div class="progress-bar"
              id="dashCompletionBar"
              role="progressbar"
-             style="width: {{ thong_ke.ty_le_hoan_thanh }}%; border-radius: 999px; background: var(--primary-gradient) !important;">
+             style="width: {{ thong_ke.ty_le_hoan_thanh }}%; border-radius: 999px; background: var(--primary) !important;">
         </div>
     </div>
 </div>
@@ -354,6 +394,40 @@
         </div>
         {% endif %}
 
+        <!-- BẢNG TỔNG QUAN HỌC PHẦN ĐANG HỌC (DATA TABLE KẾT HỢP DỮ LIỆU THẬT) -->
+        {% if hoc_phan_list %}
+        <div class="bento-card p-3 p-md-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0" style="font-size: 0.96rem;">
+                    <i class="bi bi-table text-primary me-2"></i>Tổng Quan Học Phần &amp; Khối Lượng Công Việc
+                </h6>
+                <a href="/courses" class="small fw-semibold text-decoration-none">Quản lý học phần <i class="bi bi-arrow-right ms-1"></i></a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead>
+                        <tr>
+                            <th>Mã HP</th>
+                            <th>Tên học phần</th>
+                            <th class="text-center">Tín chỉ</th>
+                            <th class="text-end">Số đầu việc</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for hp in hoc_phan_list[:6] %}
+                        <tr>
+                            <td class="font-mono"><span class="badge-pill-modern badge-course">{{ hp.ma_hp }}</span></td>
+                            <td class="fw-semibold">{{ hp.ten_hp }}</td>
+                            <td class="text-center font-mono text-muted">{{ hp.so_tin_chi }} TC</td>
+                            <td class="text-end font-mono fw-bold text-primary">{{ thong_ke.khoi_luong_theo_hp.get(hp.ma_hp, 0) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
     </div>
 
     <!-- CỘT PHẢI: CA HỌC HÔM NAY & THỐNG KÊ TỔNG QUAN (4 CỘT) -->
@@ -412,27 +486,27 @@
             </h6>
             <div class="row g-2 text-center mb-3">
                 <div class="col-6">
-                    <div class="p-2.5 rounded-3 border mini-stat-tile" style="background: linear-gradient(145deg, var(--bg-surface) 0%, var(--primary-soft) 100%); border-color: var(--primary-border) !important; border-radius: 12px;">
+                    <div class="p-2.5 rounded-3 border mini-stat-tile" style="background: var(--bg-surface-subtle); border-color: var(--primary-border) !important; border-radius: 10px;">
                         <div class="small fw-semibold d-flex align-items-center justify-content-center gap-1" style="font-size: 0.72rem; color: var(--primary-text);"><i class="bi bi-lightning-fill"></i> Đang làm</div>
-                        <div class="fw-bold fs-5" id="statCardDoing" style="color: var(--primary); letter-spacing: -0.02em;">{{ thong_ke.cards.dang_lam }}</div>
+                        <div class="fw-bold fs-5 font-mono" id="statCardDoing" style="color: var(--primary);">{{ thong_ke.cards.dang_lam }}</div>
                     </div>
                 </div>
                 <div class="col-6">
-                    <div class="p-2.5 rounded-3 border mini-stat-tile" style="background: linear-gradient(145deg, var(--bg-surface) 0%, var(--rose-soft) 100%); border-color: var(--rose-border) !important; border-radius: 12px;">
+                    <div class="p-2.5 rounded-3 border mini-stat-tile" style="background: var(--rose-soft); border-color: var(--rose-border) !important; border-radius: 10px;">
                         <div class="small fw-semibold d-flex align-items-center justify-content-center gap-1" style="font-size: 0.72rem; color: var(--rose-text);"><i class="bi bi-exclamation-circle-fill"></i> Quá hạn</div>
-                        <div class="fw-bold fs-5" id="statCardOverdue" style="color: var(--rose-text); letter-spacing: -0.02em;">{{ thong_ke.cards.qua_han }}</div>
+                        <div class="fw-bold fs-5 font-mono" id="statCardOverdue" style="color: var(--rose-text);">{{ thong_ke.cards.qua_han }}</div>
                     </div>
                 </div>
                 <div class="col-6">
-                    <div class="p-2.5 rounded-3 border mini-stat-tile" style="background: linear-gradient(145deg, var(--bg-surface) 0%, var(--bg-surface-subtle) 100%); border-color: var(--border-subtle) !important; border-radius: 12px;">
+                    <div class="p-2.5 rounded-3 border mini-stat-tile" style="background: var(--bg-surface-subtle); border-color: var(--border-subtle) !important; border-radius: 10px;">
                         <div class="small fw-semibold d-flex align-items-center justify-content-center gap-1" style="font-size: 0.72rem; color: var(--text-muted);"><i class="bi bi-hourglass-split"></i> Chưa làm</div>
-                        <div class="fw-bold fs-5" id="statCardTodo" style="color: var(--text-main); letter-spacing: -0.02em;">{{ thong_ke.cards.chua_bat_dau }}</div>
+                        <div class="fw-bold fs-5 font-mono" id="statCardTodo" style="color: var(--text-main);">{{ thong_ke.cards.chua_bat_dau }}</div>
                     </div>
                 </div>
                 <div class="col-6">
-                    <div class="p-2.5 rounded-3 border mini-stat-tile" style="background: linear-gradient(145deg, var(--bg-surface) 0%, var(--emerald-soft) 100%); border-color: var(--emerald-border) !important; border-radius: 12px;">
+                    <div class="p-2.5 rounded-3 border mini-stat-tile" style="background: var(--emerald-soft); border-color: var(--emerald-border) !important; border-radius: 10px;">
                         <div class="small fw-semibold d-flex align-items-center justify-content-center gap-1" style="font-size: 0.72rem; color: var(--emerald-text);"><i class="bi bi-check-circle-fill"></i> Hoàn thành</div>
-                        <div class="fw-bold fs-5" id="statCardDone" style="color: var(--emerald-text); letter-spacing: -0.02em;">{{ thong_ke.cards.da_hoan_thanh }}</div>
+                        <div class="fw-bold fs-5 font-mono" id="statCardDone" style="color: var(--emerald-text);">{{ thong_ke.cards.da_hoan_thanh }}</div>
                     </div>
                 </div>
             </div>
@@ -643,12 +717,19 @@
         document.getElementById('add_deadline').value = `${yyyy}-${mm}-${dd}`;
     }
 
-    // Khởi tạo Chart.js + ẩn skeleton
+    // Khởi tạo Chart.js đồng bộ Light/Dark/System + ẩn skeleton
     let donutChartInstance = null;
     let barChartInstance = null;
 
+    function getDashThemeColors() {
+        return (typeof window.getThemeChartColors === 'function')
+            ? window.getThemeChartColors()
+            : { success: '#16865B', primary: '#315E9E', muted: '#CBD5E1', danger: '#D9534F', tick: '#667085', grid: 'rgba(229,234,240,0.9)' };
+    }
+
     const ctxDonut = document.getElementById('statusDonutChart');
     if (ctxDonut) {
+        const tc = getDashThemeColors();
         donutChartInstance = new Chart(ctxDonut, {
             type: 'doughnut',
             data: {
@@ -660,7 +741,7 @@
                         {{ thong_ke.cards.chua_bat_dau }},
                         {{ thong_ke.cards.qua_han }}
                     ],
-                    backgroundColor: ['#10b981', '#6366f1', '#cbd5e1', '#ef4444'],
+                    backgroundColor: [tc.success, tc.primary, tc.muted, tc.danger],
                     borderWidth: 0
                 }]
             },
@@ -668,7 +749,7 @@
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { position: 'bottom', labels: { boxWidth: 8, font: { size: 10 } } }
+                    legend: { position: 'bottom', labels: { boxWidth: 8, font: { size: 10 }, color: tc.tick } }
                 },
                 cutout: '72%'
             }
@@ -678,6 +759,7 @@
 
     const ctxBar = document.getElementById('weeklyActivityChart');
     if (ctxBar) {
+        const tc = getDashThemeColors();
         barChartInstance = new Chart(ctxBar, {
             type: 'bar',
             data: {
@@ -685,7 +767,7 @@
                 datasets: [{
                     label: 'Hoàn thành',
                     data: {{ thong_ke.chart_data.hoan_thanh | tojson }},
-                    backgroundColor: '#6366f1',
+                    backgroundColor: tc.primary,
                     borderRadius: 6,
                     barThickness: 16
                 }]
@@ -695,13 +777,29 @@
                 maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
                 scales: {
-                    y: { beginAtZero: true, ticks: { stepSize: 1, color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.12)' } },
-                    x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } }
+                    y: { beginAtZero: true, ticks: { stepSize: 1, color: tc.tick }, grid: { color: tc.grid } },
+                    x: { ticks: { color: tc.tick, font: { size: 10 } }, grid: { display: false } }
                 }
             }
         });
         document.getElementById('barChartSkeleton')?.remove();
     }
+
+    window.addEventListener('studyplan-theme-changed', () => {
+        const tc = getDashThemeColors();
+        if (donutChartInstance) {
+            donutChartInstance.data.datasets[0].backgroundColor = [tc.success, tc.primary, tc.muted, tc.danger];
+            donutChartInstance.options.plugins.legend.labels.color = tc.tick;
+            donutChartInstance.update('none');
+        }
+        if (barChartInstance) {
+            barChartInstance.data.datasets[0].backgroundColor = tc.primary;
+            barChartInstance.options.scales.y.ticks.color = tc.tick;
+            barChartInstance.options.scales.y.grid.color = tc.grid;
+            barChartInstance.options.scales.x.ticks.color = tc.tick;
+            barChartInstance.update('none');
+        }
+    });
 
     function renderDashTaskRow(task, groupType) {
         const titleEsc = window.escapeHtml(task.ten_nhiem_vu);
