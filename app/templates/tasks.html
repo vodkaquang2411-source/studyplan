@@ -75,7 +75,7 @@
             <select name="ma_hp" class="form-select form-select-sm">
                 <option value="">Tất cả học phần</option>
                 {% for hp in hoc_phan_list %}
-                <option value="{{ hp.ma_hp }}" {% if current_ma_hp == hp.ma_hp %}selected{% endif %}>{{ hp.ma_hp }}</option>
+                <option value="{{ hp.ma_hp }}" {% if current_ma_hp == hp.ma_hp %}selected{% endif %}>{{ hp.ma_hp }} - {{ hp.ten_hp }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -144,8 +144,11 @@
                     {% endif %}
                 </div>
 
-                <div class="d-flex flex-wrap align-items-center gap-2 text-muted" style="font-size: 0.75rem;">
-                    <span class="badge-pill-modern badge-course">{{ task.ma_hp }}</span>
+                <div class="d-flex flex-wrap align-items-center gap-2 text-muted" style="font-size: 0.76rem;">
+                    <span class="badge-pill-modern badge-course font-mono">{{ task.ma_hp }}</span>
+                    {% if task.hoc_phan and task.hoc_phan.ten_hp %}
+                    <span class="fw-semibold text-wrap" style="color: var(--text-main);">{{ task.hoc_phan.ten_hp }}</span>
+                    {% endif %}
 
                     {% if task.muc_uu_tien.value == 'Cao' %}
                     <span class="badge-pill-modern badge-priority-high"><i class="bi bi-flag-fill"></i> Cao</span>
@@ -156,10 +159,12 @@
                     {% endif %}
 
                     <span><i class="bi bi-calendar3 me-1"></i>Hạn: {{ task.deadline.strftime('%d/%m/%Y %H:%M') }}</span>
-                    {% if task.mo_ta %}
-                    <span class="d-none d-md-inline text-truncate" style="max-width: 280px;"><i class="bi bi-chat-left-text me-1"></i>{{ task.mo_ta }}</span>
-                    {% endif %}
                 </div>
+                {% if task.mo_ta %}
+                <div class="text-muted small mt-1 text-wrap" style="font-size: 0.78rem; line-height: 1.45; word-break: break-word;">
+                    <i class="bi bi-chat-left-text me-1 text-primary"></i>{{ task.mo_ta }}
+                </div>
+                {% endif %}
             </div>
 
             <!-- Slider Tiến Độ -->
@@ -508,7 +513,10 @@
             : '';
         const overdueBadge = task.trang_thai === 'QUA_HAN' ? '<span class="badge-pill-modern badge-status-overdue">Quá hạn</span>' : '';
         const descHtml = task.mo_ta
-            ? `<span class="d-none d-md-inline text-truncate" style="max-width: 280px;"><i class="bi bi-chat-left-text me-1"></i>${window.escapeHtml(task.mo_ta)}</span>`
+            ? `<div class="text-muted small mt-1 text-wrap" style="font-size: 0.78rem; line-height: 1.45; word-break: break-word;"><i class="bi bi-chat-left-text me-1 text-primary"></i>${window.escapeHtml(task.mo_ta)}</div>`
+            : '';
+        const courseNameHtml = task.ten_hp
+            ? `<span class="fw-semibold text-wrap" style="color: var(--text-main);">${window.escapeHtml(task.ten_hp)}</span>`
             : '';
 
         return `
@@ -525,12 +533,13 @@
                         ${overdueBadge}
                         ${subBadge}
                     </div>
-                    <div class="d-flex flex-wrap align-items-center gap-2 text-muted" style="font-size: 0.75rem;">
-                        <span class="badge-pill-modern badge-course">${window.escapeHtml(task.ma_hp)}</span>
+                    <div class="d-flex flex-wrap align-items-center gap-2 text-muted" style="font-size: 0.76rem;">
+                        <span class="badge-pill-modern badge-course font-mono">${window.escapeHtml(task.ma_hp)}</span>
+                        ${courseNameHtml}
                         ${buildPriorityBadgeHtml(task.muc_uu_tien)}
                         <span><i class="bi bi-calendar3 me-1"></i>Hạn: ${window.escapeHtml(task.deadline_display)}</span>
-                        ${descHtml}
                     </div>
+                    ${descHtml}
                 </div>
                 <div class="d-none d-sm-flex flex-column align-items-end" style="width: 140px;">
                     <div class="d-flex justify-content-between w-100 mb-1" style="font-size: 0.72rem; font-weight: 700;">
@@ -551,17 +560,19 @@
         const isOverdue = Boolean(task.is_overdue);
         const titleEsc = window.escapeHtml(task.ten_nhiem_vu);
         const safeJsTitle = (task.ten_nhiem_vu || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        const descHtml = task.mo_ta ? `<p class="text-muted small text-truncate mb-2" style="font-size: 0.74rem;">${window.escapeHtml(task.mo_ta)}</p>` : '';
+        const descHtml = task.mo_ta ? `<p class="text-muted small mb-2 text-wrap" style="font-size: 0.75rem; line-height: 1.4; word-break: break-word;">${window.escapeHtml(task.mo_ta)}</p>` : '';
+        const courseNameHtml = task.ten_hp ? `<div class="small fw-semibold mb-1.5 text-primary text-wrap" style="font-size: 0.74rem; line-height: 1.3;">${window.escapeHtml(task.ten_hp)}</div>` : '';
         const subBadge = task.subtask_total > 0
             ? `<div class="mb-2"><span class="badge-pill-modern badge-status-todo font-mono" style="font-size: 0.66rem;"><i class="bi bi-list-check"></i>${task.subtask_done}/${task.subtask_total} việc con</span></div>`
             : '';
 
         return `
             <div class="kanban-item-card" id="kanban-task-${task.id}" data-task-id="${task.id}" data-progress="${task.phan_tram}">
-                <div class="d-flex justify-content-between align-items-start mb-2">
-                    <span class="badge-pill-modern badge-course">${window.escapeHtml(task.ma_hp)}</span>
+                <div class="d-flex justify-content-between align-items-start mb-1.5">
+                    <span class="badge-pill-modern badge-course font-mono">${window.escapeHtml(task.ma_hp)}</span>
                     ${buildPriorityBadgeHtml(task.muc_uu_tien)}
                 </div>
+                ${courseNameHtml}
                 <div class="fw-bold mb-1 ${isOverdue ? 'text-danger' : ''}" style="font-size: 0.88rem; line-height: 1.35;">${titleEsc}</div>
                 ${descHtml}
                 ${subBadge}

@@ -282,7 +282,10 @@ def lay_danh_sach_nhiem_vu(
     2.3.10 - Tìm kiếm và lọc nâng cao:
     Từ khóa tên, học phần, trạng thái, mức ưu tiên, khoảng thời gian deadline, phân loại nhiệm vụ/bài tập.
     """
-    query = db.query(NhiemVuHocTap).options(joinedload(NhiemVuHocTap.subtasks)).filter(NhiemVuHocTap.ma_sv == ma_sv)
+    query = db.query(NhiemVuHocTap).options(
+        joinedload(NhiemVuHocTap.subtasks),
+        joinedload(NhiemVuHocTap.hoc_phan)
+    ).filter(NhiemVuHocTap.ma_sv == ma_sv)
 
     if loai_muc and loai_muc.strip():
         query = query.filter(NhiemVuHocTap.loai_muc == _normalize_loai_muc(loai_muc))
@@ -427,6 +430,7 @@ def serialize_task(task: NhiemVuHocTap) -> Dict[str, Any]:
         "ten_nhiem_vu": task.ten_nhiem_vu,
         "loai_muc": task.loai_muc or "NHIEM_VU",
         "ma_hp": task.ma_hp,
+        "ten_hp": task.hoc_phan.ten_hp if task.hoc_phan else task.ma_hp,
         "ma_muc_tieu": task.ma_muc_tieu,
         "muc_uu_tien": task.muc_uu_tien.value,
         "phan_tram": task.phan_tram,

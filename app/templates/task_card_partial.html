@@ -1,7 +1,7 @@
 {% set is_overdue = task.trang_thai.value == 'QUA_HAN' or (now and task.deadline and now > task.deadline and task.phan_tram < 100) %}
 <div class="kanban-item-card" id="kanban-task-{{ task.id }}" data-task-id="{{ task.id }}" data-progress="{{ task.phan_tram }}">
-    <div class="d-flex justify-content-between align-items-start mb-2">
-        <span class="badge-pill-modern badge-course">{{ task.ma_hp }}</span>
+    <div class="d-flex justify-content-between align-items-start mb-1.5">
+        <span class="badge-pill-modern badge-course font-mono">{{ task.ma_hp }}</span>
         {% if task.muc_uu_tien.value == 'Cao' %}
         <span class="badge-pill-modern badge-priority-high"><i class="bi bi-flag-fill"></i> Cao</span>
         {% elif task.muc_uu_tien.value == 'Trung bình' %}
@@ -11,10 +11,14 @@
         {% endif %}
     </div>
 
+    {% if task.hoc_phan and task.hoc_phan.ten_hp %}
+    <div class="small fw-semibold mb-1.5 text-primary text-wrap" style="font-size: 0.74rem; line-height: 1.3;">{{ task.hoc_phan.ten_hp }}</div>
+    {% endif %}
+
     <div class="fw-bold mb-1 {% if is_overdue %}text-danger{% endif %}" style="font-size: 0.88rem; line-height: 1.35;">{{ task.ten_nhiem_vu }}</div>
 
     {% if task.mo_ta %}
-    <p class="text-muted small text-truncate mb-2" style="font-size: 0.74rem;">{{ task.mo_ta }}</p>
+    <p class="text-muted small mb-2 text-wrap" style="font-size: 0.75rem; line-height: 1.4; word-break: break-word;">{{ task.mo_ta }}</p>
     {% endif %}
 
     {% if task.subtasks and task.subtasks|length > 0 %}
