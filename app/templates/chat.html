@@ -1385,9 +1385,16 @@ document.addEventListener('DOMContentLoaded', () => {
     cuonXuongCuoi(true, false);
     requestAnimationFrame(() => cuonXuongCuoi(true, false));
 
-    // Polling tự động mỗi 3 giây để nhận tin nhắn mới
-    setInterval(() => {
-        taiTinNhan(false, false, false);
+    // Polling tự động mỗi 3 giây (tạm dừng khi tab ẩn để tiết kiệm CPU/mạng)
+    let chatPollingBusy = false;
+    setInterval(async () => {
+        if (document.hidden || chatPollingBusy) return;
+        chatPollingBusy = true;
+        try {
+            await taiTinNhan(false, false, false);
+        } finally {
+            chatPollingBusy = false;
+        }
     }, 3000);
 });
 

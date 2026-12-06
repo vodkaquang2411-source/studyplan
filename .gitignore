@@ -34,3 +34,6 @@ app/static/uploads/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Local credential notes (do not push)
+DANH_SACH_TAI_KHOAN.md

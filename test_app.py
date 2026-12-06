@@ -2,7 +2,7 @@ from datetime import datetime, date, timedelta
 from app.database import Base, engine, SessionLocal
 from app.models import (
     TaiKhoan, VaiTroEnum, HocPhan, NhiemVuHocTap,
-    MucUuTienEnum, TrangThaiNhiemVuEnum, Lich, LoaiLichEnum,
+    MucUuTienEnum, TrangThaiNhiemVuEnum, Lich,
     TinNhanChat
 )
 from app.controllers import (
@@ -11,9 +11,7 @@ from app.controllers import (
     tao_nhiem_vu,
     cap_nhat_tien_do,
     them_lich,
-    kiem_tra_xung_dot_lich,
     lay_danh_sach_lich,
-    xac_thuc_admin,
     xu_ly_khoa_tai_khoan,
     xu_ly_them_mon_mau,
     lay_thong_ke_dashboard

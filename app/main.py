@@ -12,23 +12,24 @@ if sys.platform == "win32":
 
 from contextlib import asynccontextmanager
 from datetime import datetime, date, timedelta, time
+import time as pytime
 from typing import Optional, List, Union
 
 from fastapi import FastAPI, Depends, Request, Response, Form, HTTPException, status, UploadFile, File, Query, Body
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
-from app.database import Base, engine, get_db, SessionLocal, ensure_sqlite_schema
+from app.database import get_db, SessionLocal, ensure_sqlite_schema
 from app.models import (
     TaiKhoan, VaiTroEnum,
     HocPhan, SinhVienHocPhan,
     MucTieu, TrangThaiMucTieuEnum,
-    NhiemVuHocTap, NhiemVuCon, MucUuTienEnum, TrangThaiNhiemVuEnum,
+    NhiemVuHocTap, MucUuTienEnum, TrangThaiNhiemVuEnum,
     Lich, LoaiLichEnum,
     TinHocVu, TrangThaiTinHocVuEnum,
     TinNhanChat,
@@ -64,7 +65,6 @@ from app.controllers.schedule_controller import (
 )
 from app.controllers.admin_controller import (
     xac_thuc_admin,
-    xu_ly_khoa_tai_khoan,
     xu_ly_them_mon_mau,
     xu_ly_xoa_mon_mau,
     xu_ly_cap_nhat_mon_mau,
@@ -117,7 +117,7 @@ def seed_sample_data():
         if student_user:
             db.refresh(student_user)
 
-        # Khởi tạo 13 học phần chuẩn của chương trình đào tạo (chỉ khi danh mục hệ thống còn trống)
+        # Khởi tạo học phần mẫu chuẩn của chương trình đào tạo khi danh mục hệ thống còn trống
         if db.query(HocPhan).filter(HocPhan.la_danh_muc_he_thong == True).count() == 0:
             courses_data = [
                 ("POL703.16", "Chủ nghĩa xã hội khoa học", 2),
@@ -550,21 +550,29 @@ def dashboard_page(request: Request, db: Session = Depends(get_db)):
     )
 
 
-@app.get("/tasks", response_class=HTMLResponse)
-def tasks_page(
+def _render_task_list_page(
     request: Request,
+    db: Session,
+    *,
+    loai_muc: str,
+    page_mode: str,
+    page_title: str,
+    page_subtitle: str,
+    item_label: str,
+    form_action: str,
+    active_page: str,
     ma_hp: Optional[str] = None,
     trang_thai: Optional[str] = None,
     muc_uu_tien: Optional[str] = None,
     search: Optional[str] = None,
-    db: Session = Depends(get_db)
 ):
+    """Helper dùng chung cho trang Nhiệm vụ (/tasks) và Bài tập (/assignments)."""
     user = get_current_user_optional(request, db)
     if not user:
         return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
 
     tasks = lay_danh_sach_nhiem_vu(
-        db, user.id, ma_hp=ma_hp, trang_thai=trang_thai, muc_uu_tien=muc_uu_tien, search=search, loai_muc="NHIEM_VU"
+        db, user.id, ma_hp=ma_hp, trang_thai=trang_thai, muc_uu_tien=muc_uu_tien, search=search, loai_muc=loai_muc
     )
     hoc_phan_list = lay_danh_sach_hoc_phan_sinh_vien(db, user.id)
     notifications = lay_thong_bao_sinh_vien(user.id)
@@ -582,15 +590,41 @@ def tasks_page(
             "current_trang_thai": trang_thai,
             "current_muc_uu_tien": muc_uu_tien,
             "current_search": search,
-            "page_mode": "tasks",
-            "default_loai_muc": "NHIEM_VU",
-            "page_title": "Nhiệm Vụ Học Tập",
-            "page_subtitle": "Quản lý các đầu việc cần làm, kế hoạch ôn tập, kéo thả Kanban và theo dõi tiến độ",
-            "item_label": "nhiệm vụ",
-            "form_action": "/tasks",
-            "active_page": "tasks",
+            "page_mode": page_mode,
+            "default_loai_muc": loai_muc,
+            "page_title": page_title,
+            "page_subtitle": page_subtitle,
+            "item_label": item_label,
+            "form_action": form_action,
+            "active_page": active_page,
             "now": datetime.now()
         }
+    )
+
+
+@app.get("/tasks", response_class=HTMLResponse)
+def tasks_page(
+    request: Request,
+    ma_hp: Optional[str] = None,
+    trang_thai: Optional[str] = None,
+    muc_uu_tien: Optional[str] = None,
+    search: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
+    return _render_task_list_page(
+        request,
+        db,
+        loai_muc="NHIEM_VU",
+        page_mode="tasks",
+        page_title="Nhiệm Vụ Học Tập",
+        page_subtitle="Quản lý các đầu việc cần làm, kế hoạch ôn tập, kéo thả Kanban và theo dõi tiến độ",
+        item_label="nhiệm vụ",
+        form_action="/tasks",
+        active_page="tasks",
+        ma_hp=ma_hp,
+        trang_thai=trang_thai,
+        muc_uu_tien=muc_uu_tien,
+        search=search,
     )
 
 
@@ -603,38 +637,20 @@ def assignments_page(
     search: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
-    user = get_current_user_optional(request, db)
-    if not user:
-        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
-
-    tasks = lay_danh_sach_nhiem_vu(
-        db, user.id, ma_hp=ma_hp, trang_thai=trang_thai, muc_uu_tien=muc_uu_tien, search=search, loai_muc="BAI_TAP"
-    )
-    hoc_phan_list = lay_danh_sach_hoc_phan_sinh_vien(db, user.id)
-    notifications = lay_thong_bao_sinh_vien(user.id)
-
-    return templates.TemplateResponse(
+    return _render_task_list_page(
         request,
-        "tasks.html",
-        {
-            "request": request,
-            "user": user,
-            "tasks": tasks,
-            "hoc_phan_list": hoc_phan_list,
-            "notifications": notifications,
-            "current_ma_hp": ma_hp,
-            "current_trang_thai": trang_thai,
-            "current_muc_uu_tien": muc_uu_tien,
-            "current_search": search,
-            "page_mode": "assignments",
-            "default_loai_muc": "BAI_TAP",
-            "page_title": "Bài Tập & Tiểu Luận",
-            "page_subtitle": "Theo dõi bài tập về nhà, bài thực hành, báo cáo cá nhân/nhóm và hạn nộp cụ thể",
-            "item_label": "bài tập",
-            "form_action": "/assignments",
-            "active_page": "assignments",
-            "now": datetime.now()
-        }
+        db,
+        loai_muc="BAI_TAP",
+        page_mode="assignments",
+        page_title="Bài Tập & Tiểu Luận",
+        page_subtitle="Theo dõi bài tập về nhà, bài thực hành, báo cáo cá nhân/nhóm và hạn nộp cụ thể",
+        item_label="bài tập",
+        form_action="/assignments",
+        active_page="assignments",
+        ma_hp=ma_hp,
+        trang_thai=trang_thai,
+        muc_uu_tien=muc_uu_tien,
+        search=search,
     )
 
 
@@ -1045,7 +1061,7 @@ def chat_page(request: Request, db: Session = Depends(get_db)):
 
     notifications = lay_thong_bao_sinh_vien(user.id)
 
-    # Lấy sẵn 100 tin nhắn gần nhất render trực tiếp, tránh phụ thuộc hoàn toàn vào fetch client-side
+    # Lấy tối đa 100 tin nhắn mới nhất trực tiếp từ CSDL (tránh tải toàn bộ lịch sử)
     raw_messages = (
         db.query(TinNhanChat)
         .options(
@@ -1053,11 +1069,11 @@ def chat_page(request: Request, db: Session = Depends(get_db)):
             joinedload(TinNhanChat.cam_xuc),
             joinedload(TinNhanChat.reply_to).joinedload(TinNhanChat.nguoi_gui)
         )
-        .order_by(TinNhanChat.id.asc())
+        .order_by(TinNhanChat.id.desc())
+        .limit(100)
         .all()
     )
-    if len(raw_messages) > 100:
-        raw_messages = raw_messages[-100:]
+    raw_messages.reverse()
 
     initial_messages = [_serialize_chat_message(msg, user.id) for msg in raw_messages]
 
@@ -2118,6 +2134,7 @@ def api_create_sample_course(
         ten_hp=payload.ten_hp,
         so_tin_chi=payload.so_tin_chi
     )
+    _invalidate_course_catalog_cache()
     return {
         "ma_hp": mon_mau.ma_hp,
         "ten_hp": mon_mau.ten_hp,
@@ -2142,6 +2159,7 @@ def api_update_sample_course(
         ten_hp=payload.ten_hp,
         so_tin_chi=payload.so_tin_chi
     )
+    _invalidate_course_catalog_cache()
     return {
         "message": f"Đã cập nhật học phần mẫu {updated.ma_hp} thành công!",
         "ma_hp": updated.ma_hp,
@@ -2161,6 +2179,7 @@ def api_delete_sample_course(
 ):
     xac_thuc_admin(user)
     xu_ly_xoa_mon_mau(db, ma_hp)
+    _invalidate_course_catalog_cache()
     return {"message": f"Đã xóa môn học mẫu {ma_hp.upper()} khỏi hệ thống thành công"}
 
 
@@ -2296,17 +2315,38 @@ class GoalUpdateSchema(BaseModel):
     trang_thai: Optional[str] = None
 
 
+_COURSE_CATALOG_CACHE: Optional[List[dict]] = None
+_COURSE_CATALOG_CACHE_TS: float = 0.0
+_COURSE_CATALOG_TTL: float = 300.0
+
+
+def _invalidate_course_catalog_cache():
+    global _COURSE_CATALOG_CACHE, _COURSE_CATALOG_CACHE_TS
+    _COURSE_CATALOG_CACHE = None
+    _COURSE_CATALOG_CACHE_TS = 0.0
+
+
 # Student Courses API
 @app.get("/api/courses/catalog")
 def api_get_course_catalog(
+    response: Response,
     user: TaiKhoan = Depends(get_current_user_required),
     db: Session = Depends(get_db)
 ):
     """Lấy danh mục học phần chuẩn hệ thống để sinh viên chọn gợi ý khi thêm môn"""
-    courses = db.query(HocPhan).filter(
-        HocPhan.la_danh_muc_he_thong == True
-    ).order_by(HocPhan.ma_hp.asc()).all()
-    return [{"ma_hp": c.ma_hp, "ten_hp": c.ten_hp, "so_tin_chi": c.so_tin_chi} for c in courses]
+    global _COURSE_CATALOG_CACHE, _COURSE_CATALOG_CACHE_TS
+    now_ts = pytime.monotonic()
+    if _COURSE_CATALOG_CACHE is None or (now_ts - _COURSE_CATALOG_CACHE_TS) > _COURSE_CATALOG_TTL:
+        courses = db.query(HocPhan).filter(
+            HocPhan.la_danh_muc_he_thong == True
+        ).order_by(HocPhan.ma_hp.asc()).all()
+        _COURSE_CATALOG_CACHE = [
+            {"ma_hp": c.ma_hp, "ten_hp": c.ten_hp, "so_tin_chi": c.so_tin_chi}
+            for c in courses
+        ]
+        _COURSE_CATALOG_CACHE_TS = now_ts
+    response.headers["Cache-Control"] = "private, max-age=120"
+    return _COURSE_CATALOG_CACHE
 
 
 @app.get("/api/courses/{ma_hp}")

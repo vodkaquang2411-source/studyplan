@@ -1,10 +1,8 @@
 from datetime import datetime, date, timedelta
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, Optional
 from sqlalchemy.orm import Session, joinedload
-from sqlalchemy import func
 
-from app.models.task import NhiemVuHocTap, TrangThaiNhiemVuEnum, MucUuTienEnum
-from app.models.course import HocPhan
+from app.models.task import NhiemVuHocTap, TrangThaiNhiemVuEnum
 
 
 def lay_thong_ke_dashboard(db: Session, ma_sv: int) -> Dict[str, Any]:

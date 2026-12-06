@@ -9,7 +9,7 @@ function runMainAppInit() {
     initSliderHandlers();
     initChecklistHandlers();
     initQuickAddHandler();
-    initCardSpotlight();
+    initInstantNavigation();
     initQuickSearchShortcut();
     initPomodoroTimer();
 }
@@ -657,25 +657,53 @@ function showToast(message, type = 'info') {
 }
 
 /* ==========================================================================
-   8. INTERACTIVE CARD SPOTLIGHT BORDER GLOW
+   8. INSTANT HOVER PREFETCH & TOP PROGRESS BAR
    ========================================================================== */
-function initCardSpotlight() {
-    let rafId = null;
-    let lastCard = null;
-    document.addEventListener('mousemove', (e) => {
-        const targetCard = e.target && e.target.closest ? e.target.closest('.bento-card, .kanban-item-card') : null;
-        if (!targetCard) return;
-        const clientX = e.clientX;
-        const clientY = e.clientY;
-        if (rafId) return;
-        rafId = requestAnimationFrame(() => {
-            rafId = null;
-            const rect = targetCard.getBoundingClientRect();
-            targetCard.style.setProperty('--mouse-x', `${clientX - rect.left}px`);
-            targetCard.style.setProperty('--mouse-y', `${clientY - rect.top}px`);
-            lastCard = targetCard;
+function initInstantNavigation() {
+    const prefetched = new Set();
+    let hoverTimer = null;
+
+    let bar = document.getElementById('spTopProgress');
+    if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'spTopProgress';
+        document.body.appendChild(bar);
+    }
+
+    const prefetchHref = (href) => {
+        if (!href || prefetched.has(href)) return;
+        prefetched.add(href);
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.as = 'document';
+        link.href = href;
+        document.head.appendChild(link);
+    };
+
+    document.querySelectorAll('.app-sidebar a.nav-item-link, .mobile-bottom-nav a.mobile-nav-item').forEach(a => {
+        const href = a.getAttribute('href');
+        if (!href || !href.startsWith('/') || href === '/logout') return;
+
+        a.addEventListener('pointerenter', () => {
+            clearTimeout(hoverTimer);
+            hoverTimer = setTimeout(() => prefetchHref(href), 60);
+        }, { passive: true });
+
+        a.addEventListener('pointerleave', () => {
+            clearTimeout(hoverTimer);
+        }, { passive: true });
+
+        a.addEventListener('click', (e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            bar.style.opacity = '1';
+            bar.style.width = '72%';
         });
-    }, { passive: true });
+    });
+
+    window.addEventListener('pageshow', () => {
+        bar.style.opacity = '0';
+        bar.style.width = '0';
+    });
 }
 
 /* ==========================================================================

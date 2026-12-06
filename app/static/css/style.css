@@ -380,9 +380,18 @@ a:hover {
     transform: translateY(-1px);
 }
 
-@keyframes fadeInSlideUp {
-    from { opacity: 0; transform: translateY(15px); }
-    to { opacity: 1; transform: translateY(0); }
+/* Top Navigation Progress Bar */
+#spTopProgress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 2.5px;
+    width: 0;
+    background: linear-gradient(90deg, #4F46E5, #0EA5E9);
+    z-index: 9999;
+    pointer-events: none;
+    transition: width 0.22s ease-out, opacity 0.2s ease;
+    opacity: 0;
 }
 
 .main-content {
@@ -1967,17 +1976,6 @@ body:not(:has(.app-sidebar)) .main-content {
    ========================================================================== */
 
 /* 1. Page Load Smooth Entrance Animation */
-@keyframes saasEntrance {
-    0% {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
 .main-content {
     animation: none;
 }
@@ -2044,19 +2042,6 @@ body:not(:has(.app-sidebar)) .main-content {
     animation: popCheck 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-/* 5. Animated Mesh Gradient Drift for Auth pages */
-@keyframes meshDrift {
-    0% {
-        background-position: 0% 0%, 100% 100%, 50% 0%;
-    }
-    50% {
-        background-position: 15% 20%, 85% 80%, 45% 25%;
-    }
-    100% {
-        background-position: 0% 0%, 100% 100%, 50% 0%;
-    }
-}
-
 .auth-page-container {
     background-size: 100% 100% !important;
 }
@@ -2092,45 +2077,9 @@ body:not(:has(.app-sidebar)) .main-content {
     box-shadow: 0 0 8px rgba(79, 70, 229, 0.4);
 }
 
-/* 10. Card Spotlight Border Glow on Hover (Vercel / Linear Style) */
+/* Card Positioning (Zero Heavy Mask-Composite Spotlight Lag) */
 .bento-card, .kanban-item-card {
     position: relative;
-}
-
-.bento-card::before, .kanban-item-card::before {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    padding: 1.5px;
-    background: radial-gradient(
-        400px circle at var(--mouse-x, -999px) var(--mouse-y, -999px),
-        rgba(99, 102, 241, 0.35),
-        transparent 65%
-    );
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.35s ease;
-    z-index: 2;
-}
-
-.bento-card:hover::before, .kanban-item-card:hover::before {
-    opacity: 1;
-}
-
-/* Dark mode spotlight glow */
-[data-theme="dark"] .bento-card::before,
-[data-theme="dark"] .kanban-item-card::before,
-[data-bs-theme="dark"] .bento-card::before,
-[data-bs-theme="dark"] .kanban-item-card::before {
-    background: radial-gradient(
-        400px circle at var(--mouse-x, -999px) var(--mouse-y, -999px),
-        rgba(129, 140, 248, 0.45),
-        transparent 65%
-    );
 }
 
 
@@ -2863,13 +2812,10 @@ body {
     box-shadow: 0 6px 16px -4px rgba(79, 70, 229, 0.12);
 }
 
-/* Staggered Card Entrance */
+/* Instant Card Rendering (No 0.45s Entrance Delay) */
 .main-content > .row > [class*="col-"] {
-    animation: fadeInSlideUp 0.45s ease-out both;
+    animation: none;
 }
-.main-content > .row > [class*="col-"]:nth-child(2) { animation-delay: 0.04s; }
-.main-content > .row > [class*="col-"]:nth-child(3) { animation-delay: 0.08s; }
-.main-content > .row > [class*="col-"]:nth-child(4) { animation-delay: 0.12s; }
 
 
 /* ==========================================================================

@@ -862,7 +862,6 @@
     let currentSelectedScheduleId = null;
     let calendarInstance = null;
     let allCalendarEvents = [];
-    let allUpcomingSchedules = [];
     let activeTypeFilter = 'ALL';
     let selectedRepeatWeekdays = new Set();
     let userTouchedRepeat = false;
@@ -950,80 +949,6 @@
         return '<span class="badge-pill-modern sched-badge-moc">Mốc thi</span>';
     }
 
-    function renderAgendaList() {
-        const container = document.getElementById('upcomingAgendaContainer');
-        const countBadge = document.getElementById('upcomingAgendaCount');
-        if (!container) return;
-
-        const todayYmd = toLocalYMD(new Date());
-        const todayDisplay = formatDateVi(todayYmd);
-        const todayOnly = allUpcomingSchedules.filter(item => {
-            if (item.ngay_iso) return item.ngay_iso === todayYmd;
-            if (item.ngay_display) return String(item.ngay_display).trim() === todayDisplay;
-            return false;
-        });
-        const filtered = activeTypeFilter === 'ALL'
-            ? todayOnly
-            : todayOnly.filter(item => item.loai_lich === activeTypeFilter);
-
-        if (countBadge) countBadge.textContent = `${filtered.length} Buổi`;
-
-        if (filtered.length === 0) {
-            container.innerHTML = `
-                <div class="text-center py-4 text-muted">
-                    <img src="/static/img/illustrations/empty-schedule.webp" alt="Hôm nay chưa có lịch học" class="img-fluid mb-2" style="max-height: 110px; opacity: 0.9;" loading="lazy">
-                    <div class="small fw-semibold text-body mb-2">${activeTypeFilter === 'ALL' ? 'Hôm nay chưa có buổi học nào' : 'Hôm nay không có lịch nào thuộc phân loại này'}</div>
-                    <button class="btn-modern-primary btn-sm py-1 px-3" onclick="openAddScheduleModal()" style="font-size: 0.78rem;">
-                        <i class="bi bi-plus-lg me-1"></i>Đăng ký lịch mới
-                    </button>
-                </div>
-            `;
-            return;
-        }
-
-        container.innerHTML = filtered.map(item => {
-            const dayTag = '<span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1" style="font-size:0.64rem;">Hôm nay</span>';
-            return `
-                <div class="calendar-agenda-item" id="agenda-item-${item.id}">
-                    <div class="d-flex justify-content-between align-items-start mb-1">
-                        <div class="d-flex flex-wrap gap-1">
-                            <span class="badge-pill-modern badge-course"><span class="d-inline-block rounded-circle" style="width: 7px; height: 7px; background: ${window.escapeHtml(item.course_color || '#4F46E5')};"></span>${window.escapeHtml(item.ma_hp || 'Tự do')}</span>
-                            ${getScheduleTypeBadgeHtml(item.loai_lich)}
-                        </div>
-                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                            <button class="btn btn-sm btn-light rounded-circle p-1 text-primary" title="Sửa lịch" onclick="openEditScheduleModal(${item.id})"><i class="bi bi-pencil" style="font-size: 0.75rem;"></i></button>
-                            <button class="btn btn-sm btn-light rounded-circle p-1 text-danger" title="Xóa lịch" onclick="deleteSchedule(${item.id})"><i class="bi bi-trash" style="font-size: 0.75rem;"></i></button>
-                        </div>
-                    </div>
-                    ${item.ten_hp ? `<div class="fw-bold text-body text-truncate mt-1" style="font-size: 0.84rem;" title="${window.escapeHtml(item.ten_hp)}">${window.escapeHtml(item.ten_hp)}</div>` : ''}
-                    <div class="d-flex justify-content-between align-items-center mt-1">
-                        <span class="fw-semibold text-muted" style="font-size: 0.8rem;"><i class="bi bi-calendar3 me-1"></i>${window.escapeHtml(item.ngay_display)}${dayTag}</span>
-                        <span class="text-primary fw-semibold font-mono" style="font-size: 0.78rem;"><i class="bi bi-clock me-1"></i>${window.escapeHtml(item.khung_gio)}</span>
-                    </div>
-                    ${item.noi_dung ? `<div class="text-body mt-1 fw-semibold text-truncate" style="font-size: 0.76rem;" title="${window.escapeHtml(item.noi_dung)}"><i class="bi bi-bookmark-check text-primary me-1"></i>${window.escapeHtml(item.noi_dung)}</div>` : ''}
-                    ${(item.phong_hoc || item.giang_vien) ? `
-                    <div class="d-flex flex-wrap gap-2 text-muted mt-1" style="font-size: 0.72rem;">
-                        ${item.phong_hoc ? `<span><i class="bi bi-geo-alt me-1 text-danger"></i>${window.escapeHtml(item.phong_hoc)}</span>` : ''}
-                        ${item.giang_vien ? `<span><i class="bi bi-person me-1 text-success"></i>${window.escapeHtml(item.giang_vien)}</span>` : ''}
-                    </div>` : ''}
-                </div>
-            `;
-        }).join('');
-    }
-
-    async function refreshUpcomingAgenda() {
-        const container = document.getElementById('upcomingAgendaContainer');
-        if (!container) return;
-        try {
-            const resp = await fetch('/api/schedules/upcoming');
-            if (!resp.ok) return;
-            allUpcomingSchedules = await resp.json();
-            renderAgendaList();
-        } catch (e) {
-            console.error('Lỗi làm mới danh sách lịch sắp tới:', e);
-        }
-    }
-
     function updateWeeklyStats() {
         if (!calendarInstance) return;
         const view = calendarInstance.view;
@@ -1061,7 +986,6 @@
         if (calendarInstance) {
             calendarInstance.refetchEvents();
         }
-        renderAgendaList();
     }
 
     /* ==========================================
@@ -1397,15 +1321,6 @@
        KHỞI TẠO FULLCALENDAR & SUBMIT HANDLERS
        ========================================== */
     document.addEventListener('DOMContentLoaded', () => {
-        const todayDispInit = formatDateVi(toLocalYMD(new Date()));
-        const todayLabelEl = document.getElementById('agendaTodayLabel');
-        if (todayLabelEl && !todayLabelEl.textContent.trim()) {
-            todayLabelEl.textContent = todayDispInit;
-        }
-        document.querySelectorAll('#upcomingAgendaContainer .calendar-agenda-item').forEach(el => {
-            const dAttr = (el.getAttribute('data-ngay-display') || '').trim();
-            if (dAttr && dAttr !== todayDispInit) el.remove();
-        });
         const repeatCb = document.getElementById('repeatWeeklyCheckbox');
         if (repeatCb) {
             repeatCb.addEventListener('change', () => { userTouchedRepeat = true; });
@@ -1548,9 +1463,6 @@
         calendar.render();
         calendarInstance = calendar;
 
-        // Khởi tạo danh sách Agenda đồng bộ từ API
-        refreshUpcomingAgenda();
-
         document.getElementById('detailModalDeleteBtn').addEventListener('click', () => {
             if (!currentSelectedScheduleId) return;
             bootstrap.Modal.getInstance(document.getElementById('eventDetailModal'))?.hide();
@@ -1634,7 +1546,6 @@
                     bootstrap.Modal.getInstance(document.getElementById('addScheduleModal'))?.hide();
                     form.reset();
                     if (calendarInstance) calendarInstance.refetchEvents();
-                    await refreshUpcomingAgenda();
                 } else {
                     conflictAlert.classList.remove('d-none');
                     conflictMsg.innerText = resData.detail || 'Xung đột lịch học!';
@@ -1684,7 +1595,6 @@
                         showToast('Cập nhật lịch thành công.', 'success');
                         bootstrap.Modal.getInstance(document.getElementById('editScheduleModal'))?.hide();
                         if (calendarInstance) calendarInstance.refetchEvents();
-                        await refreshUpcomingAgenda();
                     } else {
                         const err = await resp.json();
                         conflictAlert.classList.remove('d-none');
@@ -1703,10 +1613,6 @@
     function promptDeleteSchedule(id) {
         scheduleToDeleteId = id;
         bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteConfirmScheduleModal')).show();
-    }
-
-    function deleteSchedule(id) {
-        promptDeleteSchedule(id);
     }
 
     document.getElementById('btnDeleteSingleSession').addEventListener('click', async () => {
@@ -1728,7 +1634,6 @@
             if (resp.ok) {
                 showToast(deleteAllFuture ? 'Đã xóa tất cả các buổi tiếp theo.' : 'Đã xóa buổi học thành công.', 'info');
                 if (calendarInstance) calendarInstance.refetchEvents();
-                await refreshUpcomingAgenda();
             } else {
                 const err = await resp.json();
                 showToast(err.detail || 'Không thể xóa lịch', 'danger');
