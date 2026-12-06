@@ -7,7 +7,13 @@
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
 <style>
     .main-content {
-        max-width: 1280px;
+        max-width: 1420px;
+    }
+
+    .calendar-static-card,
+    .calendar-static-card:hover {
+        transform: none !important;
+        transition: none !important;
     }
 
     /* Calm, Eye-Friendly SaaS Calendar Tokens */
@@ -88,10 +94,10 @@
         background: rgba(79, 70, 229, 0.08) !important;
     }
     .fc-col-header-cell-cushion {
-        font-size: 0.79rem !important;
+        font-size: 0.84rem !important;
         font-weight: 700 !important;
         color: var(--text-main) !important;
-        padding: 7px 4px !important;
+        padding: 8px 4px !important;
         text-decoration: none !important;
     }
     .fc .fc-col-header-cell.fc-day-today .fc-col-header-cell-cushion {
@@ -128,7 +134,7 @@
         display: none !important;
     }
     .fc-timegrid-slot {
-        height: 26px !important;
+        height: 31px !important;
         cursor: crosshair;
     }
     .fc-timegrid-slot-minor {
@@ -137,29 +143,29 @@
     }
     .fc-timegrid-slot-label-cushion {
         font-family: inherit !important;
-        font-size: 0.72rem !important;
+        font-size: 0.76rem !important;
         color: var(--text-subtle) !important;
         font-weight: 600 !important;
         padding: 0 8px !important;
     }
 
-    /* Soft Pastel Event Cards (Zero Eye-Strain) */
+    /* Soft Pastel Event Cards (Zero Eye-Strain, Static Hover) */
     .fc-event {
-        font-size: 0.75rem !important;
-        padding: 4px 7px !important;
+        font-size: 0.79rem !important;
+        padding: 5px 8px !important;
         margin-bottom: 3px !important;
         white-space: normal !important;
         display: block !important;
-        line-height: 1.25 !important;
+        line-height: 1.28 !important;
         border-radius: 8px !important;
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
-        transition: transform 0.14s ease, box-shadow 0.14s ease !important;
+        transition: none !important;
         cursor: pointer;
         overflow: hidden !important;
     }
     .fc-event:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.09) !important;
+        transform: none !important;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
         z-index: 5 !important;
     }
     .fc-daygrid-event {
@@ -182,17 +188,17 @@
         height: 100%;
     }
     .fc-ev-title-clamp {
-        font-size: 0.74rem;
+        font-size: 0.78rem;
         font-weight: 700;
-        line-height: 1.25;
+        line-height: 1.28;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
     }
     .fc-ev-meta-row {
-        font-size: 0.65rem;
-        opacity: 0.82;
+        font-size: 0.69rem;
+        opacity: 0.84;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -474,7 +480,7 @@
 </div>
 
 <!-- THANH LỌC LOẠI LỊCH & THỐNG KÊ TUẦN -->
-<div class="bento-card p-2 px-3 mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+<div class="bento-card calendar-static-card p-2 px-3 mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
     <div class="d-flex flex-nowrap align-items-center gap-2 overflow-x-auto py-1" style="scrollbar-width: none;">
         <button type="button" class="schedule-filter-btn active" data-filter="ALL" onclick="setScheduleFilter('ALL')">
             <i class="bi bi-grid-fill"></i> Tất cả <span class="opacity-75" id="filterCount-ALL"></span>
@@ -505,7 +511,7 @@
 <!-- BẢNG THỜI KHÓA BIỂU TOÀN CHIỀU RỘNG -->
 <div class="row g-3">
     <div class="col-12">
-        <div class="bento-card p-3">
+        <div class="bento-card calendar-static-card p-3">
             <div id="calendar"></div>
         </div>
     </div>
@@ -1330,7 +1336,7 @@
             slotDuration: '00:30:00',
             slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
             locale: 'vi',
-            height: 670,
+            height: 760,
             stickyHeaderDates: true,
             allDaySlot: false,
             nowIndicator: true,
