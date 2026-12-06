@@ -66,8 +66,12 @@
                         <i class="bi bi-collection-fill text-primary me-2"></i>Danh Sách Học Phần
                     </h5>
                 </div>
-                <!-- Chuyển đổi View Bảng / Thẻ Lưới -->
-                <div class="d-flex align-items-center gap-2">
+                <!-- Tìm nhanh + Chuyển đổi View Bảng / Thẻ Lưới -->
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="input-group input-group-sm" style="width: 190px;">
+                        <span class="input-group-text bg-transparent"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="myCourseQuickSearch" class="form-control" placeholder="Tìm nhanh môn..." oninput="locHocPhanCaNhan(this.value)">
+                    </div>
                     <div class="btn-group p-1" style="background: var(--bg-surface-subtle); border-radius: 999px; border: 1px solid var(--border-subtle);">
                         <button id="btnCourseViewTable" type="button" class="btn btn-sm px-2.5 rounded-pill fw-semibold view-switch-btn active" onclick="switchCourseView('table')">
                             <i class="bi bi-table me-1"></i> Bảng
@@ -323,11 +327,32 @@
             </div>
             <form id="formThemMon" onsubmit="xuLyThemMonHoc(event)">
                 <div class="modal-body p-4">
-                    <div class="mb-3 p-2.5 rounded-3 border" style="background: var(--bg-surface-subtle);">
-                        <label class="form-label small fw-bold text-muted mb-1">
-                            Chọn nhanh từ danh mục học phần có sẵn:
-                        </label>
-                        <select id="catalogCourseSelect" class="form-select form-select-sm font-mono" onchange="onSelectCatalogCourse(this)">
+                    <div class="mb-3 p-2.5 rounded-3 border position-relative" style="background: var(--bg-surface-subtle);">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label small fw-bold text-muted mb-0">
+                                Chọn nhanh từ danh mục học phần có sẵn:
+                            </label>
+                            <span class="badge bg-primary-subtle text-primary font-mono" id="catalogMatchCount" style="font-size: 0.68rem;">0 môn</span>
+                        </div>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text"><i class="bi bi-search text-primary"></i></span>
+                            <input type="text"
+                                   id="catalogSearchInput"
+                                   class="form-control"
+                                   placeholder="Gõ 1 chữ cái hoặc tên/mã môn để tìm nhanh (VD: w, python, INF723)..."
+                                   autocomplete="off"
+                                   onfocus="moDropdownDanhMuc()"
+                                   oninput="locVaSapXepDanhMuc(this.value)"
+                                   onkeydown="dieuHuongDropdownDanhMuc(event)">
+                            <button type="button" id="btnClearCatalogSearch" class="btn btn-outline-secondary d-none" onclick="xoaTimDanhMuc()" title="Xóa tìm kiếm">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                        <div id="catalogDropdownList"
+                             class="d-none border rounded-3 shadow-lg mt-1 overflow-y-auto"
+                             style="position: absolute; left: 0.65rem; right: 0.65rem; top: calc(100% - 2px); max-height: 250px; background: var(--bg-surface); z-index: 1060;">
+                        </div>
+                        <select id="catalogCourseSelect" class="d-none" onchange="onSelectCatalogCourse(this)">
                             <option value="">-- Chọn môn học từ danh mục --</option>
                         </select>
                     </div>
@@ -538,6 +563,182 @@
 {% block scripts %}
 <script>
 let courseCatalog = [];
+let catalogActiveIndex = -1;
+let catalogFilteredList = [];
+
+function normalizeSearchText(str) {
+    return (str || '')
+        .toString()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'd')
+        .trim();
+}
+
+function scoreCatalogMatch(course, qNorm) {
+    if (!qNorm) return 0;
+    const codeNorm = normalizeSearchText(course.ma_hp);
+    const nameNorm = normalizeSearchText(course.ten_hp);
+    const words = nameNorm.split(/\s+/);
+    if (codeNorm.startsWith(qNorm)) return 100;
+    if (nameNorm.startsWith(qNorm)) return 90;
+    if (words.some(w => w.startsWith(qNorm))) return 80;
+    if (codeNorm.includes(qNorm)) return 65;
+    if (nameNorm.includes(qNorm)) return 50;
+    return 0;
+}
+
+function renderCatalogDropdown(queryStr) {
+    const listEl = document.getElementById('catalogDropdownList');
+    const countBadge = document.getElementById('catalogMatchCount');
+    const clearBtn = document.getElementById('btnClearCatalogSearch');
+    if (!listEl) return;
+
+    const qNorm = normalizeSearchText(queryStr);
+    if (clearBtn) clearBtn.classList.toggle('d-none', !queryStr);
+
+    if (!qNorm) {
+        catalogFilteredList = [...courseCatalog];
+    } else {
+        const matched = [];
+        const unmatched = [];
+        for (const c of courseCatalog) {
+            const score = scoreCatalogMatch(c, qNorm);
+            if (score > 0) matched.push({ c, score });
+            else unmatched.push(c);
+        }
+        matched.sort((a, b) => b.score - a.score || a.c.ma_hp.localeCompare(b.c.ma_hp));
+        // Đưa toàn bộ các môn liên quan lên đầu danh sách ngay lập tức
+        catalogFilteredList = [...matched.map(m => m.c), ...unmatched];
+        if (countBadge) {
+            countBadge.textContent = `${matched.length} liên quan / ${courseCatalog.length}`;
+        }
+    }
+
+    if (!qNorm && countBadge) {
+        countBadge.textContent = `${courseCatalog.length} môn`;
+    }
+
+    if (catalogFilteredList.length === 0) {
+        listEl.innerHTML = '<div class="p-3 text-center text-muted small">Chưa có học phần nào trong danh mục.</div>';
+        return;
+    }
+
+    const qMatchedCount = qNorm ? courseCatalog.filter(c => scoreCatalogMatch(c, qNorm) > 0).length : courseCatalog.length;
+    catalogActiveIndex = qMatchedCount > 0 ? 0 : -1;
+
+    listEl.innerHTML = catalogFilteredList.map((c, idx) => {
+        const isMatched = !qNorm || idx < qMatchedCount;
+        const divider = (qNorm && qMatchedCount > 0 && idx === qMatchedCount)
+            ? '<div class="px-3 py-1 bg-body-secondary text-muted fw-semibold" style="font-size: 0.68rem;">CÁC MÔN KHÁC TRONG DANH MỤC</div>'
+            : '';
+        const activeCls = (idx === catalogActiveIndex) ? 'bg-primary-subtle' : '';
+        return `${divider}<button type="button"
+                class="w-100 text-start border-0 border-bottom px-3 py-2 d-flex justify-content-between align-items-center gap-2 catalog-opt-item ${activeCls}"
+                data-idx="${idx}"
+                data-code="${window.escapeHtml(c.ma_hp)}"
+                style="background: ${idx === catalogActiveIndex ? 'var(--primary-soft)' : 'transparent'}; opacity: ${isMatched ? '1' : '0.62'};"
+                onclick="chonMonTuDanhMuc(this.dataset.code)">
+                <span class="text-truncate small">
+                    <span class="badge-pill-modern badge-course font-mono me-1.5">${window.escapeHtml(c.ma_hp)}</span>
+                    <strong style="color: var(--text-main);">${window.escapeHtml(c.ten_hp)}</strong>
+                </span>
+                <span class="badge bg-secondary-subtle text-secondary font-mono flex-shrink-0" style="font-size: 0.7rem;">${c.so_tin_chi} TC</span>
+            </button>`;
+    }).join('');
+}
+
+function moDropdownDanhMuc() {
+    const listEl = document.getElementById('catalogDropdownList');
+    const inp = document.getElementById('catalogSearchInput');
+    if (!listEl) return;
+    renderCatalogDropdown(inp ? inp.value : '');
+    listEl.classList.remove('d-none');
+}
+
+function locVaSapXepDanhMuc(val) {
+    const listEl = document.getElementById('catalogDropdownList');
+    renderCatalogDropdown(val);
+    if (listEl) listEl.classList.remove('d-none');
+}
+
+function xoaTimDanhMuc() {
+    const inp = document.getElementById('catalogSearchInput');
+    if (inp) {
+        inp.value = '';
+        inp.focus();
+    }
+    renderCatalogDropdown('');
+}
+
+function chonMonTuDanhMuc(ma_hp) {
+    const found = courseCatalog.find(c => c.ma_hp === ma_hp);
+    if (found) {
+        document.getElementById('ma_hp_input').value = found.ma_hp;
+        document.getElementById('ten_hp_input').value = found.ten_hp;
+        document.getElementById('so_tin_chi_input').value = found.so_tin_chi;
+        const sel = document.getElementById('catalogCourseSelect');
+        if (sel) sel.value = found.ma_hp;
+        const inp = document.getElementById('catalogSearchInput');
+        if (inp) inp.value = `${found.ma_hp} - ${found.ten_hp} (${found.so_tin_chi} TC)`;
+    }
+    document.getElementById('catalogDropdownList')?.classList.add('d-none');
+}
+
+function dieuHuongDropdownDanhMuc(e) {
+    const listEl = document.getElementById('catalogDropdownList');
+    if (!listEl || listEl.classList.contains('d-none')) return;
+    if (e.key === 'Escape') {
+        listEl.classList.add('d-none');
+        return;
+    }
+    if (!catalogFilteredList.length) return;
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        catalogActiveIndex = Math.min(catalogFilteredList.length - 1, catalogActiveIndex + 1);
+        capNhatHighlightDropdown();
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        catalogActiveIndex = Math.max(0, catalogActiveIndex - 1);
+        capNhatHighlightDropdown();
+    } else if (e.key === 'Enter' && catalogActiveIndex >= 0 && catalogFilteredList[catalogActiveIndex]) {
+        e.preventDefault();
+        chonMonTuDanhMuc(catalogFilteredList[catalogActiveIndex].ma_hp);
+    }
+}
+
+function capNhatHighlightDropdown() {
+    const items = document.querySelectorAll('#catalogDropdownList .catalog-opt-item');
+    items.forEach((btn, i) => {
+        btn.style.background = (i === catalogActiveIndex) ? 'var(--primary-soft)' : 'transparent';
+        if (i === catalogActiveIndex) btn.scrollIntoView({ block: 'nearest' });
+    });
+}
+
+function locHocPhanCaNhan(keyword) {
+    const q = normalizeSearchText(keyword);
+    document.querySelectorAll('#coursesTableBody tr.course-card').forEach(tr => {
+        const txt = normalizeSearchText(tr.innerText);
+        tr.style.display = (!q || txt.includes(q)) ? '' : 'none';
+    });
+    document.querySelectorAll('#coursesGridViewContainer .course-card').forEach(card => {
+        const col = card.closest('[class*="col-"]') || card;
+        const txt = normalizeSearchText(card.innerText);
+        col.style.display = (!q || txt.includes(q)) ? '' : 'none';
+    });
+}
+
+document.addEventListener('click', (e) => {
+    const listEl = document.getElementById('catalogDropdownList');
+    const inp = document.getElementById('catalogSearchInput');
+    const clearBtn = document.getElementById('btnClearCatalogSearch');
+    if (!listEl) return;
+    if (!listEl.contains(e.target) && e.target !== inp && !clearBtn?.contains(e.target)) {
+        listEl.classList.add('d-none');
+    }
+});
 
 document.addEventListener('DOMContentLoaded', async () => {
     try {
@@ -553,6 +754,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     selectEl.appendChild(opt);
                 });
             }
+            const countBadge = document.getElementById('catalogMatchCount');
+            if (countBadge) countBadge.textContent = `${courseCatalog.length} môn`;
         }
     } catch (e) {
         console.error('Lỗi tải danh mục môn học:', e);
@@ -814,6 +1017,10 @@ async function xuLyThemMonHoc(event) {
         if (modal) modal.hide();
         document.getElementById('formThemMon').reset();
         document.getElementById('ten_lop_input').value = 'Lớp chuẩn';
+        document.getElementById('btnClearCatalogSearch')?.classList.add('d-none');
+        document.getElementById('catalogDropdownList')?.classList.add('d-none');
+        const cb = document.getElementById('catalogMatchCount');
+        if (cb) cb.textContent = `${courseCatalog.length} môn`;
         showToast('Đã thêm học phần vào kế hoạch học tập thành công.', 'success');
     } catch (e) {
         showToast('Lỗi kết nối máy chủ', 'danger');

@@ -55,9 +55,9 @@
                     <i class="bi bi-collection me-2 text-primary"></i>Danh Sách Học Phần Mẫu
                 </h5>
                 <form method="GET" action="/admin/courses" class="d-flex gap-2">
-                    <div class="input-group input-group-sm" style="width: 260px;">
+                    <div class="input-group input-group-sm" style="width: 280px;">
                         <span class="input-group-text"><i class="bi bi-search"></i></span>
-                        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Tìm mã hoặc tên học phần...">
+                        <input type="text" name="q" id="adminCourseLiveSearch" value="{{ q }}" class="form-control" placeholder="Gõ 1 chữ cái để tìm nhanh môn..." oninput="locMonMauNhanh(this.value)">
                     </div>
                     <button type="submit" class="btn-modern-secondary btn-sm">Tìm</button>
                     {% if q %}
@@ -152,6 +152,39 @@
 <script>
 const existingCodesSet = new Set({{ existing_codes | tojson }});
 let editCourseModal = null;
+
+function normSearchCourse(str) {
+    return (str || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
+}
+
+function locMonMauNhanh(keyword) {
+    const q = normSearchCourse(keyword);
+    const tbody = document.getElementById('systemCoursesTbody');
+    if (!tbody) return;
+    const rows = Array.from(tbody.querySelectorAll('tr[id^="course-row-"]'));
+    if (!q) {
+        rows.forEach(r => r.style.display = '');
+        return;
+    }
+    const matched = [];
+    rows.forEach(r => {
+        const code = normSearchCourse(r.cells[0]?.innerText);
+        const name = normSearchCourse(r.cells[1]?.innerText);
+        let score = 0;
+        if (code.startsWith(q)) score = 100;
+        else if (name.startsWith(q)) score = 90;
+        else if (name.split(/\s+/).some(w => w.startsWith(q))) score = 80;
+        else if (code.includes(q) || name.includes(q)) score = 50;
+        if (score > 0) {
+            r.style.display = '';
+            matched.push({ r, score });
+        } else {
+            r.style.display = 'none';
+        }
+    });
+    matched.sort((a, b) => b.score - a.score);
+    matched.forEach(m => tbody.appendChild(m.r));
+}
 
 function kiemTraTrungMa(inputId, feedbackId, excludeCode) {
     const val = (document.getElementById(inputId).value || '').trim().toUpperCase();
