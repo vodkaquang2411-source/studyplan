@@ -6,37 +6,45 @@
 <!-- FullCalendar 6 CSS & JS -->
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
 <style>
+    .main-content {
+        max-width: 1580px;
+    }
     /* SaaS Modern Calendar Overrides */
     .fc .fc-toolbar.fc-header-toolbar {
-        margin-bottom: 1rem !important;
-        gap: 0.5rem;
+        margin-bottom: 1.15rem !important;
+        gap: 0.65rem;
         flex-wrap: wrap;
     }
     .fc .fc-toolbar-title {
-        font-size: 1.12rem !important;
+        font-size: 1.25rem !important;
         font-weight: 800 !important;
         letter-spacing: -0.02em !important;
     }
     .fc .fc-button {
-        padding: 5px 12px !important;
-        font-size: 0.8rem !important;
+        padding: 6px 14px !important;
+        font-size: 0.84rem !important;
         border-radius: 8px !important;
         font-weight: 600 !important;
     }
+    .fc-col-header-cell-cushion {
+        font-size: 0.88rem !important;
+        font-weight: 700 !important;
+        padding: 8px 4px !important;
+    }
     .fc-daygrid-day-number {
-        font-size: 0.78rem !important;
+        font-size: 0.84rem !important;
         padding: 6px 8px !important;
         font-weight: 600 !important;
     }
     .fc-daygrid-day-frame {
-        min-height: 96px !important;
+        min-height: 112px !important;
         height: auto !important;
-        padding: 4px !important;
+        padding: 5px !important;
     }
     .fc-event {
-        font-size: 0.74rem !important;
-        padding: 4px 6px !important;
-        margin-bottom: 3px !important;
+        font-size: 0.82rem !important;
+        padding: 6px 8px !important;
+        margin-bottom: 4px !important;
         white-space: normal !important;
         display: block !important;
         line-height: 1.3 !important;
@@ -71,12 +79,12 @@
         display: none !important;
     }
     .fc-timegrid-slot {
-        height: 30px !important;
+        height: 38px !important;
         cursor: crosshair;
     }
     .fc-timegrid-slot-label-cushion {
         font-family: inherit !important;
-        font-size: 0.74rem !important;
+        font-size: 0.8rem !important;
         color: #64748b !important;
         font-weight: 600 !important;
     }
@@ -301,104 +309,17 @@
     </div>
 </div>
 
-<!-- BENTO GRID SPLIT VIEW (2 CỘT CÂN ĐỐI) -->
+<!-- BẢNG THỜI KHÓA BIỂU TOÀN CHIỀU RỘNG -->
 <div class="row g-3">
-    <!-- CỘT TRÁI: BẢNG FULLCALENDAR (8 CỘT) -->
-    <div class="col-lg-8">
+    <div class="col-12">
         <div class="bento-card p-3 p-md-4">
-            <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom" style="border-color: var(--border-subtle) !important;">
-                <span class="text-muted" style="font-size: 0.75rem;">
-                    <i class="bi bi-magic text-primary me-1"></i> Mẹo: Kéo chuột trên khung giờ để chọn nhanh giờ bắt đầu – kết thúc
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom" style="border-color: var(--border-subtle) !important;">
+                <span class="text-muted small">
+                    <i class="bi bi-magic text-primary me-1"></i> Mẹo: Kéo chuột trên khung giờ để chọn nhanh giờ bắt đầu – kết thúc • <strong>T2–T6:</strong> Lịch học &amp; Ôn tập • <strong>T7–CN:</strong> Ôn thi, Tự học &amp; Mốc quan trọng
                 </span>
-                <span class="text-muted font-mono" style="font-size: 0.73rem;">06:00 – 00:00</span>
+                <span class="text-muted font-mono small">06:00 – 00:00</span>
             </div>
             <div id="calendar"></div>
-        </div>
-    </div>
-
-    <!-- CỘT PHẢI: LỊCH SẮP TỚI HÔM NAY (4 CỘT) -->
-    <div class="col-lg-4">
-        <div class="bento-card p-3">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <div>
-                    <h6 class="fw-bold mb-0" style="font-size: 0.92rem;">
-                        <i class="bi bi-calendar-check text-emerald me-1"></i> Lịch Sắp Tới
-                    </h6>
-                    <div class="text-muted" style="font-size: 0.72rem;">Hôm nay · <span id="agendaTodayLabel">{% if today_display %}{{ today_display }}{% endif %}</span></div>
-                </div>
-                <span class="badge-pill-modern badge-course" id="upcomingAgendaCount">{{ schedules|length }} Buổi</span>
-            </div>
-
-            <div class="d-flex flex-column gap-2" id="upcomingAgendaContainer" style="max-height: 620px; overflow-y: auto;">
-                {% if schedules %}
-                    {% for item in schedules %}
-                    <div class="calendar-agenda-item" id="agenda-item-{{ item.id }}" data-ngay-display="{{ item.ngay.strftime('%d/%m/%Y') }}">
-                        <div class="d-flex justify-content-between align-items-start mb-1">
-                            <div class="d-flex flex-wrap gap-1">
-                                <span class="badge-pill-modern badge-course"><span class="d-inline-block rounded-circle" style="width: 7px; height: 7px; background: {{ item.course_color or '#4F46E5' }};"></span>{{ item.ma_hp or 'Tự do' }}</span>
-                                {% if item.loai_lich.value == 'LICH_HOC' %}
-                                <span class="badge-pill-modern sched-badge-hoc">Học lớp</span>
-                                {% elif item.loai_lich.value == 'LICH_TU_HOC' %}
-                                <span class="badge-pill-modern sched-badge-tuhoc">Tự học</span>
-                                {% elif item.loai_lich.value == 'LICH_ON_TAP' %}
-                                <span class="badge-pill-modern sched-badge-ontap">Ôn thi</span>
-                                {% elif item.loai_lich.value == 'LICH_LAM_BAI' %}
-                                <span class="badge-pill-modern sched-badge-lambai">Làm bài</span>
-                                {% else %}
-                                <span class="badge-pill-modern sched-badge-moc">Mốc thi</span>
-                                {% endif %}
-                            </div>
-                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                                <button class="btn btn-sm btn-light rounded-circle p-1 text-primary" title="Sửa lịch" onclick="openEditScheduleModal({{ item.id }})">
-                                    <i class="bi bi-pencil" style="font-size: 0.75rem;"></i>
-                                </button>
-                                <button class="btn btn-sm btn-light rounded-circle p-1 text-danger" title="Xóa lịch" onclick="deleteSchedule({{ item.id }})">
-                                    <i class="bi bi-trash" style="font-size: 0.75rem;"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        {% if item.ten_hp %}
-                        <div class="fw-bold text-body text-truncate mt-1" style="font-size: 0.84rem;" title="{{ item.ten_hp }}">{{ item.ten_hp }}</div>
-                        {% endif %}
-
-                        <div class="d-flex justify-content-between align-items-center mt-1">
-                            <span class="fw-semibold text-muted" style="font-size: 0.8rem;">
-                                <i class="bi bi-calendar3 me-1"></i>{{ item.ngay.strftime('%d/%m/%Y') }}
-                            </span>
-                            <span class="text-primary fw-semibold font-mono" style="font-size: 0.78rem;">
-                                <i class="bi bi-clock me-1"></i>{{ item.khung_gio }}
-                            </span>
-                        </div>
-
-                        {% if item.noi_dung %}
-                        <div class="text-body mt-1 fw-semibold text-truncate" style="font-size: 0.76rem;" title="{{ item.noi_dung }}">
-                            <i class="bi bi-bookmark-check text-primary me-1"></i>{{ item.noi_dung }}
-                        </div>
-                        {% endif %}
-
-                        {% if item.phong_hoc or item.giang_vien %}
-                        <div class="d-flex flex-wrap gap-2 text-muted mt-1" style="font-size: 0.72rem;">
-                            {% if item.phong_hoc %}
-                            <span><i class="bi bi-geo-alt me-1 text-danger"></i>{{ item.phong_hoc }}</span>
-                            {% endif %}
-                            {% if item.giang_vien %}
-                            <span><i class="bi bi-person me-1 text-success"></i>{{ item.giang_vien }}</span>
-                            {% endif %}
-                        </div>
-                        {% endif %}
-                    </div>
-                    {% endfor %}
-                {% else %}
-                    <div class="text-center py-4 text-muted">
-                        <img src="{{ url_for('static', path='img/illustrations/empty-schedule.webp') }}" alt="Hôm nay chưa có lịch học" class="img-fluid mb-2" style="max-height: 110px; opacity: 0.9;" loading="lazy">
-                        <div class="small fw-semibold text-body mb-2">Hôm nay chưa có buổi học nào</div>
-                        <button class="btn-modern-primary btn-sm py-1 px-3" onclick="openAddScheduleModal()" style="font-size: 0.78rem;">
-                            <i class="bi bi-plus-lg me-1"></i>Đăng ký lịch mới
-                        </button>
-                    </div>
-                {% endif %}
-            </div>
         </div>
     </div>
 </div>
@@ -960,8 +881,11 @@
         const hintEl = document.getElementById('typeHintBadge');
         const goalInput = document.getElementById('scheduleGoalInput');
         if (typeVal === 'LICH_HOC') {
-            if (hintEl) hintEl.textContent = 'Gợi ý bật lặp hàng tuần theo học phần';
+            if (hintEl) hintEl.textContent = 'Chỉ xếp thứ 2–6 (T7 & CN dành cho ôn thi/mốc thi)';
             if (goalInput) goalInput.placeholder = 'VD: Chương 1 - Giới thiệu, Thực hành Lab...';
+            selectedRepeatWeekdays.delete(5);
+            selectedRepeatWeekdays.delete(6);
+            renderWeekdayChips();
         } else if (typeVal === 'MOC_QUAN_TRONG') {
             if (hintEl) hintEl.textContent = 'Mốc sự kiện đơn lẻ (thi cử, nộp đồ án)';
             if (goalInput) goalInput.placeholder = 'VD: Thi cuối kỳ, Bảo vệ đồ án, Hạn nộp báo cáo...';
@@ -991,16 +915,28 @@
     function renderWeekdayChips() {
         const baseYmd = document.getElementById('scheduleDateInput')?.value;
         const baseWd = baseYmd ? pythonWeekdayFromYMD(baseYmd) : null;
+        const typeVal = document.getElementById('scheduleTypeInput')?.value || 'LICH_HOC';
         document.querySelectorAll('#repeatWeekdayGroup .weekday-chip').forEach(chip => {
             const wd = Number(chip.dataset.weekday);
-            const isBase = (baseWd !== null && wd === baseWd);
+            const isWeekendBlocked = (typeVal === 'LICH_HOC' && (wd === 5 || wd === 6));
+            const isBase = (baseWd !== null && wd === baseWd && !isWeekendBlocked);
+            if (isWeekendBlocked) selectedRepeatWeekdays.delete(wd);
             chip.classList.toggle('active', selectedRepeatWeekdays.has(wd));
             chip.classList.toggle('locked-base', isBase);
-            chip.title = isBase ? 'Thứ của ngày bắt đầu (mặc định)' : `Chọn lặp vào ${WEEKDAY_NAMES_VI[wd]}`;
+            chip.disabled = isWeekendBlocked;
+            chip.style.opacity = isWeekendBlocked ? '0.4' : '1';
+            chip.title = isWeekendBlocked
+                ? 'Thứ 7 & Chủ nhật không xếp lịch học lớp'
+                : (isBase ? 'Thứ của ngày bắt đầu (mặc định)' : `Chọn lặp vào ${WEEKDAY_NAMES_VI[wd]}`);
         });
     }
 
     function toggleWeekdayChip(wd) {
+        const typeVal = document.getElementById('scheduleTypeInput')?.value || 'LICH_HOC';
+        if (typeVal === 'LICH_HOC' && (wd === 5 || wd === 6)) {
+            showToast('Thứ 7 và Chủ nhật không xếp lịch học lớp (chỉ có Ôn thi, Tự học, Làm bài hoặc Mốc quan trọng).', 'warning');
+            return;
+        }
         const baseYmd = document.getElementById('scheduleDateInput')?.value;
         const baseWd = baseYmd ? pythonWeekdayFromYMD(baseYmd) : null;
         if (baseWd !== null && wd === baseWd) {
@@ -1080,6 +1016,17 @@
             if (statusBar) {
                 statusBar.className = 'live-status-bar status-warn';
                 statusBar.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i><span>Khung hiển thị bảng lịch là 06:00 – 00:00. Buổi ngoài giờ này sẽ bị cắt khỏi lưới giờ.</span>';
+            }
+            updateRepeatPreview();
+            return;
+        }
+
+        const typeVal = document.getElementById('scheduleTypeInput')?.value || 'LICH_HOC';
+        const wdCheck = ymd ? pythonWeekdayFromYMD(ymd) : null;
+        if (typeVal === 'LICH_HOC' && (wdCheck === 5 || wdCheck === 6)) {
+            if (statusBar) {
+                statusBar.className = 'live-status-bar status-warn';
+                statusBar.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i><span>Thứ 7 và Chủ nhật không có lịch học trên lớp — hãy chọn Ôn thi, Tự học, Làm bài hoặc Mốc quan trọng.</span>';
             }
             updateRepeatPreview();
             return;
@@ -1180,7 +1127,9 @@
         document.getElementById('scheduleStartTime').value = prefill.start || '07:00';
         document.getElementById('scheduleEndTime').value = prefill.end || '09:30';
 
-        selectScheduleType(prefill.type || 'LICH_HOC');
+        const wdTarget = pythonWeekdayFromYMD(targetDate);
+        const defaultType = (wdTarget === 5 || wdTarget === 6) ? 'LICH_ON_TAP' : 'LICH_HOC';
+        selectScheduleType(prefill.type || defaultType);
         onStartDateChanged();
         addWeeksToRepeat(12);
         updateSchedulePreview();
@@ -1326,7 +1275,7 @@
 
                 return {
                     html: `<div class="fc-custom-event-card" title="${window.escapeHtml(arg.event.title)}">
-                             <div class="fw-bold" style="font-size: 0.74rem; line-height: 1.25; word-break: break-word; white-space: normal;">
+                             <div class="fw-bold" style="font-size: 0.82rem; line-height: 1.3; word-break: break-word; white-space: normal;">
                                ${hpTag}${titleText}
                              </div>
                              ${goalNote}

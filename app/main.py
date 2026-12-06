@@ -173,34 +173,39 @@ def seed_sample_data():
             ]
             db.add_all(tasks)
 
-            # Lịch mẫu cố định học kỳ cho 13 học phần (15/09/2026 - 01/01/2027)
+            # Lịch mẫu cố định học kỳ: Lịch học chỉ xếp Thứ 2 - Thứ 6; Thứ 7 & CN dành cho Ôn tập / Mốc quan trọng
             sem_start = date(2026, 9, 15)
             sem_end = date(2027, 1, 1)
             sem_template = {
-                0: [ # Thứ 2: Sáng 1 ca, Chiều 1 ca
-                    ("POL701.9", "07:30 - 09:30", "Phòng A1-301", "TS. Nguyễn Văn Hùng", "Lý luận triết học Mác - Lênin"),
-                    ("MAS709.2", "13:30 - 15:30", "Phòng A1-302", "PGS. Trần Đình Toán", "Phép tính vi phân và tích phân"),
+                0: [ # Thứ 2
+                    ("POL701.9", LoaiLichEnum.LICH_HOC, "07:30 - 09:30", "Phòng A1-301", "TS. Nguyễn Văn Hùng", "Lý luận triết học Mác - Lênin"),
+                    ("MAS709.2", LoaiLichEnum.LICH_HOC, "13:30 - 15:30", "Phòng A1-302", "PGS. Trần Đình Toán", "Phép tính vi phân và tích phân"),
                 ],
-                1: [ # Thứ 3: Sáng 1 ca, Chiều 2 ca cách nhau
-                    ("INF704.2", "08:00 - 10:00", "Phòng Máy C201", "ThS. Lê Hoàng Long", "Kỹ năng thực hành tin học văn phòng MOS"),
-                    ("POL702.20", "13:30 - 15:30", "Phòng B2-205", "TS. Đặng Thu Hà", "Lý luận kinh tế chính trị"),
-                    ("INF705.2", "15:45 - 17:45", "Hội trường C101", "TS. Vũ Đức Trí", "Tổng quan CNTT và định hướng nghề nghiệp"),
+                1: [ # Thứ 3
+                    ("INF704.2", LoaiLichEnum.LICH_HOC, "08:00 - 10:00", "Phòng Máy C201", "ThS. Lê Hoàng Long", "Kỹ năng thực hành tin học văn phòng MOS"),
+                    ("POL702.20", LoaiLichEnum.LICH_HOC, "13:30 - 15:30", "Phòng B2-205", "TS. Đặng Thu Hà", "Lý luận kinh tế chính trị"),
+                    ("INF705.2", LoaiLichEnum.LICH_HOC, "15:45 - 17:45", "Hội trường C101", "TS. Vũ Đức Trí", "Tổng quan CNTT và định hướng nghề nghiệp"),
                 ],
-                2: [ # Thứ 4: Sáng 1 ca, Chiều 1 ca
-                    ("POL703.16", "08:00 - 10:00", "Phòng B2-206", "ThS. Phạm Minh Châu", "Sứ mệnh lịch sử của giai cấp công nhân"),
-                    ("MAS710.2", "14:00 - 16:00", "Phòng A1-303", "PGS. Trần Đình Toán", "Đại số tuyến tính và ma trận"),
+                2: [ # Thứ 4
+                    ("POL703.16", LoaiLichEnum.LICH_HOC, "08:00 - 10:00", "Phòng B2-206", "ThS. Phạm Minh Châu", "Sứ mệnh lịch sử của giai cấp công nhân"),
+                    ("MAS710.2", LoaiLichEnum.LICH_HOC, "14:00 - 16:00", "Phòng A1-303", "PGS. Trần Đình Toán", "Đại số tuyến tính và ma trận"),
                 ],
-                3: [ # Thứ 5: Sáng 1 ca, Chiều 1 ca
-                    ("POL704.3", "07:30 - 09:30", "Phòng B1-102", "TS. Hoàng Văn Nam", "Tư tưởng Hồ Chí Minh về độc lập dân tộc"),
-                    ("MAS708.2", "13:30 - 15:30", "Phòng A1-304", "TS. Bùi Xuân Quang", "Biến ngẫu nhiên và quy luật phân phối"),
+                3: [ # Thứ 5
+                    ("POL704.3", LoaiLichEnum.LICH_HOC, "07:30 - 09:30", "Phòng B1-102", "TS. Hoàng Văn Nam", "Tư tưởng Hồ Chí Minh về độc lập dân tộc"),
+                    ("MAS708.2", LoaiLichEnum.LICH_HOC, "13:30 - 15:30", "Phòng A1-304", "TS. Bùi Xuân Quang", "Biến ngẫu nhiên và quy luật phân phối"),
                 ],
-                4: [ # Thứ 6: Sáng 1 ca, Chiều 1 ca
-                    ("POL705", "08:00 - 10:00", "Phòng B2-208", "ThS. Nguyễn Thị Lan", "Sự ra đời và vai trò lãnh đạo của Đảng"),
-                    ("LSS701.3", "14:00 - 16:00", "Phòng A2-201", "TS. Phạm Thanh Hương", "Kỹ năng soạn thảo văn bản và giao tiếp học thuật"),
+                4: [ # Thứ 6
+                    ("POL705", LoaiLichEnum.LICH_HOC, "08:00 - 10:00", "Phòng B2-208", "ThS. Nguyễn Thị Lan", "Sự ra đời và vai trò lãnh đạo của Đảng"),
+                    ("LSS701.3", LoaiLichEnum.LICH_HOC, "14:00 - 16:00", "Phòng A2-201", "TS. Phạm Thanh Hương", "Kỹ năng soạn thảo văn bản và giao tiếp học thuật"),
+                    ("POL706.2", LoaiLichEnum.LICH_HOC, "16:15 - 18:00", "Phòng B1-105", "ThS. Đỗ Tuấn Anh", "Hệ thống pháp luật Việt Nam đại cương"),
                 ],
-                5: [ # Thứ 7: Sáng 1 ca, Chiều mát 1 ca
-                    ("POL706.2", "08:00 - 10:00", "Phòng B1-105", "ThS. Đỗ Tuấn Anh", "Hệ thống pháp luật Việt Nam đại cương"),
-                    ("PHY701.19", "15:00 - 17:00", "Sân Vận Động", "ThS. Vũ Thành Đạt", "Rèn luyện thể lực và kỹ năng điền kinh"),
+                5: [ # Thứ 7: Chỉ có Ôn tập / Tự học / Mốc quan trọng
+                    ("INF704.2", LoaiLichEnum.LICH_ON_TAP, "08:30 - 10:30", "Tự học / Thư viện", None, "Ôn tập thực hành chuẩn MOS Word & Excel"),
+                    ("MAS709.2", LoaiLichEnum.LICH_LAM_BAI, "14:30 - 16:30", "Tại nhà", None, "Làm bài tập tổng hợp Toán cao cấp 1"),
+                ],
+                6: [ # Chủ nhật: Chỉ có Ôn tập / Mốc kiểm tra
+                    ("PHY701.19", LoaiLichEnum.MOC_QUAN_TRONG, "09:00 - 10:30", "Sân Vận Động", None, "Kiểm tra thể lực & chuẩn đầu ra định kỳ"),
+                    ("INF705.2", LoaiLichEnum.LICH_TU_HOC, "19:30 - 21:00", "Tại nhà", None, "Hệ thống hóa kiến thức chuẩn bị tuần mới"),
                 ],
             }
             schedules = []
@@ -208,12 +213,12 @@ def seed_sample_data():
             while cur_d <= sem_end:
                 wd = cur_d.weekday()
                 if wd in sem_template:
-                    for ma_hp, khung_gio, phong, gv, nd in sem_template[wd]:
+                    for ma_hp, loai_l, khung_gio, phong, gv, nd in sem_template[wd]:
                         schedules.append(
                             Lich(
                                 ma_sv=student_user.id,
                                 ma_hp=ma_hp,
-                                loai_lich=LoaiLichEnum.LICH_HOC,
+                                loai_lich=loai_l,
                                 ngay=cur_d,
                                 khung_gio=khung_gio,
                                 phong_hoc=phong,

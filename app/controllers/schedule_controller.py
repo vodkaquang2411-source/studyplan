@@ -193,6 +193,12 @@ def them_lich(
     except ValueError:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Loại lịch không hợp lệ (chọn LICH_HOC hoặc LICH_ON_TAP)")
 
+    if loai_lich_enum == LoaiLichEnum.LICH_HOC and ngay.weekday() in (5, 6):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Thứ 7 và Chủ nhật không xếp lịch học trên lớp (chỉ xếp Ôn thi, Tự học, Làm bài hoặc Mốc quan trọng)"
+        )
+
     if lap_lai and ngay_ket_thuc and ngay_ket_thuc < ngay:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -242,6 +248,9 @@ def them_lich(
         cur_d = ngay + timedelta(days=1)
         while cur_d <= max_end:
             if cur_d.weekday() in valid_weekdays:
+                if loai_lich_enum == LoaiLichEnum.LICH_HOC and cur_d.weekday() in (5, 6):
+                    cur_d += timedelta(days=1)
+                    continue
                 if not kiem_tra_xung_dot_lich(db, ma_sv, cur_d, khung_gio_clean):
                     lich_tuan = Lich(
                         ma_sv=ma_sv,
@@ -396,6 +405,12 @@ def cap_nhat_lich(
             lich.loai_lich = LoaiLichEnum(loai_lich)
         except ValueError:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Loại lịch không hợp lệ")
+
+    if lich.loai_lich == LoaiLichEnum.LICH_HOC and ngay_moi.weekday() in (5, 6):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Thứ 7 và Chủ nhật không xếp lịch học trên lớp (chỉ xếp Ôn thi, Tự học, Làm bài hoặc Mốc quan trọng)"
+        )
 
     if ma_hp is not None:
         if ma_hp.strip():
