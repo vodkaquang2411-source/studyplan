@@ -21,7 +21,10 @@ def lay_thong_ke_dashboard(db: Session, ma_sv: int) -> Dict[str, Any]:
     """
     all_tasks = (
         db.query(NhiemVuHocTap)
-        .options(joinedload(NhiemVuHocTap.subtasks))
+        .options(
+            joinedload(NhiemVuHocTap.subtasks),
+            joinedload(NhiemVuHocTap.hoc_phan)
+        )
         .filter(NhiemVuHocTap.ma_sv == ma_sv)
         .all()
     )
@@ -71,8 +74,11 @@ def lay_thong_ke_dashboard(db: Session, ma_sv: int) -> Dict[str, Any]:
     }
     today_vietnamese = f"{thu_map.get(now.weekday(), 'Hôm nay')}, {now.strftime('%d/%m/%Y')}"
 
-    # Lấy danh sách học phần kèm tên đầy đủ cho phân bổ
-    hoc_phan_dict = {hp.ma_hp: hp.ten_hp for hp in db.query(HocPhan).all()}
+    # Lấy tên học phần trực tiếp từ relationship đã joinedload (tránh query thừa)
+    hoc_phan_dict = {
+        t.ma_hp: (t.hoc_phan.ten_hp if t.hoc_phan else t.ma_hp)
+        for t in all_tasks
+    }
     phan_bo_hoc_phan = [
         {"ma_hp": ma_hp, "ten_hp": hoc_phan_dict.get(ma_hp, ma_hp), "so_nhiem_vu": count}
         for ma_hp, count in khoi_luong_theo_hp.items()
@@ -117,17 +123,11 @@ def lay_thong_ke_dashboard(db: Session, ma_sv: int) -> Dict[str, Any]:
     co_the_lam_sau.sort(key=lambda x: x.deadline)
     da_hoan_thanh_list.sort(key=lambda x: x.deadline, reverse=True)
 
-    # Danh sách deadline cận kề (chưa hoàn thành, sắp xếp tăng dần theo deadline)
-    deadline_can_ke = (
-        db.query(NhiemVuHocTap)
-        .filter(
-            NhiemVuHocTap.ma_sv == ma_sv,
-            NhiemVuHocTap.trang_thai != TrangThaiNhiemVuEnum.DA_HOAN_THANH
-        )
-        .order_by(NhiemVuHocTap.deadline.asc())
-        .limit(6)
-        .all()
-    )
+    # Danh sách deadline cận kề từ all_tasks (tránh query lần 2)
+    deadline_can_ke = sorted(
+        (t for t in all_tasks if t.trang_thai != TrangThaiNhiemVuEnum.DA_HOAN_THANH),
+        key=lambda x: x.deadline
+    )[:6]
 
     # Dữ liệu 7 ngày gần nhất cho Chart.js
     labels = []
@@ -194,11 +194,17 @@ def lay_bao_cao_tuan(db: Session, ma_sv: int, target_date: Optional[date] = None
     end_dt = datetime.combine(end_of_week, datetime.max.time())
 
     # Lấy các nhiệm vụ có hạn nộp hoặc bắt đầu trong tuần này
-    week_tasks = db.query(NhiemVuHocTap).filter(
-        NhiemVuHocTap.ma_sv == ma_sv,
-        NhiemVuHocTap.deadline >= start_dt,
-        NhiemVuHocTap.deadline <= end_dt
-    ).order_by(NhiemVuHocTap.deadline.asc()).all()
+    week_tasks = (
+        db.query(NhiemVuHocTap)
+        .options(joinedload(NhiemVuHocTap.hoc_phan))
+        .filter(
+            NhiemVuHocTap.ma_sv == ma_sv,
+            NhiemVuHocTap.deadline >= start_dt,
+            NhiemVuHocTap.deadline <= end_dt
+        )
+        .order_by(NhiemVuHocTap.deadline.asc())
+        .all()
+    )
 
     now = datetime.now()
     tong_tuan = len(week_tasks)

@@ -335,9 +335,9 @@ a:hover {
 
 .app-topbar {
     height: var(--header-height);
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border-subtle);
     display: flex;
     align-items: center;
@@ -346,7 +346,6 @@ a:hover {
     position: sticky;
     top: 0;
     z-index: 1020;
-    transition: background-color 0.25s ease;
 }
 
 [data-theme="dark"] .app-topbar {
@@ -392,7 +391,6 @@ a:hover {
     max-width: 1360px;
     width: 100%;
     margin: 0 auto;
-    animation: fadeInSlideUp 0.5s ease-out forwards;
 }
 
 /* ==========================================================================
@@ -405,7 +403,7 @@ a:hover {
     border-radius: var(--radius-lg);
     padding: 1.5rem;
     box-shadow: var(--shadow-soft);
-    transition: var(--transition-smooth);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
     position: relative;
     overflow: hidden;
 }
@@ -413,7 +411,7 @@ a:hover {
 .bento-card:hover {
     box-shadow: var(--shadow-hover);
     border-color: rgba(99, 102, 241, 0.28);
-    transform: translateY(-3px);
+    transform: translateY(-2px);
 }
 
 /* Student Hero Banner - Youthful & Clean */
@@ -1981,7 +1979,7 @@ body:not(:has(.app-sidebar)) .main-content {
 }
 
 .main-content {
-    animation: saasEntrance 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: none;
 }
 
 /* 2. Tactile Button Click Feedback ("Press Feedback") */
@@ -2060,37 +2058,18 @@ body:not(:has(.app-sidebar)) .main-content {
 }
 
 .auth-page-container {
-    background-size: 160% 160%, 160% 160%, 130% 130%, 100% 100% !important;
-    animation: meshDrift 14s ease-in-out infinite alternate !important;
+    background-size: 100% 100% !important;
 }
 
-/* 6. Subtle Pulse for Overdue / Urgent Deadline Badges */
-@keyframes pulseSubtle {
-    0%, 100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-    50% {
-        opacity: 0.82;
-        transform: scale(0.98);
-    }
-}
-
+/* 6. Static Urgent / High Priority Badges (No Continuous GPU Repaint) */
 .badge-status-overdue,
 .badge-priority-high {
-    animation: pulseSubtle 3s ease-in-out infinite;
+    animation: none;
 }
 
-/* 7. Animated Gradient Shimmer on Progress Bar */
-@keyframes progressSheen {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
-}
-
+/* 7. Clean Static Gradient on Progress Bar */
 .progress-bar {
-    background-size: 200% 100% !important;
-    animation: progressSheen 4.5s ease infinite;
+    background-size: 100% 100% !important;
 }
 
 /* 8. Interactive Range Slider (Styled above with cross-browser rounded thumb) */
@@ -2606,24 +2585,21 @@ body:not(:has(.app-sidebar)) .main-content {
    V5.0 VISUAL POLISH, HPU GRADUATION LOGO & VIBRANT SAAS ATMOSPHERE
    ========================================================================== */
 
-/* Ambient Aurora Washes over Canvas (Light & Dark Safe) */
+/* Ambient Aurora Washes over Canvas (Light & Dark Safe, Scroll-Optimized) */
 body {
     background-image:
-        radial-gradient(circle at 12% 8%, rgba(79, 70, 229, 0.075) 0%, transparent 42%),
-        radial-gradient(circle at 88% 12%, rgba(14, 165, 233, 0.065) 0%, transparent 40%),
-        radial-gradient(circle at 50% 92%, rgba(16, 185, 129, 0.045) 0%, transparent 45%),
-        radial-gradient(var(--border-subtle) 1px, transparent 1px) !important;
-    background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px !important;
-    background-attachment: fixed, fixed, fixed, scroll;
+        radial-gradient(circle at 12% 8%, rgba(79, 70, 229, 0.065) 0%, transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(14, 165, 233, 0.055) 0%, transparent 40%) !important;
+    background-size: 100% 100% !important;
+    background-attachment: scroll;
 }
 
 [data-theme="dark"] body,
 [data-bs-theme="dark"] body {
     background-image:
-        radial-gradient(circle at 10% 10%, rgba(79, 70, 229, 0.16) 0%, transparent 45%),
-        radial-gradient(circle at 90% 15%, rgba(14, 165, 233, 0.11) 0%, transparent 42%),
-        radial-gradient(circle at 48% 90%, rgba(139, 92, 246, 0.09) 0%, transparent 45%),
-        radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) !important;
+        radial-gradient(circle at 10% 10%, rgba(79, 70, 229, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 90% 15%, rgba(14, 165, 233, 0.09) 0%, transparent 42%) !important;
+    background-attachment: scroll;
 }
 
 /* HPU Graduation-Cap Brand Logo (Transparent, No White Box) */
@@ -2671,12 +2647,12 @@ body {
     transform: scale(1.04);
 }
 
-/* Vibrant Topbar Accent Line & Frosted Glass */
+/* Topbar Accent Line & Lightweight Frosted Glass */
 .app-topbar {
-    background: rgba(255, 255, 255, 0.78) !important;
-    backdrop-filter: blur(18px) saturate(160%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    box-shadow: 0 1px 12px rgba(15, 23, 42, 0.04);
+    background: rgba(255, 255, 255, 0.9) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 1px 10px rgba(15, 23, 42, 0.04);
 }
 
 .app-topbar::before {
@@ -2692,27 +2668,25 @@ body {
 
 [data-theme="dark"] .app-topbar,
 [data-bs-theme="dark"] .app-topbar {
-    background: rgba(17, 24, 39, 0.82) !important;
-    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.35);
+    background: rgba(17, 24, 39, 0.9) !important;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
 }
 
-/* Elevated Sidebar & Active Nav Glow */
+/* Crisp Solid Sidebar (Zero Blur Overhead) */
 .app-sidebar {
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: 4px 0 24px -8px rgba(15, 23, 42, 0.05);
+    background: var(--bg-surface);
+    box-shadow: 4px 0 20px -8px rgba(15, 23, 42, 0.05);
 }
 
 [data-theme="dark"] .app-sidebar,
 [data-bs-theme="dark"] .app-sidebar {
-    background: rgba(17, 24, 39, 0.92);
-    box-shadow: 4px 0 28px -6px rgba(0, 0, 0, 0.45);
+    background: var(--bg-surface);
+    box-shadow: 4px 0 24px -6px rgba(0, 0, 0, 0.4);
 }
 
 .nav-item-link {
     border-radius: 11px;
-    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.14s ease, background-color 0.14s ease, color 0.14s ease;
 }
 
 .nav-item-link:hover {

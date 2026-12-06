@@ -1012,6 +1012,8 @@
     }
 
     async function refreshUpcomingAgenda() {
+        const container = document.getElementById('upcomingAgendaContainer');
+        if (!container) return;
         try {
             const resp = await fetch('/api/schedules/upcoming');
             if (!resp.ok) return;

@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from typing import Optional, List, Dict, Any
 import re
 from fastapi import HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models.schedule import Lich, LoaiLichEnum
 from app.models.course import HocPhan
@@ -281,7 +281,13 @@ def lay_danh_sach_lich(db: Session, ma_sv: int) -> List[Dict[str, Any]]:
     - LICH_HOC: Màu xanh lam (#0d6efd)
     - LICH_ON_TAP: Màu cam (#fd7e14)
     """
-    danh_sach = db.query(Lich).filter(Lich.ma_sv == ma_sv).order_by(Lich.ngay.asc()).all()
+    danh_sach = (
+        db.query(Lich)
+        .options(joinedload(Lich.hoc_phan))
+        .filter(Lich.ma_sv == ma_sv)
+        .order_by(Lich.ngay.asc())
+        .all()
+    )
     danh_sach.sort(key=lambda item: (item.ngay, parse_khung_gio_minutes(item.khung_gio)[0]))
     events = []
 

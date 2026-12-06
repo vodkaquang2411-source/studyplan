@@ -15,6 +15,7 @@ from datetime import datetime, date, timedelta, time
 from typing import Optional, List, Union
 
 from fastapi import FastAPI, Depends, Request, Response, Form, HTTPException, status, UploadFile, File, Query, Body
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -293,6 +294,21 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+# Nén GZip giúp giảm 70-85% dung lượng HTML & JSON qua mạng
+app.add_middleware(GZipMiddleware, minimum_size=500)
+
+
+@app.middleware("http")
+async def add_static_cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if response.status_code == 200 and path.startswith("/static/"):
+        if path.startswith("/static/uploads/"):
+            response.headers.setdefault("Cache-Control", "public, max-age=300")
+        else:
+            response.headers.setdefault("Cache-Control", "public, max-age=604800")
+    return response
+
 # Cấu hình Static Files & Jinja2 Templates
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
@@ -385,7 +401,12 @@ def lay_danh_sach_hoc_phan_sinh_vien(db: Session, ma_sv: int) -> List[CourseView
     Lấy danh sách học phần riêng biệt của tài khoản sinh viên.
     Tài khoản mới tạo sẽ bắt đầu trống (không tự thêm học phần mẫu).
     """
-    sv_records = db.query(SinhVienHocPhan).filter(SinhVienHocPhan.ma_sv == ma_sv).all()
+    sv_records = (
+        db.query(SinhVienHocPhan)
+        .options(joinedload(SinhVienHocPhan.hoc_phan))
+        .filter(SinhVienHocPhan.ma_sv == ma_sv)
+        .all()
+    )
 
     result = []
     for item in sv_records:
@@ -504,10 +525,15 @@ def dashboard_page(request: Request, db: Session = Depends(get_db)):
     thong_ke = lay_thong_ke_dashboard(db, user.id)
     notifications = lay_thong_bao_sinh_vien(user.id)
     hoc_phan_list = lay_danh_sach_hoc_phan_sinh_vien(db, user.id)
-    today_schedules = db.query(Lich).filter(
-        Lich.ma_sv == user.id,
-        Lich.ngay == date.today()
-    ).all()
+    today_schedules = (
+        db.query(Lich)
+        .options(joinedload(Lich.hoc_phan))
+        .filter(
+            Lich.ma_sv == user.id,
+            Lich.ngay == date.today()
+        )
+        .all()
+    )
 
     return templates.TemplateResponse(
         request,
@@ -667,17 +693,6 @@ def calendar_page(request: Request, db: Session = Depends(get_db)):
         return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
 
     hoc_phan_list = lay_danh_sach_hoc_phan_sinh_vien(db, user.id)
-    
-    # Lấy lịch học trong ngày hôm nay (sắp xếp theo giờ bắt đầu)
-    schedules = db.query(Lich).filter(
-        Lich.ma_sv == user.id,
-        Lich.ngay == date.today()
-    ).all()
-    schedules.sort(key=lambda s: parse_khung_gio_minutes(s.khung_gio)[0])
-    for s in schedules:
-        setattr(s, "course_color", get_course_color(s.ma_hp))
-        setattr(s, "ten_hp", s.hoc_phan.ten_hp if s.hoc_phan else "")
-
     notifications = lay_thong_bao_sinh_vien(user.id)
 
     return templates.TemplateResponse(
@@ -687,7 +702,6 @@ def calendar_page(request: Request, db: Session = Depends(get_db)):
             "request": request,
             "user": user,
             "hoc_phan_list": hoc_phan_list,
-            "schedules": schedules,
             "today_display": date.today().strftime("%d/%m/%Y"),
             "notifications": notifications,
             "active_page": "calendar"

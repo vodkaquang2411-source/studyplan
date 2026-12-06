@@ -660,16 +660,20 @@ function showToast(message, type = 'info') {
    8. INTERACTIVE CARD SPOTLIGHT BORDER GLOW
    ========================================================================== */
 function initCardSpotlight() {
+    let rafId = null;
+    let lastCard = null;
     document.addEventListener('mousemove', (e) => {
-        const cards = document.querySelectorAll('.bento-card, .kanban-item-card');
-        cards.forEach(card => {
-            const rect = card.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            if (x >= -40 && x <= rect.width + 40 && y >= -40 && y <= rect.height + 40) {
-                card.style.setProperty('--mouse-x', `${x}px`);
-                card.style.setProperty('--mouse-y', `${y}px`);
-            }
+        const targetCard = e.target && e.target.closest ? e.target.closest('.bento-card, .kanban-item-card') : null;
+        if (!targetCard) return;
+        const clientX = e.clientX;
+        const clientY = e.clientY;
+        if (rafId) return;
+        rafId = requestAnimationFrame(() => {
+            rafId = null;
+            const rect = targetCard.getBoundingClientRect();
+            targetCard.style.setProperty('--mouse-x', `${clientX - rect.left}px`);
+            targetCard.style.setProperty('--mouse-y', `${clientY - rect.top}px`);
+            lastCard = targetCard;
         });
     }, { passive: true });
 }
@@ -913,7 +917,11 @@ async function finishPomodoroSession() {
         });
         if (resp.ok) {
             const data = await resp.json();
-            updatePomodoroBadges(data.today_count || 0);
+            const cnt = data.today_count || 0;
+            updatePomodoroBadges(cnt);
+            try {
+                sessionStorage.setItem('sp_pomo_today', JSON.stringify({ count: cnt, ts: Date.now() }));
+            } catch (_) {}
         }
     } catch (_) {}
 
@@ -1008,24 +1016,48 @@ async function initPomodoroTimer() {
         });
     }
 
+    let pomoDataLoaded = false;
+    const loadPomodoroTasksLazy = async () => {
+        if (pomoDataLoaded) return;
+        pomoDataLoaded = true;
+        try {
+            const tasksResp = await fetch('/api/tasks/active');
+            if (tasksResp.ok && taskSelect) {
+                const tasks = await tasksResp.json();
+                tasks.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.textContent = `[${t.ma_hp}] ${t.ten_nhiem_vu}`;
+                    if (String(t.id) === String(pomoState.taskId)) opt.selected = true;
+                    taskSelect.appendChild(opt);
+                });
+            }
+        } catch (_) {}
+    };
+
+    const pomoDropdownParent = topBtn.closest('.dropdown');
+    if (pomoDropdownParent) {
+        pomoDropdownParent.addEventListener('show.bs.dropdown', loadPomodoroTasksLazy);
+    } else {
+        topBtn.addEventListener('click', loadPomodoroTasksLazy);
+    }
+
+    // Dùng cache 60s cho số phiên hôm nay để chuyển trang không tốn thêm request dư thừa
     try {
-        const [todayResp, tasksResp] = await Promise.all([
-            fetch('/api/pomodoro/today'),
-            fetch('/api/tasks/active')
-        ]);
+        const cachedRaw = sessionStorage.getItem('sp_pomo_today');
+        if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (cached && (Date.now() - cached.ts) < 60000) {
+                updatePomodoroBadges(cached.count || 0);
+                return;
+            }
+        }
+        const todayResp = await fetch('/api/pomodoro/today');
         if (todayResp.ok) {
             const todayData = await todayResp.json();
-            updatePomodoroBadges(todayData.count || 0);
-        }
-        if (tasksResp.ok && taskSelect) {
-            const tasks = await tasksResp.json();
-            tasks.forEach(t => {
-                const opt = document.createElement('option');
-                opt.value = t.id;
-                opt.textContent = `[${t.ma_hp}] ${t.ten_nhiem_vu}`;
-                if (String(t.id) === String(pomoState.taskId)) opt.selected = true;
-                taskSelect.appendChild(opt);
-            });
+            const cnt = todayData.count || 0;
+            updatePomodoroBadges(cnt);
+            sessionStorage.setItem('sp_pomo_today', JSON.stringify({ count: cnt, ts: Date.now() }));
         }
     } catch (_) {}
 }
