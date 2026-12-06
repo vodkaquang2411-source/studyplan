@@ -4,6 +4,22 @@
 
 {% block styles %}
 <style>
+    .bento-card,
+    .bento-card:hover {
+        transform: none !important;
+        transition: none !important;
+    }
+    .btn-modern-primary,
+    .btn-modern-primary:hover,
+    .btn-modern-primary:active,
+    .btn-modern-secondary,
+    .btn-modern-secondary:hover,
+    .btn-modern-secondary:active {
+        transform: none !important;
+    }
+    .btn-modern-primary::after {
+        display: none !important;
+    }
     .profile-avatar-stage {
         position: relative;
         width: 112px;
@@ -43,10 +59,6 @@
         justify-content: center;
         cursor: pointer;
         box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18);
-        transition: transform 0.15s ease;
-    }
-    .profile-avatar-cam-btn:hover {
-        transform: scale(1.06);
     }
     .profile-meta-row {
         display: flex;
@@ -72,11 +84,10 @@
         object-fit: cover;
         cursor: pointer;
         border: 2.5px solid transparent;
-        transition: all 0.16s ease;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease;
         background: var(--bg-surface-subtle);
     }
     .profile-avatar-tile:hover {
-        transform: translateY(-2px);
         border-color: rgba(79, 70, 229, 0.5);
     }
     .profile-avatar-tile.active {

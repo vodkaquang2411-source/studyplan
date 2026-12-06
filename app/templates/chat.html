@@ -10,6 +10,27 @@
 .main-content {
     max-width: 1480px;
 }
+.bento-card,
+.bento-card:hover {
+    transform: none !important;
+    transition: none !important;
+}
+.btn-modern-primary,
+.btn-modern-primary:hover,
+.btn-modern-primary:active,
+.btn-modern-secondary,
+.btn-modern-secondary:hover,
+.btn-modern-secondary:active,
+.btn-modern-outline,
+.btn-modern-outline:hover,
+.btn-modern-outline:active,
+.avatar-choice-item,
+.avatar-choice-item:hover {
+    transform: none !important;
+}
+.btn-modern-primary::after {
+    display: none !important;
+}
 .ios-emoji-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -24,10 +45,9 @@
     cursor: pointer;
     border-radius: 8px;
     user-select: none;
-    transition: transform 0.12s ease, background 0.12s ease;
+    transition: background 0.12s ease;
 }
 .ios-emoji-grid-btn:hover {
-    transform: scale(1.3);
     background: rgba(0, 0, 0, 0.07);
 }
 .btn-send-modern {
@@ -41,15 +61,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+    transition: box-shadow 0.15s ease;
 }
 .btn-send-modern:hover {
-    transform: scale(1.08) translateY(-1px);
     box-shadow: 0 6px 18px rgba(0, 100, 255, 0.45);
     color: #fff;
-}
-.btn-send-modern:active {
-    transform: scale(0.95);
 }
 .btn-emoji-trigger {
     width: 48px;
@@ -62,11 +78,10 @@
     justify-content: center;
     font-size: 1.4rem;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 .btn-emoji-trigger:hover {
     background: var(--bg-surface);
-    transform: scale(1.06);
     box-shadow: var(--shadow-soft);
 }
 .avatar-camera-btn {
@@ -85,10 +100,9 @@
     font-size: 0.75rem;
     cursor: pointer;
     box-shadow: 0 2px 8px rgba(0,0,0,0.18);
-    transition: transform 0.15s ease, background 0.15s ease;
+    transition: background 0.15s ease;
 }
 .avatar-camera-btn:hover {
-    transform: scale(1.15);
     background: #4338ca;
 }
 .emoji-tab-btn {
@@ -99,17 +113,15 @@
     border-radius: 6px;
     cursor: pointer;
     opacity: 0.6;
-    transition: all 0.15s ease;
+    transition: background 0.15s ease, opacity 0.15s ease;
 }
 .emoji-tab-btn:hover, .emoji-tab-btn.active {
     opacity: 1;
     background: rgba(0,0,0,0.06);
-    transform: scale(1.1);
 }
 .chat-msg-row {
     width: 100% !important;
     margin-bottom: 0.95rem;
-    transition: transform 0.15s ease;
     position: relative;
 }
 .chat-msg-row:last-child {
@@ -186,12 +198,11 @@
     font-size: 0.76rem;
     cursor: pointer;
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-    transition: all 0.15s ease;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     padding: 0;
     line-height: 1;
 }
 .btn-hover-action:hover {
-    transform: scale(1.15);
     background: var(--bg-surface-subtle);
     color: var(--primary);
     border-color: var(--primary-border);
@@ -226,10 +237,6 @@
     align-items: center;
     gap: 2px;
     user-select: none;
-    transition: transform 0.12s ease;
-}
-.reaction-pill:hover {
-    transform: scale(1.18);
 }
 .reaction-pill.reacted {
     background: var(--primary-soft);
@@ -286,10 +293,7 @@
     justify-content: center;
     cursor: pointer;
     z-index: 20;
-    transition: transform 0.15s ease, opacity 0.15s ease;
-}
-.chat-scroll-bottom-btn:hover {
-    transform: translateY(-2px);
+    transition: opacity 0.15s ease;
 }
 </style>
 
@@ -1030,9 +1034,9 @@ function moReactPicker(msgId, btnEl, event) {
         btn.type = 'button';
         btn.innerHTML = em;
         btn.className = 'border-0 bg-transparent p-0 rounded-circle';
-        btn.style.cssText = 'font-size: 1.35rem; line-height: 1; cursor: pointer; transition: transform 0.12s ease; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;';
-        btn.onmouseenter = () => { btn.style.transform = 'scale(1.35)'; btn.style.background = 'rgba(0,0,0,0.06)'; };
-        btn.onmouseleave = () => { btn.style.transform = 'scale(1)'; btn.style.background = 'transparent'; };
+        btn.style.cssText = 'font-size: 1.35rem; line-height: 1; cursor: pointer; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;';
+        btn.onmouseenter = () => { btn.style.background = 'rgba(0,0,0,0.06)'; };
+        btn.onmouseleave = () => { btn.style.background = 'transparent'; };
         btn.onclick = (e) => {
             e.stopPropagation();
             xuLyReact(msgId, em, e);
