@@ -1978,14 +1978,19 @@ a:hover {
 
 
 /* Full width for unauthenticated auth pages */
+.app-wrapper.auth-no-sidebar .app-main,
 .app-wrapper:not(:has(.app-sidebar)) .app-main,
 body:not(:has(.app-sidebar)) .app-main {
     margin-left: 0 !important;
+    width: 100% !important;
 }
 
+.app-wrapper.auth-no-sidebar .main-content,
 .app-wrapper:not(:has(.app-sidebar)) .main-content,
 body:not(:has(.app-sidebar)) .main-content {
     padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
 }
 
 
@@ -3045,14 +3050,31 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title {
 [data-bs-theme="dark"] .auth-page-container {
     background: var(--bg-body) !important;
     padding: 2rem 1.25rem;
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 .auth-ambient-orb {
     display: none !important;
 }
 .auth-split-shell {
+    width: 100%;
     max-width: 1040px;
+    margin: 0 auto;
     gap: 2rem;
-    grid-template-columns: 1.08fr 0.92fr;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+}
+@media (max-width: 991.98px) {
+    .auth-split-shell {
+        grid-template-columns: minmax(0, 1fr) !important;
+        max-width: 460px !important;
+        margin: 0 auto !important;
+    }
+    .auth-feature-panel {
+        display: none !important;
+    }
 }
 .auth-feature-panel,
 [data-theme="dark"] .auth-feature-panel,
@@ -3075,6 +3097,9 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title {
     border-radius: var(--radius-xl);
     padding: 2.15rem 2rem;
     box-shadow: var(--shadow-hover) !important;
+    width: 100%;
+    max-width: 450px;
+    margin: 0 auto;
 }
 .auth-card-modern::before {
     background: var(--primary) !important;
