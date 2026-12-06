@@ -7,6 +7,9 @@
 {% set user_initial = name_parts[-1][:1] | upper if name_parts else 'U' %}
 
 <style>
+.main-content {
+    max-width: 1480px;
+}
 .ios-emoji-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -28,8 +31,8 @@
     background: rgba(0, 0, 0, 0.07);
 }
 .btn-send-modern {
-    width: 42px;
-    height: 42px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     background: linear-gradient(135deg, #0084ff 0%, #0055ff 100%);
     border: none;
@@ -49,15 +52,15 @@
     transform: scale(0.95);
 }
 .btn-emoji-trigger {
-    width: 42px;
-    height: 42px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     background: var(--bg-surface-subtle);
     border: 1px solid var(--border-subtle);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.25rem;
+    font-size: 1.4rem;
     cursor: pointer;
     transition: all 0.15s ease;
 }
@@ -105,58 +108,59 @@
 }
 .chat-msg-row {
     width: 100% !important;
-    margin-bottom: 0.65rem;
+    margin-bottom: 0.95rem;
     transition: transform 0.15s ease;
     position: relative;
 }
 .chat-msg-row:last-child {
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.35rem;
 }
 .chat-sender-info {
-    font-size: 0.72rem;
-    color: var(--text-muted);
+    font-size: 0.86rem;
+    color: var(--text-main);
 }
 .chat-time-tag {
-    font-size: 0.62rem;
+    font-size: 0.72rem;
     color: #94a3b8;
-    margin-top: 2px;
+    margin-top: 3px;
     font-weight: 500;
 }
 .chat-bubble-me {
     background: linear-gradient(135deg, #0084ff 0%, #0066ff 100%);
     color: #ffffff;
-    border-radius: 18px 18px 4px 18px;
-    padding: 8px 14px;
-    font-size: 0.895rem;
-    line-height: 1.45;
+    border-radius: 20px 20px 6px 20px;
+    padding: 12px 18px;
+    font-size: 1.05rem;
+    line-height: 1.55;
     word-break: break-word;
     white-space: pre-wrap;
     width: fit-content;
     max-width: 100%;
-    box-shadow: 0 1px 2px rgba(0, 100, 255, 0.25);
+    box-shadow: 0 2px 6px rgba(0, 100, 255, 0.22);
     position: relative;
 }
 .chat-bubble-other {
-    background: var(--bg-surface-subtle);
+    background: var(--bg-surface);
     color: var(--text-main);
-    border-radius: 18px 18px 18px 4px;
-    padding: 8px 14px;
-    font-size: 0.895rem;
-    line-height: 1.45;
+    border-radius: 20px 20px 20px 6px;
+    padding: 12px 18px;
+    font-size: 1.05rem;
+    line-height: 1.55;
     word-break: break-word;
     white-space: pre-wrap;
     width: fit-content;
     max-width: 100%;
     border: 1px solid var(--border-subtle);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
     position: relative;
 }
 .chat-reply-quote {
-    border-left: 3px solid;
-    border-radius: 6px;
-    padding: 3px 8px;
-    font-size: 0.73rem;
-    margin-bottom: 4px;
-    line-height: 1.35;
+    border-left: 3.5px solid;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.84rem;
+    margin-bottom: 6px;
+    line-height: 1.4;
     max-width: 100%;
     word-break: break-word;
 }
@@ -339,12 +343,12 @@
                 </button>
             </div>
 
-            <!-- Messages Stream Area - Bong bóng chat Messenger chuẩn mực, không bị trống trải -->
-            <div class="p-3 flex-grow-1 overflow-y-auto" id="chatMessagesContainer" style="background: var(--bg-body);">
+            <!-- Messages Stream Area - Bong bóng chat to rõ, dễ đọc -->
+            <div class="p-3 p-md-4 flex-grow-1 overflow-y-auto" id="chatMessagesContainer" style="background: var(--bg-body);">
                 <div class="chat-thread-container d-flex flex-column py-1 px-1 px-md-2" id="chatThread" style="width: 100%;">
                     {% if initial_messages and initial_messages|length > 0 %}
                     <div class="d-flex justify-content-center mb-3">
-                        <span class="badge bg-surface text-muted border rounded-pill px-3 py-1 shadow-xs" style="font-size: 0.72rem; font-weight: 500;">
+                        <span class="badge bg-surface text-muted border rounded-pill px-3.5 py-1.5 shadow-xs" style="font-size: 0.8rem; font-weight: 500;">
                             <i class="bi bi-shield-lock-fill text-primary me-1"></i> Kênh thảo luận học tập chung
                         </span>
                     </div>
@@ -353,7 +357,7 @@
                     {% set initial_char = sender_parts[-1][:1] | upper if sender_parts else 'U' %}
                     {% if msg.is_me %}
                     <div class="chat-msg-row w-100 d-flex flex-column align-items-end" data-msg-id="{{ msg.id }}">
-                        <div class="d-flex align-items-center gap-1.5 flex-row-reverse" style="max-width: 65%;">
+                        <div class="d-flex align-items-center gap-2 flex-row-reverse" style="max-width: 78%;">
                             <div class="position-relative d-flex flex-column align-items-end {% if msg.reactions and msg.reactions|length > 0 %}has-reactions{% endif %}">
                                 {% if msg.reply_to %}
                                 <div class="chat-reply-quote" style="background: var(--primary-soft); border-left: 3px solid var(--primary); color: var(--text-main);"><i class="bi bi-reply-fill text-primary me-1"></i><strong class="text-primary">{{ msg.reply_to.sender_name }}:</strong> {{ msg.reply_to.noi_dung.strip() }}</div>
@@ -379,20 +383,20 @@
                         <span class="chat-time-tag pe-1">{{ msg.thoi_gian }}</span>
                     </div>
                     {% else %}
-                    <div class="chat-msg-row w-100 d-flex align-self-start align-items-end gap-2" data-msg-id="{{ msg.id }}">
+                    <div class="chat-msg-row w-100 d-flex align-self-start align-items-end gap-2.5" data-msg-id="{{ msg.id }}">
                         {% if msg.sender_avatar %}
-                        <img src="{{ msg.sender_avatar }}" class="flex-shrink-0 rounded-circle shadow-xs" style="width: 34px; height: 34px; object-fit: cover; border: 1.5px solid var(--border-subtle); margin-top: 2px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                        <div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="display: none; width: 34px; height: 34px; font-size: 0.85rem; font-weight: 700; align-items: center; justify-content: center; margin-top: 2px; {% if msg.is_admin %}background: #dc2626; color: #fff;{% else %}background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;{% endif %}">{{ initial_char }}</div>
+                        <img src="{{ msg.sender_avatar }}" class="flex-shrink-0 rounded-circle shadow-xs" style="width: 42px; height: 42px; object-fit: cover; border: 1.5px solid var(--border-subtle); margin-top: 2px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="display: none; width: 42px; height: 42px; font-size: 1rem; font-weight: 700; align-items: center; justify-content: center; margin-top: 2px; {% if msg.is_admin %}background: #dc2626; color: #fff;{% else %}background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;{% endif %}">{{ initial_char }}</div>
                         {% else %}
-                        <div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="width: 34px; height: 34px; font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 2px; {% if msg.is_admin %}background: #dc2626; color: #fff;{% else %}background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;{% endif %}">{{ initial_char }}</div>
+                        <div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="width: 42px; height: 42px; font-size: 1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 2px; {% if msg.is_admin %}background: #dc2626; color: #fff;{% else %}background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;{% endif %}">{{ initial_char }}</div>
                         {% endif %}
-                        <div class="d-flex flex-column align-items-start" style="max-width: calc(65% - 42px);">
-                            <div class="d-flex align-items-center gap-1.5 mb-0.5 px-1 flex-wrap">
+                        <div class="d-flex flex-column align-items-start" style="max-width: calc(78% - 50px);">
+                            <div class="d-flex align-items-center gap-1.5 mb-1 px-1 flex-wrap">
                                 <span class="chat-sender-info fw-semibold">{{ msg.sender_name }}</span>
                                 {% if msg.is_admin %}
-                                <span class="badge bg-danger text-white rounded-pill px-1.5 py-0.2" style="font-size: 0.6rem;">Admin</span>
+                                <span class="badge bg-danger text-white rounded-pill px-2 py-0.5" style="font-size: 0.68rem;">Admin</span>
                                 {% else %}
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill px-1.5 py-0.2" style="font-size: 0.6rem;">Sinh viên</span>
+                                <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-0.5" style="font-size: 0.68rem;">Sinh viên</span>
                                 {% endif %}
                             </div>
                             <div class="d-flex align-items-center gap-1.5">
@@ -466,8 +470,8 @@
                             type="text" 
                             id="chatInput" 
                             class="form-control" 
-                            style="border-radius: 26px; padding: 0.65rem 1.25rem; background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle); font-size: 0.9rem;"
-                            placeholder="Nhập tin nhắn..." 
+                            style="border-radius: 26px; padding: 0.8rem 1.4rem; background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle); font-size: 1.02rem;"
+                            placeholder="Nhập tin nhắn trao đổi cùng mọi người..." 
                             autocomplete="off" 
                             maxlength="1000"
                             required
@@ -1213,7 +1217,7 @@ function renderDanhSachTinNhan(messages) {
         if (msg.is_me) {
             html += `
                 <div class="chat-msg-row w-100 d-flex flex-column align-items-end" data-msg-id="${msg.id}">
-                    <div class="d-flex align-items-center gap-1.5 flex-row-reverse" style="max-width: 65%;">
+                    <div class="d-flex align-items-center gap-2 flex-row-reverse" style="max-width: 78%;">
                         <div class="position-relative d-flex flex-column align-items-end ${rxWrapClass}">
                             ${replyHtml}
                             <div class="chat-bubble-me" title="${msg.thoi_gian}">${safeContent}</div>
@@ -1233,8 +1237,8 @@ function renderDanhSachTinNhan(messages) {
             `;
         } else {
             const badgeRole = msg.is_admin 
-                ? `<span class="badge bg-danger text-white rounded-pill px-1.5 py-0.2" style="font-size: 0.6rem;">Admin</span>`
-                : `<span class="badge bg-secondary-subtle text-secondary rounded-pill px-1.5 py-0.2" style="font-size: 0.6rem;">Sinh viên</span>`;
+                ? `<span class="badge bg-danger text-white rounded-pill px-2 py-0.5" style="font-size: 0.68rem;">Admin</span>`
+                : `<span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-0.5" style="font-size: 0.68rem;">Sinh viên</span>`;
             
             const avatarBg = msg.is_admin 
                 ? 'background: #dc2626; color: #fff;' 
@@ -1242,16 +1246,16 @@ function renderDanhSachTinNhan(messages) {
 
             let avatarEl = '';
             if (msg.sender_avatar) {
-                avatarEl = `<img src="${escapeHtml(msg.sender_avatar)}" class="flex-shrink-0 rounded-circle shadow-xs" style="width: 34px; height: 34px; object-fit: cover; border: 1.5px solid var(--border-subtle); margin-top: 2px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="display: none; width: 34px; height: 34px; font-size: 0.85rem; font-weight: 700; align-items: center; justify-content: center; margin-top: 2px; ${avatarBg}">${initial}</div>`;
+                avatarEl = `<img src="${escapeHtml(msg.sender_avatar)}" class="flex-shrink-0 rounded-circle shadow-xs" style="width: 42px; height: 42px; object-fit: cover; border: 1.5px solid var(--border-subtle); margin-top: 2px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="display: none; width: 42px; height: 42px; font-size: 1rem; font-weight: 700; align-items: center; justify-content: center; margin-top: 2px; ${avatarBg}">${initial}</div>`;
             } else {
-                avatarEl = `<div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="width: 34px; height: 34px; font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 2px; ${avatarBg}">${initial}</div>`;
+                avatarEl = `<div class="avatar-initials flex-shrink-0 rounded-circle shadow-xs" style="width: 42px; height: 42px; font-size: 1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 2px; ${avatarBg}">${initial}</div>`;
             }
 
             html += `
-                <div class="chat-msg-row w-100 d-flex align-self-start align-items-end gap-2" data-msg-id="${msg.id}">
+                <div class="chat-msg-row w-100 d-flex align-self-start align-items-end gap-2.5" data-msg-id="${msg.id}">
                     ${avatarEl}
-                    <div class="d-flex flex-column align-items-start" style="max-width: calc(65% - 42px);">
-                        <div class="d-flex align-items-center gap-1.5 mb-0.5 px-1 flex-wrap">
+                    <div class="d-flex flex-column align-items-start" style="max-width: calc(78% - 50px);">
+                        <div class="d-flex align-items-center gap-1.5 mb-1 px-1 flex-wrap">
                             <span class="chat-sender-info fw-semibold">${escapeHtml(msg.sender_name)}</span>
                             ${badgeRole}
                         </div>

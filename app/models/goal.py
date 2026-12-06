@@ -1,5 +1,5 @@
 import enum
-from sqlalchemy import Column, Integer, String, Text, Date, Enum, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, DateTime, Enum, ForeignKey
 from sqlalchemy.orm import relationship
 from app.database import Base
 
@@ -17,7 +17,7 @@ class MucTieu(Base):
     ma_hp = Column(String(50), ForeignKey("HocPhan.ma_hp", ondelete="CASCADE"), nullable=False)
     ten_muc_tieu = Column(String(255), nullable=False)
     noi_dung = Column(Text, nullable=True)
-    thoi_han = Column(Date, nullable=True)
+    thoi_han = Column(DateTime, nullable=True)
     trang_thai = Column(Enum(TrangThaiMucTieuEnum), default=TrangThaiMucTieuEnum.DANG_THUC_HIEN, nullable=False)
 
     # Quan hệ

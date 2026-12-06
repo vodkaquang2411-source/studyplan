@@ -295,7 +295,7 @@
                             <span class="badge-pill-modern badge-course font-mono text-nowrap me-1">{{ g.ma_hp }}</span>
                             <span class="font-mono text-nowrap"><i class="bi bi-list-check me-1"></i>{{ tong_nhiem_vu }} Nhiệm vụ</span>
                         </div>
-                        <span class="font-mono text-nowrap"><i class="bi bi-calendar-event me-1"></i>{{ g.thoi_han.strftime('%d/%m/%Y') if g.thoi_han else 'Cả kỳ' }}</span>
+                        <span class="font-mono text-nowrap"><i class="bi bi-calendar-event me-1"></i>{{ g.thoi_han.strftime('%d/%m/%Y %H:%M') if g.thoi_han else 'Cả kỳ' }}</span>
                     </div>
                 </div>
                 {% endfor %}
@@ -407,8 +407,14 @@
                         <textarea id="noi_dung_goal_input" class="form-control" rows="2" placeholder="Chiến lược ôn tập, làm bài tập đầy đủ..."></textarea>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">Thời hạn hoàn thành</label>
-                        <input type="date" id="thoi_han_goal_input" class="form-control">
+                        <label class="form-label small fw-bold">Thời hạn hoàn thành (Ngày &amp; Giờ cụ thể)</label>
+                        <input type="datetime-local" id="thoi_han_goal_input" class="form-control font-mono mb-2">
+                        <div class="d-flex flex-wrap gap-1">
+                            <span class="shift-preset-badge" onclick="setGoalQuickDeadline('thoi_han_goal_input', 0, 2)">+2 giờ nữa</span>
+                            <span class="shift-preset-badge" onclick="setGoalQuickDeadline('thoi_han_goal_input', 0, null)">Hôm nay (23:59)</span>
+                            <span class="shift-preset-badge" onclick="setGoalQuickDeadline('thoi_han_goal_input', 1, null)">Ngày mai (23:59)</span>
+                            <span class="shift-preset-badge" onclick="setGoalQuickDeadline('thoi_han_goal_input', 7, null)">1 tuần tới</span>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -502,11 +508,15 @@
                         <textarea id="sua_noi_dung_goal_input" class="form-control" rows="2" placeholder="Chiến lược ôn tập..."></textarea>
                     </div>
                     <div class="row g-2 mb-3">
-                        <div class="col-6">
-                            <label class="form-label small fw-bold">Thời hạn hoàn thành</label>
-                            <input type="date" id="sua_thoi_han_goal_input" class="form-control font-mono">
+                        <div class="col-7">
+                            <label class="form-label small fw-bold">Thời hạn hoàn thành (Ngày &amp; Giờ)</label>
+                            <input type="datetime-local" id="sua_thoi_han_goal_input" class="form-control font-mono mb-1">
+                            <div class="d-flex flex-wrap gap-1">
+                                <span class="shift-preset-badge" onclick="setGoalQuickDeadline('sua_thoi_han_goal_input', 0, 2)">+2 giờ</span>
+                                <span class="shift-preset-badge" onclick="setGoalQuickDeadline('sua_thoi_han_goal_input', 0, null)">Hôm nay (23:59)</span>
+                            </div>
                         </div>
-                        <div class="col-6">
+                        <div class="col-5">
                             <label class="form-label small fw-bold">Trạng thái (Tự động)</label>
                             <select id="sua_trang_thai_goal_input" class="form-select" disabled title="Trạng thái được tính tự động từ tiến độ nhiệm vụ">
                                 <option value="DANG_THUC_HIEN">Đang phấn đấu</option>
@@ -902,13 +912,39 @@ function xoaHocPhan(ma_hp) {
     });
 }
 
+function setGoalQuickDeadline(inputId, daysToAdd, hoursToAdd) {
+    const d = new Date();
+    if (hoursToAdd !== null && hoursToAdd !== undefined) {
+        d.setHours(d.getHours() + hoursToAdd);
+    } else {
+        d.setDate(d.getDate() + daysToAdd);
+        d.setHours(23, 59, 0, 0);
+    }
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mi = String(d.getMinutes()).padStart(2, '0');
+    document.getElementById(inputId).value = `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
+}
+
+function formatGoalDateDisplay(val, displayVal) {
+    if (displayVal) return displayVal;
+    if (!val) return 'Cả kỳ';
+    if (val.includes('T')) {
+        const [dPart, tPart] = val.split('T');
+        return `${dPart.split('-').reverse().join('/')} ${tPart.slice(0, 5)}`;
+    }
+    return val.split('-').reverse().join('/');
+}
+
 function buildGoalCardHtml(g) {
     const tienDo = g.tien_do || 0;
     const isDone = tienDo === 100 || g.trang_thai === 'DA_HOAN_THANH';
     const statusBadge = isDone
         ? '<span class="badge-pill-modern badge-status-done text-nowrap" style="font-size: 0.68rem; padding: 0.2rem 0.5rem;">Đã đạt</span>'
         : '<span class="badge-pill-modern badge-priority-medium text-nowrap" style="font-size: 0.68rem; padding: 0.2rem 0.5rem;">Đang làm</span>';
-    const dateDisplay = g.thoi_han ? g.thoi_han.split('-').reverse().join('/') : 'Cả kỳ';
+    const dateDisplay = formatGoalDateDisplay(g.thoi_han, g.thoi_han_display);
 
     return `
         <div class="p-3 rounded-3 goal-card mb-2" id="goal-card-${g.id}" data-ma-hp="${window.escapeHtml(g.ma_hp)}" style="background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle); border-radius: 14px; transition: var(--transition-smooth);">
@@ -964,6 +1000,7 @@ async function xuLyThemMucTieu(event) {
             ma_hp: data.ma_hp || ma_hp,
             noi_dung: data.noi_dung !== undefined ? data.noi_dung : noi_dung,
             thoi_han: data.thoi_han !== undefined ? data.thoi_han : thoi_han,
+            thoi_han_display: data.thoi_han_display || '',
             tien_do: data.tien_do || 0,
             tong_nhiem_vu: data.tong_nhiem_vu || 0,
             trang_thai: data.trang_thai || 'DANG_THUC_HIEN'
@@ -1030,6 +1067,7 @@ async function xuLySuaMucTieu(event) {
                 ma_hp: data.ma_hp || ma_hp,
                 noi_dung: data.noi_dung !== undefined ? data.noi_dung : noi_dung,
                 thoi_han: data.thoi_han !== undefined ? data.thoi_han : thoi_han,
+                thoi_han_display: data.thoi_han_display || '',
                 tien_do: data.tien_do || 0,
                 tong_nhiem_vu: data.tong_nhiem_vu || 0,
                 trang_thai: data.trang_thai || trang_thai

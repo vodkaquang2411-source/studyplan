@@ -278,26 +278,27 @@
 
                     <div class="row g-2 mb-2">
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold">Ngày bắt đầu</label>
-                            <input type="date" name="ngay_bat_dau" id="taskStartDateInput" class="form-control">
+                            <label class="form-label small fw-bold">Thời gian bắt đầu</label>
+                            <input type="datetime-local" name="ngay_bat_dau" id="taskStartDateInput" class="form-control font-mono">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold">Hạn chót (Deadline) <span class="text-danger">*</span></label>
-                            <input type="date" name="deadline" id="taskDeadlineInput" class="form-control" required>
+                            <label class="form-label small fw-bold">Hạn chót cụ thể (Ngày &amp; Giờ) <span class="text-danger">*</span></label>
+                            <input type="datetime-local" name="deadline" id="taskDeadlineInput" class="form-control font-mono" required>
                         </div>
                     </div>
 
                     <div class="mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <label class="form-label small text-muted mb-0">Chọn nhanh hạn chót:</label>
-                            <span class="text-muted" style="font-size: 0.68rem;">(Tính đến 23:59 ngày đã chọn)</span>
+                            <span class="text-muted" style="font-size: 0.68rem;">(Hỗ trợ chọn giờ trong ngày hoặc theo ngày)</span>
                         </div>
                         <div class="d-flex flex-wrap gap-1">
-                            <span class="shift-preset-badge" onclick="setQuickDeadline(0)">Hôm nay</span>
-                            <span class="shift-preset-badge" onclick="setQuickDeadline(1)">Ngày mai</span>
+                            <span class="shift-preset-badge" onclick="setQuickDeadlineHours(2)">+2 giờ nữa</span>
+                            <span class="shift-preset-badge" onclick="setQuickDeadlineHours(4)">+4 giờ nữa</span>
+                            <span class="shift-preset-badge" onclick="setQuickDeadline(0)">Hôm nay (23:59)</span>
+                            <span class="shift-preset-badge" onclick="setQuickDeadline(1)">Ngày mai (23:59)</span>
                             <span class="shift-preset-badge" onclick="setQuickDeadline(3)">3 ngày tới</span>
                             <span class="shift-preset-badge" onclick="setQuickDeadline(7)">1 tuần tới</span>
-                            <span class="shift-preset-badge" onclick="setQuickDeadline(14)">2 tuần tới</span>
                         </div>
                     </div>
 
@@ -352,26 +353,26 @@
 
                     <div class="row g-2 mb-2">
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold">Ngày bắt đầu</label>
-                            <input type="date" id="edit_ngay_bat_dau" name="ngay_bat_dau" class="form-control font-mono">
+                            <label class="form-label small fw-bold">Thời gian bắt đầu</label>
+                            <input type="datetime-local" id="edit_ngay_bat_dau" name="ngay_bat_dau" class="form-control font-mono">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold">Hạn chót (Deadline) <span class="text-danger">*</span></label>
-                            <input type="date" id="edit_deadline" name="deadline" class="form-control font-mono" required>
+                            <label class="form-label small fw-bold">Hạn chót cụ thể (Ngày &amp; Giờ) <span class="text-danger">*</span></label>
+                            <input type="datetime-local" id="edit_deadline" name="deadline" class="form-control font-mono" required>
                         </div>
                     </div>
 
                     <div class="mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <label class="form-label small text-muted mb-0">Gia hạn nhanh deadline:</label>
-                            <span class="text-muted" style="font-size: 0.68rem;">(Tính đến 23:59)</span>
+                            <span class="text-muted" style="font-size: 0.68rem;">(Có thể chỉnh giờ phút trực tiếp)</span>
                         </div>
                         <div class="d-flex flex-wrap gap-1">
-                            <span class="shift-preset-badge" onclick="setEditQuickDeadline(0)">Hôm nay</span>
-                            <span class="shift-preset-badge" onclick="setEditQuickDeadline(1)">Ngày mai</span>
+                            <span class="shift-preset-badge" onclick="setEditQuickDeadlineHours(2)">+2 giờ nữa</span>
+                            <span class="shift-preset-badge" onclick="setEditQuickDeadline(0)">Hôm nay (23:59)</span>
+                            <span class="shift-preset-badge" onclick="setEditQuickDeadline(1)">Ngày mai (23:59)</span>
                             <span class="shift-preset-badge" onclick="setEditQuickDeadline(3)">3 ngày tới</span>
                             <span class="shift-preset-badge" onclick="setEditQuickDeadline(7)">1 tuần tới</span>
-                            <span class="shift-preset-badge" onclick="setEditQuickDeadline(14)">2 tuần tới</span>
                         </div>
                     </div>
 
@@ -730,22 +731,39 @@
         }
     });
 
-    function setQuickDeadline(daysToAdd) {
-        const d = new Date();
-        d.setDate(d.getDate() + daysToAdd);
+    function toLocalDatetimeValue(d) {
         const yyyy = d.getFullYear();
         const mm = String(d.getMonth() + 1).padStart(2, '0');
         const dd = String(d.getDate()).padStart(2, '0');
-        document.getElementById('taskDeadlineInput').value = `${yyyy}-${mm}-${dd}`;
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mi = String(d.getMinutes()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
+    }
+
+    function setQuickDeadline(daysToAdd) {
+        const d = new Date();
+        d.setDate(d.getDate() + daysToAdd);
+        d.setHours(23, 59, 0, 0);
+        document.getElementById('taskDeadlineInput').value = toLocalDatetimeValue(d);
+    }
+
+    function setQuickDeadlineHours(hoursToAdd) {
+        const d = new Date();
+        d.setHours(d.getHours() + hoursToAdd);
+        document.getElementById('taskDeadlineInput').value = toLocalDatetimeValue(d);
     }
 
     function setEditQuickDeadline(daysToAdd) {
         const d = new Date();
         d.setDate(d.getDate() + daysToAdd);
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const dd = String(d.getDate()).padStart(2, '0');
-        document.getElementById('edit_deadline').value = `${yyyy}-${mm}-${dd}`;
+        d.setHours(23, 59, 0, 0);
+        document.getElementById('edit_deadline').value = toLocalDatetimeValue(d);
+    }
+
+    function setEditQuickDeadlineHours(hoursToAdd) {
+        const d = new Date();
+        d.setHours(d.getHours() + hoursToAdd);
+        document.getElementById('edit_deadline').value = toLocalDatetimeValue(d);
     }
 
     function renderEditSubtasks(taskData) {
@@ -904,18 +922,16 @@
     });
 
     document.addEventListener('DOMContentLoaded', () => {
-        const todayStr = new Date().toISOString().split('T')[0];
+        const nowLocal = new Date();
         const startInput = document.getElementById('taskStartDateInput');
         const deadlineInput = document.getElementById('taskDeadlineInput');
-        if (startInput) startInput.value = todayStr;
+        if (startInput) startInput.value = toLocalDatetimeValue(nowLocal);
         if (deadlineInput) {
-            deadlineInput.min = todayStr;
-            const tomorrow = new Date();
+            deadlineInput.min = toLocalDatetimeValue(nowLocal);
+            const tomorrow = new Date(nowLocal);
             tomorrow.setDate(tomorrow.getDate() + 1);
-            const yyyy = tomorrow.getFullYear();
-            const mm = String(tomorrow.getMonth() + 1).padStart(2, '0');
-            const dd = String(tomorrow.getDate()).padStart(2, '0');
-            deadlineInput.value = `${yyyy}-${mm}-${dd}`;
+            tomorrow.setHours(23, 59, 0, 0);
+            deadlineInput.value = toLocalDatetimeValue(tomorrow);
         }
         updateKanbanCounters();
         initKanbanDragDrop();

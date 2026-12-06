@@ -38,6 +38,9 @@ def ensure_sqlite_schema():
             with engine.connect() as conn:
                 conn.execute(text('ALTER TABLE "TaiKhoan" ADD COLUMN IF NOT EXISTS ma_sinh_vien VARCHAR(32)'))
                 conn.execute(text('CREATE UNIQUE INDEX IF NOT EXISTS "ix_TaiKhoan_ma_sinh_vien" ON "TaiKhoan" (ma_sinh_vien)'))
+                col_type = conn.execute(text("SELECT data_type FROM information_schema.columns WHERE table_name = 'MucTieu' AND column_name = 'thoi_han'")).scalar()
+                if col_type == "date":
+                    conn.execute(text('ALTER TABLE "MucTieu" ALTER COLUMN thoi_han TYPE TIMESTAMP WITHOUT TIME ZONE USING thoi_han::timestamp'))
                 conn.commit()
             with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
                 conn.execute(text("ALTER TYPE trangthaitinhocvuenum ADD VALUE IF NOT EXISTS 'DA_AN'"))

@@ -2108,7 +2108,7 @@ def api_admin_get_user_progress(
             "id": g.id,
             "ten_muc_tieu": g.ten_muc_tieu,
             "ma_hp": g.ma_hp,
-            "thoi_han": g.thoi_han.strftime("%d/%m/%Y") if g.thoi_han else "",
+            "thoi_han": g.thoi_han.strftime("%d/%m/%Y %H:%M") if g.thoi_han else "",
             "trang_thai": g.trang_thai.value if hasattr(g.trang_thai, 'value') else str(g.trang_thai)
         })
 
@@ -2144,7 +2144,7 @@ class GoalCreateSchema(BaseModel):
     ten_muc_tieu: str
     ma_hp: str
     noi_dung: Optional[str] = None
-    thoi_han: Optional[date] = None
+    thoi_han: Optional[Union[datetime, date, str]] = None
 
 
 class CourseUpdateSchema(BaseModel):
@@ -2160,7 +2160,7 @@ class GoalUpdateSchema(BaseModel):
     ten_muc_tieu: Optional[str] = None
     ma_hp: Optional[str] = None
     noi_dung: Optional[str] = None
-    thoi_han: Optional[date] = None
+    thoi_han: Optional[Union[datetime, date, str]] = None
     trang_thai: Optional[str] = None
 
 
@@ -2303,6 +2303,27 @@ def api_student_create_course(
     }
 
 
+def _parse_goal_datetime(raw_val: Optional[Union[datetime, date, str]]) -> Optional[datetime]:
+    """Chuẩn hóa thời hạn mục tiêu hỗ trợ cả ngày (YYYY-MM-DD) và ngày+giờ (YYYY-MM-DDTHH:MM)."""
+    if raw_val is None:
+        return None
+    if isinstance(raw_val, datetime):
+        dt = raw_val
+    elif isinstance(raw_val, date):
+        dt = datetime.combine(raw_val, time(23, 59, 0))
+    else:
+        s = str(raw_val).strip()
+        if not s:
+            return None
+        if len(s) == 10:
+            dt = datetime.strptime(s, "%Y-%m-%d").replace(hour=23, minute=59, second=0)
+        else:
+            dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+    if hasattr(dt, "tzinfo") and dt.tzinfo is not None:
+        dt = dt.astimezone().replace(tzinfo=None)
+    return dt
+
+
 # Student Goals API
 @app.get("/api/goals/{goal_id}")
 def api_get_goal_detail(
@@ -2318,7 +2339,8 @@ def api_get_goal_detail(
         "ten_muc_tieu": goal.ten_muc_tieu,
         "ma_hp": goal.ma_hp,
         "noi_dung": goal.noi_dung or "",
-        "thoi_han": goal.thoi_han.strftime("%Y-%m-%d") if goal.thoi_han else "",
+        "thoi_han": goal.thoi_han.strftime("%Y-%m-%dT%H:%M") if goal.thoi_han else "",
+        "thoi_han_display": goal.thoi_han.strftime("%d/%m/%Y %H:%M") if goal.thoi_han else "",
         "trang_thai": goal.trang_thai.value
     }
 
@@ -2350,7 +2372,7 @@ def api_update_goal(
     if payload.noi_dung is not None:
         goal.noi_dung = payload.noi_dung.strip() if payload.noi_dung else None
     if payload.thoi_han is not None:
-        goal.thoi_han = payload.thoi_han
+        goal.thoi_han = _parse_goal_datetime(payload.thoi_han)
     if payload.trang_thai is not None:
         for t_item in TrangThaiMucTieuEnum:
             if t_item.value == payload.trang_thai:
@@ -2364,7 +2386,8 @@ def api_update_goal(
         "ten_muc_tieu": goal.ten_muc_tieu,
         "ma_hp": goal.ma_hp,
         "noi_dung": goal.noi_dung or "",
-        "thoi_han": goal.thoi_han.strftime("%Y-%m-%d") if goal.thoi_han else "",
+        "thoi_han": goal.thoi_han.strftime("%Y-%m-%dT%H:%M") if goal.thoi_han else "",
+        "thoi_han_display": goal.thoi_han.strftime("%d/%m/%Y %H:%M") if goal.thoi_han else "",
         "trang_thai": goal.trang_thai.value,
         "tong_nhiem_vu": tong_nv,
         "tien_do": tien_do,
@@ -2382,7 +2405,7 @@ def api_student_create_goal(
         ma_hp=payload.ma_hp.strip(),
         ten_muc_tieu=payload.ten_muc_tieu.strip(),
         noi_dung=payload.noi_dung.strip() if payload.noi_dung else None,
-        thoi_han=payload.thoi_han,
+        thoi_han=_parse_goal_datetime(payload.thoi_han),
         trang_thai=TrangThaiMucTieuEnum.DANG_THUC_HIEN
     )
     db.add(goal)
@@ -2394,7 +2417,8 @@ def api_student_create_goal(
         "ten_muc_tieu": goal.ten_muc_tieu,
         "ma_hp": goal.ma_hp,
         "noi_dung": goal.noi_dung or "",
-        "thoi_han": goal.thoi_han.strftime("%Y-%m-%d") if goal.thoi_han else "",
+        "thoi_han": goal.thoi_han.strftime("%Y-%m-%dT%H:%M") if goal.thoi_han else "",
+        "thoi_han_display": goal.thoi_han.strftime("%d/%m/%Y %H:%M") if goal.thoi_han else "",
         "trang_thai": goal.trang_thai.value,
         "tong_nhiem_vu": tong_nv,
         "tien_do": tien_do,
